@@ -1,20 +1,21 @@
-// Pengguna (/admin/users): daftar pelanggan dengan pencarian; klik baris membuka detail pelanggan (riwayat pembelian + foto + Hapus akun).
-// View murni (dulu V.acust di admin.js). links = { adminPhotoUrl(id) } dari main.js (token tetap di models/api.js, decisions.md 50).
+// Pengguna (/admin/users): daftar pelanggan dengan pencarian; klik baris membuka panel Detail Pengguna di kanan (seperti Detail Booking):
+// data hanya-baca, Lihat booking (tab Booking disaring ke email pelanggan), Ubah Pengguna (nama + telepon, admin.editing = "customer-<id>"),
+// ikon hapus akun. View murni (dulu V.acust di admin.js); isian yang gagal disimpan dibaca dari admin.drafts["customer-<id>"].
+// imk/dev/admin-users-panel-plan.md: riwayat pembelian dan foto tidak lagi tampil di sini.
 import { html } from "../../core/html.js";
-import { formatDateTimeWib, formatRupiah } from "../../core/format.js";
+import { formatRupiah } from "../../core/format.js";
 import { matchesQuery } from "../../models/admin/search.js";
+import { keyValueRows } from "../../components/keyValueRows.js";
+import { icon } from "../../components/icon.js";
 import { loadingCard } from "../../components/adminWidgets.js";
-import { statusLabel } from "../../models/booking.js";
 
-const statusTone = status =>
-  ["Terbayar", "Selesai", "Sesi Berjalan"].includes(status) ? "ok" : status == "Dibatalkan" ? "no" : "";
-
-// klik baris membuka detail pelanggan (klik baris yang terbuka menutupnya); nama berupa tombol agar bisa dicapai keyboard
+// klik baris membuka panel (klik baris yang terbuka menutupnya); nama berupa tombol agar bisa dicapai keyboard.
+// Email dan Telepon (.bx) disembunyikan selama panel terbuka, karena panel sudah menampilkannya.
 function customerRows(customers, query, openId) {
   const rows = customers.filter(user => matchesQuery(query, user.name, user.email, user.phone));
   if (!rows.length) {
     return html`<tr>
-      <td colspan="6" class="m">Tidak ada pengguna.</td>
+      <td colspan="5" class="m">Tidak ada pengguna.</td>
     </tr>`;
   }
   return rows.map(
@@ -32,109 +33,102 @@ function customerRows(customers, query, openId) {
             ${user.name}
           </button>
         </td>
-        <td>${user.email}</td>
-        <td>${user.phone}</td>
+        <td class="bx">${user.email}</td>
+        <td class="bx">${user.phone}</td>
         <td>${user.bookings}</td>
         <td>${formatRupiah(user.spent)}</td>
-        <td>${user.photos}</td>
       </tr>`,
   );
 }
 
-function purchaseRows(bookings) {
-  if (!bookings.length) {
-    return html`<tr>
-      <td colspan="9" class="m">Belum ada pembelian.</td>
-    </tr>`;
-  }
-  return bookings.map(
-    booking =>
-      html`<tr>
-        <td>${formatDateTimeWib(booking.created_at)}</td>
-        <td>${booking.package}</td>
-        <td>${booking.studio}</td>
-        <td>${booking.slot}</td>
-        <td>${formatRupiah(booking.subtotal ?? booking.amount)}</td>
-        <td>${booking.main_disc ? "-" + formatRupiah(booking.main_disc) : "-"}</td>
-        <td><b>${formatRupiah(booking.amount)}</b></td>
-        <td>${booking.method || "-"}</td>
-        <td><span class="tag ${statusTone(booking.status)}">${statusLabel(booking.status)}</span></td>
-      </tr>`,
-  );
+// form Ubah Pengguna: nama + telepon (email = akun login, tetap hanya-baca); draf (isian yang gagal disimpan) menang atas data
+function editForm(customer, draft) {
+  const name = draft ? draft.name : customer.name;
+  const phone = draft ? draft.phone : customer.phone;
+  return html`<form novalidate data-submit="admin:saveCustomer" data-id="${customer.id}">
+    <h4 class="bh">Ubah Pengguna</h4>
+    <label for="cu-name">Nama</label
+    ><input id="cu-name" name="name" value="${name ?? ""}" autocomplete="off" data-edit-focus />
+    <label for="cu-phone">Telepon</label
+    ><input id="cu-phone" name="phone" value="${phone ?? ""}" inputmode="numeric" autocomplete="off" />
+    <p class="sm m" style="margin-top:6px">Telepon 8-15 digit. Email tidak dapat diubah karena dipakai untuk masuk.</p>
+    <div class="row" style="margin-top:10px">
+      <button class="btn sm" type="submit">Simpan Perubahan</button
+      ><button class="btn sm ghost" type="button" data-action="admin:cancelEdit">Batal</button>
+    </div>
+  </form>`;
 }
 
-function photoGrid(photos, links) {
-  if (!photos.length) {
-    return html`<p class="m">Belum ada foto.</p>`;
-  }
-  return photos.map(
-    photo =>
-      html`<div class="ph">
-        <a href="${links.adminPhotoUrl(photo.id)}" target="_blank" rel="noopener"
-          ><img src="${links.adminPhotoUrl(photo.id)}" loading="lazy" alt="" /></a
-        ><span class="f">${photo.fav ? "⭐" : ""}</span><small>${formatDateTimeWib(photo.taken_at)}</small>
-      </div>`,
-  );
-}
-
-function customerDetail(detail, links) {
-  const customer = detail.customer;
-  return html`<div class="card" style="margin-top:16px">
+function detailPanel(customer, draft, editing) {
+  const bookings = html`${customer.bookings} ·
+    <button class="kvlink" type="button" data-action="admin:customerBookings" data-email="${customer.email}">
+      Lihat booking
+    </button>`;
+  const rows = editing
+    ? [
+        ["Email", customer.email],
+        ["Booking", bookings],
+        ["Total belanja", formatRupiah(customer.spent)],
+      ]
+    : [
+        ["Nama", customer.name],
+        ["Email", customer.email],
+        ["Telepon", customer.phone || "-"],
+        ["Booking", bookings],
+        ["Total belanja", formatRupiah(customer.spent)],
+      ];
+  const editSection = editing
+    ? editForm(customer, draft)
+    : html`<button
+        class="btn sm soft"
+        type="button"
+        style="margin-top:12px;width:100%"
+        data-action="admin:startEdit"
+        data-key="customer-${customer.id}"
+      >
+        ${icon("edit", 16)} Ubah Pengguna
+      </button>`;
+  return html`<aside class="card bdet" aria-label="Detail pengguna ${customer.name}">
     <div class="row sp">
-      <h3 class="h3">${customer.name} <small class="m">· ${customer.email} · ${customer.phone}</small></h3>
-      <div class="row">
+      <h3 class="h3">Detail Pengguna</h3>
+      <div class="row" style="gap:6px">
         <button
-          class="btn sm ghost"
+          class="ibtn del"
           data-action="admin:deleteCustomer"
           data-id="${customer.id}"
           data-name="${customer.name}"
+          title="Hapus akun"
+          aria-label="Hapus akun ${customer.name}"
         >
-          Hapus akun
-        </button>
-        <button class="btn sm ghost" data-action="admin:closeCustomer">Tutup</button>
+          ${icon("trash", 18)}</button
+        ><button class="ib" data-action="admin:closeCustomer" title="Tutup" aria-label="Tutup detail">✕</button>
       </div>
     </div>
-    <h4 style="margin:14px 0 6px">Riwayat pembelian</h4>
-    <div class="tbl">
-      <table>
-        <tr>
-          <th>Dipesan</th>
-          <th>Paket</th>
-          <th>Studio</th>
-          <th>Jadwal</th>
-          <th>Subtotal</th>
-          <th>Diskon</th>
-          <th>Total</th>
-          <th>Metode</th>
-          <th>Status</th>
-        </tr>
-        ${purchaseRows(detail.bookings)}
-      </table>
-    </div>
-    <h4 style="margin:16px 0 8px">Foto (${detail.photos.length})</h4>
-    <div class="gal">${photoGrid(detail.photos, links)}</div>
-  </div>`;
+    ${keyValueRows(rows)} ${editSection}
+  </aside>`;
 }
 
-export function usersView(state, match, links) {
-  const { customers, customerDetail: detail, query } = state.admin;
+export function usersView(state) {
+  const { customers, customerDetail: detail, query, drafts, editing } = state.admin;
   if (!customers) {
     return loadingCard();
   }
-  return html`<div class="card">
+  const key = detail ? "customer-" + detail.id : "";
+  return html`<div class="bgrid ${detail ? "open" : ""}">
+    <div class="card">
       <div class="tbl">
         <table>
           <tr>
             <th>Nama</th>
-            <th>Email</th>
-            <th>Telepon</th>
+            <th class="bx">Email</th>
+            <th class="bx">Telepon</th>
             <th>Booking</th>
             <th>Total belanja</th>
-            <th>Foto</th>
           </tr>
-          ${customerRows(customers, query, detail?.customer.id)}
+          ${customerRows(customers, query, detail && detail.id)}
         </table>
       </div>
     </div>
-    ${detail ? customerDetail(detail, links) : ""}`;
+    ${detail ? detailPanel(detail, drafts[key], editing == key) : ""}
+  </div>`;
 }

@@ -13,7 +13,6 @@ const render = view => flat(view);
 const total = (total, n) => ({ total, n });
 const revenue = { today: total(50000, 1), week: total(140000, 3), month: total(1600000, 20), all: total(2290000, 30), first_date: "2026-10-01", daily: [{ date: "2026-11-25", n: 1, total: 50000 }] };
 const operations = { period: "month", booking_revenue: 1600000, other_income: 0, gross: 1600000, costs: 200000, net: 1400000, items: [{ id: 4, date: "2026-11-20", label: "Sewa <b>studio</b>", kind: "biaya", amount: 200000, note: "" }] };
-const links = { adminPhotoUrl: id => `/api/admin/photos/${id}/image?t=tok` };
 
 test("dashboard: memuat sampai pendapatan dan rekap ada", () => {
   assert.match(render(dashboardView(stateWith({}))), /Memuat…/);
@@ -59,39 +58,67 @@ test("dashboard: mode ubah mengisi form dari item, tombol Simpan perubahan + Bat
   assert.match(out, /<option value="pemasukan" selected>/);
 });
 
-test("pengguna: memuat, tabel dengan pencarian, klik baris (dan tombol nama) membuka detail, tanpa tombol Detail/Hapus akun di baris", () => {
-  assert.match(render(usersView(stateWith({}), {}, links)), /Memuat…/);
+test("pengguna: memuat, tabel dengan pencarian (tanpa kolom Foto), klik baris (dan tombol nama) membuka panel, tanpa tombol di baris", () => {
+  assert.match(render(usersView(stateWith({}))), /Memuat…/);
   const customers = [{ id: 3, name: "Dewi <i>", email: "d@x.id", phone: "0812", bookings: 2, spent: 90000, photos: 1 }, { id: 4, name: "Budi", email: "b@x.id", phone: "0813", bookings: 0, spent: 0, photos: 0 }];
-  let out = render(usersView(stateWith({ customers }), {}, links));
+  let out = render(usersView(stateWith({ customers })));
   assert.ok(out.includes("Dewi &lt;i&gt;"));
   assert.ok(out.includes("Rp90.000"));
+  assert.ok(!out.includes("<th>Foto</th>"));
+  assert.match(out, /<div class="bgrid ">/);
+  assert.ok(!out.includes("bdet"));
+  assert.match(out, /<th class="bx">Email<\/th>\s*<th class="bx">Telepon<\/th>/);
+  assert.match(out, /<td class="bx">d@x.id<\/td>\s*<td class="bx">0812<\/td>\s*<td>2<\/td>\s*<td>Rp90.000<\/td>\s*<\/tr>/);
   assert.match(out, /<tr class="click " data-action="admin:openCustomer" data-id="3">/);
   assert.match(out, /<button class="rowlink" type="button" data-action="admin:openCustomer" data-id="3" aria-label="Lihat detail Dewi &lt;i&gt;" aria-expanded="false">/);
   assert.ok(!out.includes("admin:deleteCustomer"));
   assert.ok(!/>\s*Detail\s*</.test(out));
   assert.ok(!out.includes("<th></th>"));
-  const opened = render(usersView(stateWith({ customers, customerDetail: { customer: { id: 3, name: "Dewi <i>" }, bookings: [], photos: [] } }), {}, links));
+  const opened = render(usersView(stateWith({ customers, customerDetail: customers[0] })));
+  assert.match(opened, /<div class="bgrid open">/);
   assert.match(opened, /<tr class="click on" data-action="admin:openCustomer" data-id="3">/);
   assert.match(opened, /<tr class="click " data-action="admin:openCustomer" data-id="4">/);
   assert.match(opened, /data-id="3" aria-label="Lihat detail Dewi &lt;i&gt;" aria-expanded="true"/);
-  out = render(usersView(stateWith({ customers, query: "budi" }), {}, links));
+  out = render(usersView(stateWith({ customers, query: "budi" })));
   assert.ok(!out.includes("Dewi"));
   assert.ok(out.includes("Budi"));
-  out = render(usersView(stateWith({ customers, query: "zzz" }), {}, links));
-  assert.ok(out.includes("Tidak ada pengguna."));
+  out = render(usersView(stateWith({ customers, query: "zzz" })));
+  assert.match(out, /<td colspan="5" class="m">Tidak ada pengguna.<\/td>/);
 });
 
-test("pengguna: detail pelanggan dengan riwayat pembelian, foto lewat tautan admin, tombol Hapus akun dan Tutup", () => {
-  const customerDetail = { customer: { id: 3, name: "Dewi <i>", email: "d@x.id", phone: "0812" }, bookings: [{ created_at: 0, package: "Basic", studio: "Melati", slot: "2026-11-27 8:00", subtotal: 50000, amount: 45000, main_disc: 5000, method: "qris", status: "Terbayar" }], photos: [{ id: 7, fav: 1, taken_at: 0 }] };
-  const out = render(usersView(stateWith({ customers: [], customerDetail }), {}, links));
-  for (const text of ["Riwayat pembelian", "Basic", "Melati", "2026-11-27 8:00", "-Rp5.000", "Rp45.000", "qris", "Foto (1)", "⭐"]) assert.ok(out.includes(text), text);
-  assert.match(out, /<span class="tag ok">Akan Datang<\/span>/);
-  assert.match(out, /href="\/api\/admin\/photos\/7\/image\?t=tok"/);
-  assert.match(out, /data-action="admin:closeCustomer"/);
-  assert.match(out, /data-action="admin:deleteCustomer" data-id="3" data-name="Dewi &lt;i&gt;"/);
-  const empty = render(usersView(stateWith({ customers: [], customerDetail: { ...customerDetail, bookings: [], photos: [] } }), {}, links));
-  assert.ok(empty.includes("Belum ada pembelian."));
-  assert.ok(empty.includes("Belum ada foto."));
+test("pengguna: panel Detail Pengguna hanya-baca (data, Lihat booking, Ubah Pengguna, ikon hapus + tutup), tanpa riwayat dan foto", () => {
+  const customer = { id: 3, name: "Dewi <i>", email: "d@x.id", phone: "0812", bookings: 2, spent: 90000, photos: 4 };
+  const out = render(usersView(stateWith({ customers: [customer], customerDetail: customer })));
+  assert.match(out, /<aside class="card bdet" aria-label="Detail pengguna Dewi &lt;i&gt;">/);
+  assert.match(out, /<h3 class="h3">Detail Pengguna<\/h3>/);
+  for (const [label, value] of [["Nama", "Dewi &lt;i&gt;"], ["Email", "d@x.id"], ["Telepon", "0812"], ["Total belanja", "Rp90.000"]]) {
+    assert.ok(out.includes(`<div class="kv "><span>${label}</span><b>${value}</b></div>`), label);
+  }
+  assert.match(out, /<div class="kv "><span>Booking<\/span><b>2 ·<button class="kvlink" type="button" data-action="admin:customerBookings" data-email="d@x.id">Lihat booking<\/button><\/b><\/div>/);
+  assert.match(out, /<button class="ibtn del" data-action="admin:deleteCustomer" data-id="3" data-name="Dewi &lt;i&gt;" title="Hapus akun" aria-label="Hapus akun Dewi &lt;i&gt;">/);
+  assert.match(out, /data-action="admin:closeCustomer" title="Tutup" aria-label="Tutup detail"/);
+  assert.match(out, /data-action="admin:startEdit" data-key="customer-3"[^>]*>.*Ubah Pengguna/);
+  assert.ok(!out.includes("<form"));
+  for (const text of ["Riwayat pembelian", "Foto", "/api/admin/photos", "Hapus akun</button>"]) assert.ok(!out.includes(text), text);
+});
+
+test("pengguna: Ubah Pengguna membuka form Nama + Telepon (email tetap hanya-baca); draf menang atas data", () => {
+  const customer = { id: 3, name: "Dewi <i>", email: "d@x.id", phone: "0812", bookings: 0, spent: 0 };
+  let out = render(usersView(stateWith({ customers: [customer], customerDetail: customer, editing: "customer-3" })));
+  assert.match(out, /<form novalidate data-submit="admin:saveCustomer" data-id="3">/);
+  assert.match(out, /<input id="cu-name" name="name" value="Dewi &lt;i&gt;" autocomplete="off" data-edit-focus>/);
+  assert.match(out, /<input id="cu-phone" name="phone" value="0812" inputmode="numeric" autocomplete="off">/);
+  assert.match(out, /<button class="btn sm" type="submit">Simpan Perubahan<\/button>/);
+  assert.match(out, /data-action="admin:cancelEdit"/);
+  assert.ok(!out.includes("Ubah Pengguna</button>"));
+  assert.ok(!out.includes("<span>Nama</span>"));
+  assert.ok(!out.includes("<span>Telepon</span>"));
+  assert.ok(out.includes('<div class="kv "><span>Email</span><b>d@x.id</b></div>'));
+  out = render(usersView(stateWith({ customers: [customer], customerDetail: customer, editing: "customer-3", drafts: { "customer-3": { name: "Dewi B", phone: "12<3" } } })));
+  assert.match(out, /name="name" value="Dewi B"/);
+  assert.match(out, /name="phone" value="12&lt;3"/);
+  out = render(usersView(stateWith({ customers: [customer], customerDetail: customer, editing: "customer-4" })));
+  assert.ok(!out.includes("<form"));
 });
 
 test("transaksi: memuat, total masuk/refund, baris dengan label status, pencarian, kosong", () => {

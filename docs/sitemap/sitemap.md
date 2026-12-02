@@ -2,7 +2,7 @@
 
 Berkas diagram: `selfiebox-imk.sitemap.json` (format impor DUMA, lewat **Impor berkas** atau **Tempel…**). Sitemap lama ada di `sitemap-lama.png`. Dokumen ini menjelaskan isi diagram dan apa yang berubah dari sitemap lama.
 
-Sitemap ini dibuat untuk lingkup IMK: **tanpa onboarding** (rekomendasi paket lewat kuis dan personalisasi setup/vibe dari APS tidak ada), **tanpa kode promo dan add-on berbayar**, dan **dengan fitur baru manajemen profil** (Account, Settings, Edit Profile, Preference, Payment History, Receipt, Log Out). Nama halaman mengikuti judul frame di Figma "Tugas 3 High Fidelity" (halaman `64:2`), supaya sitemap cocok dengan prototipe dan website yang didemokan. Kolom **Frame** berisi nomor frame (halaman pelanggan) atau nama frame Figma yang sebenarnya (Landing Page, Pilihan Paket, popup, dan semua halaman Admin).
+Sitemap ini dibuat untuk lingkup IMK: **tanpa onboarding** (rekomendasi paket lewat kuis dan personalisasi setup/vibe dari APS tidak ada), **tanpa kode promo dan add-on berbayar**, dan **dengan fitur baru manajemen profil** (Account, Settings, Edit Profile, Preference, Payment History, Receipt, Log Out). Nama halaman mengikuti judul frame di Figma "Tugas 3 High Fidelity" (halaman `64:2`), supaya sitemap cocok dengan prototipe dan website yang didemokan. Kolom **Frame** berisi nama frame Figma (Desktop/Mobile/Tablet); frame Account hanya ada di PDF Tugas 3, tidak di berkas Figma ini.
 
 Pembaruan 2026-11-25 (rencana kode IMK, fase 7): Landing Page, Pilihan Paket, popup galat Create Booking, dan menu Admin disamakan dengan website dan Figma; enam frame admin yang belum ada (Dashboard, Pengguna, Pose, Transaksi, Paket & Diskon, Akun Admin, desktop dan mobile) dibuat dari kode website.
 
@@ -11,6 +11,8 @@ Pembaruan 2026-11-25 (refactor MVC frontend, sudah digabung ke `main`; lihat `..
 Pembaruan 2026-12-02 (revisi UI pelanggan): navbar pelanggan mendapat menu **Paket** (Beranda · Paket · Booking · Galeri, juga di bottom bar seluler), jadi **Pilihan Paket** menjadi menu sendiri di bawah Beranda (sebelumnya di bawah Browse Studio); tautan silang "Pilih Paket Ini" kembali ke Browse Studio tetap ada. Teks bahasa Inggris di halaman pelanggan diganti: Book Now → **Pesan Sekarang**, Check Out → **Bayar Sekarang**, judul Browse → **Jelajahi Studio**, Edit Profil → **Ubah Profil**, menu landing Home/About/Contact Us → Beranda/Tentang/Kontak, Join Sekarang → **Daftar Sekarang**. Nama kotak "Browse Studio" di diagram tetap mengikuti nama frame Figma.
 
 Pembaruan 2026-12-02 (laporan akhir): gambar sitemap di laporan akhir IMK (Gambar 1.2) dan di deck adalah **gambar ulang di FigJam** (papan "Sitemap IMK", section `2207:145`, ekspor `imk/sitemap-figjam-final.png` di luar repo ini), bukan ekspor DUMA. Strukturnya sama dengan bagian 2 dan 3 dokumen ini (dicek 2026-12-02: delapan menu, halaman dan anaknya, serta tautan silang). Laporan hanya menyebut tautan silang utama, jadi daftar di bagian 3 tetap yang lengkap. Bila struktur berubah, ubah keduanya: berkas DUMA dan papan FigJam.
+
+Pembaruan 2026-12-02 (nama frame): frame pelanggan di Figma diberi nama yang sama dengan halaman sitemap (misalnya Browse → Browse Studio (Mobile), Cancel Failed - Desktop → Pembatalan & Refund - Refund Gagal (Desktop), tiga frame "Html → Body" → Pilihan Paket / Detail Paket Foto / Paket Foto Tidak Ditemukan (Desktop), camera preview → Session Assistant - Camera Preview & Timer (Tablet)). Kolom Frame kini memakai nama itu, bukan nomor bagian PDF Tugas 3 (1.1 … 1.4.7), yang bentrok dengan nomor HTA. Daftar lengkap nama lama → baru: `imk/dev/frame-rename-plan.md` di luar repo ini.
 
 ## 1. Cara membaca diagram
 
@@ -30,36 +32,36 @@ Pembaruan 2026-12-02 (laporan akhir): gambar sitemap di laporan akhir IMK (Gamba
 | | Sign Up | | — | Daftar akun pelanggan |
 | | Lupa Sandi | | — | Isi email, **Kirim Tautan**; tautan membuat sandi baru dikirim ke email |
 | | Buat Sandi Baru | | — | Dibuka dari tautan di email; password baru + ulangi, **Simpan Sandi**, lalu kembali ke Log In |
-| Browse Studio | | | 1.1 | Judul **Jelajahi Studio**; katalog kartu studio (semua slot kosong dalam rentang jam sebagai chip yang bisa digeser ke samping), filter jadwal, bagian Paket dengan **Lihat semua paket**; bisa dibuka tamu |
-| | Detail Studio | | 1.1.1 | Foto, deskripsi, daftar properti (hanya tampilan; tab kategori menggulir ke kategorinya), tombol **Pesan Sekarang** |
-| | | Create Booking | 1.1.1.1 | Langkah 1/2 Tanggal & Waktu, langkah 2/2 Paket & Pembayaran, layar berhasil; popup galat (lihat di bawah) |
-| Pilihan Paket | | | Pilihan Paket `660:5062` (nama layer "Html → Body") | Menu **Paket** di navbar; kartu paket dengan isi paket, label **Paling Favorit**, tombol **Pilih Paket Ini** (kembali ke Browse Studio); bisa dibuka tamu |
-| Booking Saya | | | 1.2 | Tab Mendatang / Selesai |
-| | Booking Details | | 1.2.1 | Detail booking + detail pembayaran, tombol Reschedule dan Batalkan |
-| | | Reschedule | 1.2.1.1 | Pilih tanggal dan sesi baru, **Konfirmasi**, layar berhasil |
-| | | Pembatalan & Refund | 1.2.1.2 | Alasan pembatalan, tombol **Refund**, layar Refund Berhasil / Gagal |
-| Session Assistant | | | 1.3 | Layar sesi foto di tablet studio (masuk sebagai admin) |
-| | Camera Preview & Timer | | 1.3 | Tampilan kamera, hitung mundur, pilihan timer |
-| | Background | | 1.3 | Pemilih warna background, **PILIH** |
+| Browse Studio | | | Browse Studio (Desktop) `262:20807`, Browse Studio - Pilih Cara Booking (Desktop) `696:5824`, Browse Studio (Mobile) `125:1967` | Judul **Jelajahi Studio**; katalog kartu studio (semua slot kosong dalam rentang jam sebagai chip yang bisa digeser ke samping), filter jadwal, bagian Paket dengan **Lihat semua paket**; bisa dibuka tamu |
+| | Detail Studio | | Detail Studio (Desktop) `262:21180`, Detail Studio (Mobile) `154:1114` | Foto, deskripsi, daftar properti (hanya tampilan; tab kategori menggulir ke kategorinya), tombol **Pesan Sekarang** |
+| | | Create Booking | Create Booking - Tanggal & Waktu, - Paket & Pembayaran, - Berhasil (Desktop dan Mobile) | Langkah 1/2 Tanggal & Waktu, langkah 2/2 Paket & Pembayaran, layar berhasil; popup galat (lihat di bawah) |
+| Pilihan Paket | | | Pilihan Paket (Desktop) `660:5062` | Menu **Paket** di navbar; kartu paket dengan isi paket, label **Paling Favorit**, tombol **Pilih Paket Ini** (kembali ke Browse Studio); bisa dibuka tamu |
+| Booking Saya | | | Booking Saya (Desktop) `442:5815`, Booking Saya (Mobile) `384:3123` | Tab Mendatang / Selesai |
+| | Booking Details | | Booking Details (Mobile) `384:3236`; di desktop panel kanan Booking Saya (Desktop) | Detail booking + detail pembayaran, tombol Reschedule dan Batalkan |
+| | | Reschedule | Reschedule, Reschedule - Berhasil (Desktop dan Mobile) | Pilih tanggal dan sesi baru, **Konfirmasi**, layar berhasil |
+| | | Pembatalan & Refund | Pembatalan & Refund, - Alasan Lainnya, - Refund Berhasil, - Refund Gagal (Desktop dan Mobile) | Alasan pembatalan, tombol **Refund**, layar Refund Berhasil / Gagal |
+| Session Assistant | | | Session Assistant - Camera Preview & Timer (Tablet) `451:2833`, Session Assistant - Background (Tablet) `451:2846` | Layar sesi foto di tablet studio (masuk sebagai admin) |
+| | Camera Preview & Timer | | Session Assistant - Camera Preview & Timer (Tablet) | Tampilan kamera, hitung mundur, pilihan timer |
+| | Background | | Session Assistant - Background (Tablet) | Pemilih warna background, **PILIH** |
 | | Pose Ideas | | — | Carousel rekomendasi pose |
 | | Panggil Staff | | — | Tombol melayang + konfirmasi singkat ke staf |
 | Galeri | | | — | Daftar sesi yang punya foto (Photo Locker) |
 | | Album Sesi | | — | Grid foto satu sesi, pilih banyak |
 | | | Preview Foto | — | Lightbox, unduh, bagikan |
-| Account | | | 1.4.1 | Avatar, nama, email, menu akun |
-| | Settings | | 1.4.2 | Menu pengaturan |
-| | | Edit Profile | 1.4.3 | Nama, email, nomor HP, foto; **Save Changes** |
-| | | Preference | 1.4.4 | Pengingat jadwal, promo, bahasa, metode tersimpan |
+| Account | | | Account (PDF Tugas 3) | Avatar, nama, email, menu akun |
+| | Settings | | Settings (PDF Tugas 3) | Menu pengaturan |
+| | | Edit Profile | Edit Profile (PDF Tugas 3) | Nama, email, nomor HP, foto; **Save Changes** |
+| | | Preference | Preference (PDF Tugas 3) | Pengingat jadwal, promo, bahasa, metode tersimpan |
 | | | Payment Method | — | Metode pembayaran tersimpan |
 | | | Change Password | — | Ganti kata sandi |
 | | | Privacy Policy | — | Kebijakan privasi |
-| | Payment History | | 1.4.5 | Riwayat transaksi per bulan dengan status |
-| | | Receipt | 1.4.6 | Nota digital, **Download Receipt (PDF)** |
+| | Payment History | | Payment History (PDF Tugas 3) | Riwayat transaksi per bulan dengan status |
+| | | Receipt | Receipt (PDF Tugas 3) | Nota digital, **Download Receipt (PDF)** |
 | | Help | | — | Bantuan dan kontak customer service |
-| | Konfirmasi Log Out | | 1.4.7 | Modal "Log Out of Account?" |
+| | Konfirmasi Log Out | | Logout confirmation (PDF Tugas 3) | Modal "Log Out of Account?" |
 | Admin | | | Admin - Menu (Mobile); menu samping di setiap frame admin desktop | Judul menu admin, bukan halaman |
 | | Revenue Dashboard | | Admin - Dashboard, Admin - Dashboard (Mobile) | Pendapatan hari ini / 7 hari / 30 hari / sejak awal, pendapatan 7 hari terakhir, rekapitulasi operasional (biaya dan pemasukan lain) |
-| | User Management | | Admin - Pengguna, Admin - Pengguna (Mobile) | Daftar pelanggan, detail riwayat pembelian dan foto, hapus akun |
+| | User Management | | Admin - Pengguna, Admin - Pengguna (Mobile) | Daftar pelanggan, panel detail (ubah nama/telepon, tautan ke booking), hapus akun |
 | | Studio Management | | Admin - Studio, Admin - Studio (Mobile), Admin - Studio Detail (Mobile), Tambah Studio - Form / Ringkasan Studio / Berhasil / Input Tidak Valid / Nama Sudah Digunakan / Akses Ditolak (Desktop), Konfirmasi Hapus Studio (Desktop) | Tambah studio (dengan langkah Ringkasan Studio), ubah, hapus studio |
 | | | Session Management | Bagian "Detail Sesi" di Admin - Studio dan Admin - Studio Detail (Mobile), Konfirmasi Hapus Sesi (Desktop) | Kelola sesi per studio |
 | | Booking Management | | Admin - Booking, Admin - Booking (Mobile), Admin - Booking Detail (Mobile), Admin - Edit Booking (Mobile), Konfirmasi Batalkan (Mobile), Konfirmasi Hapus (Mobile), Konfirmasi Hapus Booking (Desktop) | Daftar, detail, ubah, hapus booking |
@@ -104,14 +106,14 @@ Langkah di dalam satu alur (Tanggal & Waktu → Paket & Pembayaran → Berhasil,
 
 | Sitemap lama | Sitemap baru | Alasan |
 |---|---|---|
-| Nomor `5,1 Galeri` dan `5.1 Account` kembar, `6.1 Admin` | Nomor dibuang dari label; frame dicatat di tabel bagian 2 | Nomor lama kembar dan tidak sama dengan nomor frame Figma |
-| Browse → Session → Create Booking | Browse Studio → Detail Studio → Create Booking | Alurnya studio dulu, lalu sesi dipilih di dalam Create Booking (frame 1.1.1, 1.1.1.1) |
+| Nomor `5,1 Galeri` dan `5.1 Account` kembar, `6.1 Admin` | Nomor dibuang dari label; frame dicatat di tabel bagian 2 | Nomor lama kembar dan tidak sama dengan nomor bagian frame di PDF Tugas 3 |
+| Browse → Session → Create Booking | Browse Studio → Detail Studio → Create Booking | Alurnya studio dulu, lalu sesi dipilih di dalam Create Booking (frame Detail Studio, Create Booking - Tanggal & Waktu) |
 | My Booking → Delete Booking, Create Booking | Booking Saya → Booking Details → Reschedule, Pembatalan & Refund; tautan silang ke Browse Studio | Pelanggan tidak menghapus booking, tetapi menjadwal ulang atau membatalkan dengan refund (HTA 1.2, 1.3); Create Booking tidak boleh muncul dua kali |
 | Session Assistant: Camera Preview & Timer, Background, CS (Customer Service) | Ditambah Pose Ideas; CS menjadi Panggil Staff | Rekomendasi pose ada di HTA dan desain interaksi Modul 2; "Panggil Staff" adalah label tombol di desain |
 | Galeri tanpa anak | Galeri → Album Sesi → Preview Foto | HTA 3.1–3.4 (pilih sesi, preview, unduh, bagikan) |
-| Account → Sign Up, Log In, Settings, Payment History, Logout | Sign Up dan Log In pindah ke menu Autentikasi; Account → Settings, Payment History, Help, Konfirmasi Log Out | Halaman Account hanya terbuka setelah login, jadi Log In dan Sign Up tidak bisa ada di bawahnya; Help ada di frame 1.4.1 |
-| Settings → Preference, Edit Profile | Ditambah Payment Method, Change Password, Privacy Policy | Semua tercantum di frame Settings (1.4.2) |
-| Payment History → Digital Receipt | Payment History → Receipt | Nama mengikuti frame 1.4.6 |
+| Account → Sign Up, Log In, Settings, Payment History, Logout | Sign Up dan Log In pindah ke menu Autentikasi; Account → Settings, Payment History, Help, Konfirmasi Log Out | Halaman Account hanya terbuka setelah login, jadi Log In dan Sign Up tidak bisa ada di bawahnya; Help ada di frame Account |
+| Settings → Preference, Edit Profile | Ditambah Payment Method, Change Password, Privacy Policy | Semua tercantum di frame Settings |
+| Payment History → Digital Receipt | Payment History → Receipt | Nama mengikuti frame Receipt |
 | Admin: User, Studio, Pose, Booking, Property Management, Payment Dashboard | Ditambah Session Management di bawah Studio Management | Admin membuat sesi per studio; ejaan "Pose Managment" diperbaiki |
 | Tidak ada halaman tamu | **Landing Page** sebagai menu pertama, dengan tautan silang ke Log In, Sign Up, Browse Studio, Detail Studio, Pilihan Paket | Website dan Figma (`716:5558`, `717:5790`) membuka Landing Page untuk tamu; tamu boleh melihat studio, paket dan mengisi Create Booking, lalu login sebelum pembayaran |
 | Tidak ada halaman paket | **Pilihan Paket** sebagai menu sendiri di bawah Beranda, tautan silang balik ke Browse Studio | Website dan Figma `660:5062`; alurnya tetap studio dulu. Awalnya di bawah Browse Studio; sejak 2026-12-02 navbar pelanggan punya menu Paket, jadi Pilihan Paket naik satu tingkat |

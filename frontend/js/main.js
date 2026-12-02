@@ -89,10 +89,10 @@ function createUi(store) {
   return {
     modal: openModal,
     toast: message => store.update("runtime", { toast: { message, error: "" } }),
-    // gulir ke bawah halaman (form Ubah item rekap, detail pelanggan di panel admin)
+    // gulir ke bawah halaman (form Ubah item rekap)
     scrollToEnd: () => window.scrollTo(0, document.body.scrollHeight),
-    // layar sempit: panel Detail Booking ada di bawah tabel, jadi digulir ke sana setelah dirender
-    revealBookingDetail: () => {
+    // layar sempit: panel detail (.bdet: Detail Booking, Detail Pengguna) ada di bawah tabel, jadi digulir ke sana setelah dirender
+    revealDetailPanel: () => {
       if (window.innerWidth <= 1000) {
         window.setTimeout(() => {
           const panel = document.querySelector(".bdet");
@@ -178,7 +178,7 @@ function pagesFor({ studio, payment, landing, photo, gallery, admin, adminBookin
     "/admin/bookings": { view: adminBookingsView, after: () => adminBooking.load(), leave: stopEditing },
     "/admin/props": { view: propertiesView, after: () => admin.loadProperties(), leave: stopEditing },
     "/admin/poses": { view: posesView, after: () => admin.loadPoses(), leave: stopEditing },
-    "/admin/users": { view: (state, match) => usersView(state, match, links), after: () => admin.loadUsers() },
+    "/admin/users": { view: usersView, after: () => admin.loadUsers(), leave: () => admin.leaveUsers() },
     "/admin/transactions": { view: transactionsView, after: () => admin.loadTransactions() },
     "/admin/packages": { view: adminPackagesView, after: () => admin.loadPackagesPage(), leave: stopEditing },
     "/admin/account": { view: adminAccountView },
@@ -210,6 +210,8 @@ export function controllerActions({
     "admin:deleteOperation": admin.deleteOperation,
     "admin:openCustomer": admin.openCustomer,
     "admin:closeCustomer": admin.closeCustomer,
+    "admin:saveCustomer": (dataset, event) => admin.saveCustomer(dataset, formValues(event.target)),
+    "admin:customerBookings": admin.customerBookings,
     "admin:deleteCustomer": admin.deleteCustomer,
     "admin:savePackage": (dataset, event) => admin.savePackage(dataset, formValues(event.target)),
     "admin:addPackage": (dataset, event) => admin.addPackage(formValues(event.target)),

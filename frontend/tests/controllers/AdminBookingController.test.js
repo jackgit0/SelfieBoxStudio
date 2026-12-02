@@ -18,7 +18,7 @@ function setup({ admin = {}, responses = {}, modalAnswers = [] } = {}) {
   const api = createFakeApi(responses);
   const ui = createFakeUi({ modalAnswers });
   const revealed = [];
-  ui.revealBookingDetail = () => revealed.push("reveal");
+  ui.revealDetailPanel = () => revealed.push("reveal");
   const router = { navigate: () => {} };
   const adminCore = createAdminController({ api, store, ui, router, models: { admin: adminModels }, logout: () => {} });
   const controller = createAdminBookingController({ api, store, ui, models: { admin: adminModels }, admin: adminCore });

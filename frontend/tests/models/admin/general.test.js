@@ -23,12 +23,23 @@ test("dashboard.operationBody: nominal jadi angka, isian lain teks apa adanya", 
   assert.deepEqual(dashboard.PERIODS.map(([value]) => value), ["day", "week", "month", "all"]);
 });
 
-test("users: daftar, detail (booking + foto sekaligus), hapus (confirm=1 bila diminta)", async () => {
-  const api = createFakeApi({ "GET /admin/customers": { body: [{ id: 3 }] }, "GET /admin/customers/3/bookings": { body: { customer: { id: 3, name: "Dewi" }, bookings: [{ id: 1 }] } }, "GET /admin/customers/3/photos": { body: { customer: { id: 3 }, photos: [{ id: 7 }] } }, "DELETE /admin/customers/3": { body: { ok: true, photos_deleted: 2 } }, "DELETE /admin/customers/3?confirm=1": { body: { ok: true, photos_deleted: 0 } } });
+test("users: daftar, ubah nama + telepon (PATCH), hapus (confirm=1 bila diminta)", async () => {
+  const api = createFakeApi({ "GET /admin/customers": { body: [{ id: 3 }] }, "PATCH /admin/customers/3": { body: { id: 3, name: "Dewi B", email: "d@x.id", phone: "0812" } }, "DELETE /admin/customers/3": { body: { ok: true, photos_deleted: 2 } }, "DELETE /admin/customers/3?confirm=1": { body: { ok: true, photos_deleted: 0 } } });
   assert.deepEqual(await users.loadCustomers(api), [{ id: 3 }]);
-  assert.deepEqual(await users.loadCustomerDetail(api, 3), { customer: { id: 3, name: "Dewi" }, bookings: [{ id: 1 }], photos: [{ id: 7 }] });
+  assert.deepEqual(await users.updateCustomer(api, 3, { name: "Dewi B", phone: "0812" }), { id: 3, name: "Dewi B", email: "d@x.id", phone: "0812" });
+  assert.deepEqual(api.calls[1], { method: "PATCH", path: "/admin/customers/3", body: { name: "Dewi B", phone: "0812" } });
   assert.deepEqual(await users.deleteCustomer(api, 3), { ok: true, photos_deleted: 2 });
   assert.deepEqual(await users.deleteCustomer(api, 3, true), { ok: true, photos_deleted: 0 });
+  assert.equal(users.loadCustomerDetail, undefined);
+});
+
+test("users.customerBody: nama + telepon dirapikan; kosong bila tidak ada yang berubah (server butuh keduanya)", () => {
+  const customer = { id: 3, name: "Dewi", phone: "0812" };
+  assert.deepEqual(users.customerBody(customer, { name: "  Dewi B ", phone: " 0812 " }), { name: "Dewi B", phone: "0812" });
+  assert.deepEqual(users.customerBody(customer, { name: "Dewi", phone: "0899" }), { name: "Dewi", phone: "0899" });
+  assert.deepEqual(users.customerBody(customer, { name: " Dewi ", phone: "0812 " }), {});
+  assert.deepEqual(users.customerBody({ id: 4, name: "Budi", phone: null }, { name: "Budi", phone: "" }), {});
+  assert.deepEqual(users.customerBody(customer, { name: "", phone: "0812" }), { name: "", phone: "0812" });
 });
 
 test("transactions: daftar pembayaran dan totalnya", async () => {

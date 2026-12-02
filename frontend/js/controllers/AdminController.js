@@ -298,22 +298,68 @@ export function createAdminController({ api, store, ui, router, models, logout, 
       return controller.load("customers", () => pages.users.loadCustomers(api), []);
     },
 
-    // klik baris pelanggan yang sedang terbuka = tutup detailnya (tanpa permintaan)
-    async openCustomer({ id }) {
-      if (admin().customerDetail?.customer?.id == id) {
-        store.update("admin", { customerDetail: null });
+    // klik baris pelanggan: panel Detail Pengguna dari baris daftar (tanpa permintaan); klik baris yang terbuka = tutup.
+    // Form Ubah yang terbuka ditutup (isiannya dibuang); layar sempit: panel di bawah tabel, jadi digulir ke sana
+    openCustomer({ id }) {
+      if (admin().customerDetail && admin().customerDetail.id == id) {
+        controller.closeCustomer();
         return;
       }
-      const opened = await controller.run(async () => {
-        store.update("admin", { customerDetail: await pages.users.loadCustomerDetail(api, id) }, { silent: true });
-      });
-      if (opened) {
-        ui.scrollToEnd();
+      const customer = (admin().customers || []).find(user => user.id == id);
+      if (!customer) {
+        return;
+      }
+      store.update("admin", { ...closedEditPatch(), customerDetail: customer });
+      if (ui.revealDetailPanel) {
+        ui.revealDetailPanel();
       }
     },
 
     closeCustomer() {
-      store.update("admin", { customerDetail: null });
+      store.update("admin", { ...closedEditPatch(), customerDetail: null });
+    },
+
+    // halaman Pengguna ditinggalkan (kait leave di main.js): panel dan form ditutup, tanpa render
+    leaveUsers() {
+      store.update("admin", { ...closedEditPatch(), customerDetail: null }, { silent: true });
+    },
+
+    // values = { name, phone } dari form Ubah Pengguna. Berhasil → baris daftar dan panel diperbarui di tempat (tanpa memuat ulang),
+    // form ditutup. Galat (400 isian, 409 telepon ganda) → isian tetap sebagai draf, form tetap terbuka
+    async saveCustomer({ id }, values) {
+      const detail = admin().customerDetail;
+      if (!detail || detail.id != id) {
+        return false;
+      }
+      const key = "customer-" + detail.id;
+      const body = pages.users.customerBody(detail, values);
+      if (!Object.keys(body).length) {
+        setToast({ error: "Tidak ada perubahan." }, { silent: false });
+        return false;
+      }
+      return controller.run(
+        async () => {
+          const answer = await pages.users.updateCustomer(api, detail.id, body);
+          const changed = { name: answer.name, phone: answer.phone };
+          const customers = (admin().customers || []).map(user =>
+            user.id == detail.id ? { ...user, ...changed } : user,
+          );
+          store.update(
+            "admin",
+            { customers, customerDetail: { ...detail, ...changed }, editing: null, drafts: withoutDraft(key) },
+            { silent: true },
+          );
+        },
+        "Data pengguna disimpan.",
+        undefined,
+        { draft: { key, values } },
+      );
+    },
+
+    // Lihat booking: tab Booking dengan kotak cari = email pelanggan (admin.query dipakai semua halaman admin), semua status, dimuat ulang
+    customerBookings({ email }) {
+      store.update("admin", { query: email, bookingFilter: "", bookings: null, bookingDetail: null }, { silent: true });
+      router.navigate("/admin/bookings");
     },
 
     // hapus akun beserta seluruh booking, pembayaran dan fotonya; data turunan (ringkasan, studio, booking, transaksi) dimuat ulang
