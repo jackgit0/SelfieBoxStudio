@@ -19,9 +19,11 @@ import { icon } from "../../components/icon.js";
 import { loadingCard } from "../../components/adminWidgets.js";
 
 const statusTag = status => html`<span class="tag ${statusTone(status)}">${status}</span>`;
-// booking terbayar yang sudah check-in di meja depan (sesi dimulai dari tablet studio)
-const checkedInTag = booking =>
-  booking.status == "Terbayar" && booking.checked_in_at ? html`<br /><span class="tag ok">Sudah check-in</span>` : "";
+// daftar: booking terbayar yang sudah check-in di meja depan hanya diberi label "Sudah check-in" (sesi dimulai dari tablet studio)
+const listStatusTag = booking =>
+  booking.status == "Terbayar" && booking.checked_in_at
+    ? html`<span class="tag ok">Sudah check-in</span>`
+    : statusTag(booking.status);
 
 // Check-in (hari sesi, sampai slot berakhir): tombol aktif bila server tidak memberi alasan penolakan (checkin_block)
 function checkInBox(detail) {
@@ -63,7 +65,7 @@ function bookingRows(rows, openId) {
       <td>${booking.slot}</td>
       <td class="bx">${formatRupiah(booking.amount)}</td>
       <td>
-        ${statusTag(booking.status)}${checkedInTag(booking)}${
+        ${listStatusTag(booking)}${
           booking.cancel_reason ? html`<br /><small class="m">${booking.cancel_reason}</small>` : ""
         }
       </td>

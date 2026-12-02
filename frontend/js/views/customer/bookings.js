@@ -6,11 +6,12 @@ import { packageOf, studioOf } from "../../models/master.js";
 import { groupByDay, myBookings, statusTone } from "../../models/booking.js";
 
 // label status booking (juga dipakai Detail Booking)
-// booking terbayar yang sudah check-in di studio diberi tanda "Sudah check-in"
+// booking terbayar yang sudah check-in di studio hanya diberi label "Sudah check-in"
 export function statusTag(booking) {
-  const checkedIn =
-    booking.status === "Terbayar" && booking.checked_in_at ? html` <span class="tag ok">Sudah check-in</span>` : "";
-  return html`<span class="tag ${statusTone(booking.status)}">${booking.status}</span>${checkedIn}`;
+  if (booking.status === "Terbayar" && booking.checked_in_at) {
+    return html`<span class="tag ok">Sudah check-in</span>`;
+  }
+  return html`<span class="tag ${statusTone(booking.status)}">${booking.status}</span>`;
 }
 
 // match.query.tab = "history" → Riwayat
