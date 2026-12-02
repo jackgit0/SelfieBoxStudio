@@ -31,6 +31,8 @@ html{scroll-behavior:smooth}
 .lfoot{background:var(--blue-dd);color:#fff;padding:30px 0}.lfoot-in{display:flex;justify-content:space-between;align-items:center;gap:16px;flex-wrap:wrap}.lfoot .m{color:#a9b4d6}
 .llinks2{display:flex;gap:18px;flex-wrap:wrap}.llinks2 a{color:#dbe2f7;text-decoration:none;font-size:13px}.llinks2 a:hover{color:#fff}
 @media (max-width:1000px){.fgrid,.steps4,.info{grid-template-columns:repeat(2,1fr)}.hero-in,.about,.contact{grid-template-columns:1fr}.hero-img .simg{height:320px}.hero-float{left:14px}.about-img .simg{height:280px}.hero-h{font-size:40px}}
+/* 761-900px: menu landing berbahasa Indonesia (Daftar Sekarang lebih panjang dari Join Sekarang) muat tanpa geser ke samping */
+@media (min-width:761px) and (max-width:900px){.lnav-in{padding:12px 20px;gap:12px}.lnav .brand{font-size:17px}.llinks{gap:0}.llinks button{padding:8px 10px}.lact{gap:6px}.lact .btn.sm{padding-left:12px;padding-right:12px}}
 @media (max-width:760px){
   .lw,.lnav-in{padding-left:18px;padding-right:18px}.llinks,.lact .btn.ghost{display:none}.lburger{display:inline-flex}.lmenu:not([hidden]){display:block}.lnav-in{gap:10px;justify-content:space-between}.lact{margin-left:auto}
   .hero{padding:28px 0 20px}.hero-h{font-size:32px}.sec{padding:52px 0}.sec-h{font-size:26px}.cta{padding:30px 24px;border-radius:26px}.cta h2{font-size:24px}.hero-img .simg{height:240px;border-radius:24px}.lfoot-in{flex-direction:column;align-items:flex-start}

@@ -103,3 +103,14 @@ test("CSS ≤760px: Fasilitas, Cara kerja, Informasi penting dan galeri properti
   assert.match(mobile, /\.fic\{width:36px;height:36px;border-radius:10px/);
   assert.doesNotMatch(css, /gradient/);
 });
+
+test("navbar landing 761-900px: label Indonesia (Daftar Sekarang lebih panjang) muat tanpa geser ke samping: jarak, padding tab dan tombol lebih kecil", () => {
+  const css = fs.readFileSync(new URL("../../css/pages/landing.css", import.meta.url), "utf8");
+  const narrow = css.match(/@media \(min-width:761px\) and \(max-width:900px\)\{([^]*?)\}\n/);
+  assert.ok(narrow, "ada blok @media 761-900px");
+  assert.match(narrow[1], /\.lnav-in\{padding:12px 20px;gap:12px\}/);
+  assert.match(narrow[1], /\.lnav \.brand\{font-size:17px\}/);
+  assert.match(narrow[1], /\.llinks\{gap:0\}\.llinks button\{padding:8px 10px\}/);
+  assert.match(narrow[1], /\.lact\{gap:6px\}\.lact \.btn\.sm\{padding-left:12px;padding-right:12px\}/);
+  assert.doesNotMatch(css, /gradient/);
+});
