@@ -37,7 +37,7 @@ test("createAdminState: semua kunci kosong, query kosong, periode 30 hari", () =
   assert.equal(state.operationsPeriod, "month");
   assert.deepEqual(state.loading, {});
   assert.deepEqual(state.drafts, {});
-  for (const key of ["revenue", "operations", "customers", "customerDetail", "transactions", "packages", "discount", "editingOperation", "studios", "bookings", "bookingDetail", "properties", "poses", "newStudio", "studioErrors", "studioDone"]) {
+  for (const key of ["revenue", "operations", "customers", "customerDetail", "demoPhotos", "transactions", "packages", "discount", "editingOperation", "studios", "bookings", "bookingDetail", "properties", "poses", "newStudio", "studioErrors", "studioDone"]) {
     assert.equal(state[key], null, key);
   }
 });
@@ -283,6 +283,30 @@ test("deleteCustomer: Kembali → tanpa permintaan, daftar tetap", async () => {
   await controller.deleteCustomer({ id: "3", name: "Dewi" });
   assert.equal(api.calls.length, 0);
   assert.deepEqual(store.get().admin.customers, [{ id: 3 }]);
+});
+
+// ---------- Galeri Demo ----------
+test("loadDemoGallery: foto demo admin ini dimuat sekali ke admin.demoPhotos", async () => {
+  const { controller, api, store } = setupAdmin({ responses: { "GET /admin/demo-photos": { body: [{ id: 5 }] } } });
+  await controller.loadDemoGallery();
+  await controller.loadDemoGallery();
+  assert.equal(api.calls.length, 1);
+  assert.deepEqual(store.get().admin.demoPhotos, [{ id: 5 }]);
+});
+
+test("deleteDemoPhoto: modal Konfirmasi Hapus Foto; ya → DELETE, foto keluar dari daftar, toast; Kembali → tanpa permintaan", async () => {
+  const { controller, api, store, ui } = setupAdmin({ modalAnswers: [true], admin: { demoPhotos: [{ id: 5 }, { id: 3 }] }, responses: { "DELETE /admin/demo-photos/5": { body: { ok: true } } } });
+  await controller.deleteDemoPhoto({ id: "5" });
+  assert.equal(ui.modals[0].title, "Konfirmasi Hapus Foto");
+  assert.equal(flat(ui.modals[0].body), "<p>Hapus foto demo ini? Tindakan ini tidak dapat dibatalkan.</p>");
+  assert.deepEqual(ui.modals[0].buttons.map(button => button.label), ["Kembali", "Ya, Hapus Foto"]);
+  assert.deepEqual(api.calls.map(call => `${call.method} ${call.path}`), ["DELETE /admin/demo-photos/5"]);
+  assert.deepEqual(store.get().admin.demoPhotos, [{ id: 3 }]);
+  assert.equal(store.get().runtime.toast.message, "Foto demo dihapus.");
+  const kept = setupAdmin({ modalAnswers: [false], admin: { demoPhotos: [{ id: 5 }] } });
+  await kept.controller.deleteDemoPhoto({ id: "5" });
+  assert.equal(kept.api.calls.length, 0);
+  assert.deepEqual(kept.store.get().admin.demoPhotos, [{ id: 5 }]);
 });
 
 // ---------- Transaksi ----------

@@ -47,3 +47,23 @@ test("backgroundsOf: properti kategori/tipe Background; backgroundFill: warna pe
   assert.equal(live.backgroundFill(master.properties[2]), null);
   assert.equal(live.backgroundFill(null), null);
 });
+
+test("Mode Demo: sesi demo di tablet (tanpa booking), sisa waktu dari jam tablet, kuota dari config", () => {
+  const session = live.demoSession({ id: 2, name: "Mawar" }, { minutes: 10, limit: 20, now: 5000 });
+  assert.deepEqual(session, { id: "demo-5000", demo: true, studio_id: 2, studio_name: "Mawar", status: "Aktif", left: 600, end_at: 605000, customer: "Demo", package: { name: "Mode Demo", limit: 20, dur: 10 }, photos: [] });
+  assert.equal(live.photoLimit(session.package), 20);
+  assert.equal(live.photoLimit({ photo_count: 3 }), 6);
+  assert.equal(live.demoLeft(session, 5000), 600);
+  assert.equal(live.demoLeft(session, 6001), 599);
+  assert.equal(live.demoLeft(session, 700000), 0);
+});
+
+test("Mode Demo: foto disimpan di akun admin lewat studio, dihapus lewat rute foto demo", async () => {
+  const api = createFakeApi({ "POST /admin/studios/2/demo-photos": { body: { id: 9, t: 1, studio_id: 2 } }, "DELETE /admin/demo-photos/9": { body: { ok: true } } });
+  assert.deepEqual(await live.shootDemo(api, 2, "data:image/jpeg;base64,AA"), { id: 9, t: 1, studio_id: 2 });
+  await live.deleteDemoPhoto(api, 9);
+  assert.deepEqual(api.calls.map(call => [call.method, call.path, call.body]), [
+    ["POST", "/admin/studios/2/demo-photos", { img: "data:image/jpeg;base64,AA" }],
+    ["DELETE", "/admin/demo-photos/9", undefined],
+  ]);
+});

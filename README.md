@@ -12,6 +12,7 @@ backend/   server.js (REST API + file statis) · db.js (skema + migrasi) · mail
            test-admin-studio.js · test-admin-session.js · test-admin-booking.js (fitur admin studio, sesi, booking)
            test-imk.js (lingkup IMK: tanpa onboarding/promo/add-on, Pilihan Paket, popup booking, Ringkasan Studio, Akses Ditolak)
            test-kiosk.js (check-in admin dan Session Assistant di tablet studio; jam server digeser lewat TEST_CLOCK_OFFSET_MS)
+           test-demo.js (Mode Demo Session Assistant: foto tanpa booking di akun admin, Galeri Demo)
 docs/      openapi/ (spesifikasi REST API, lihat docs/openapi/README.md) · sitemap/ (sitemap IMK untuk DUMA, lihat docs/sitemap/sitemap.md)
 ```
 
@@ -27,7 +28,7 @@ npm test                  # = node test.js
 ```
 File tes lain dijalankan langsung dengan node (tiap file menyalakan server sendiri dengan database sementara):
 ```
-for f in test-admin test-v3 test-v4 test-admin-studio test-admin-session test-admin-booking test-imk test-kiosk; do node --disable-warning=ExperimentalWarning $f.js || break; done
+for f in test-admin test-v3 test-v4 test-admin-studio test-admin-session test-admin-booking test-imk test-kiosk test-demo; do node --disable-warning=ExperimentalWarning $f.js || break; done
 ```
 Tes unit frontend (dari folder aplikasi, tanpa server atau browser):
 ```
@@ -62,7 +63,7 @@ Dari Beranda, **Lihat semua paket** membuka **Pilihan Paket** (kartu paket, lenc
 **Tamu** (belum login) boleh membuka Beranda, Detail Studio, Pilihan Paket, dan mengisi form booking sampai melihat total; login diminta saat Check Out (popup **Belum Login**), lalu booking dilanjutkan di Paket & Pembayaran dengan studio, sesi, dan paket yang sama. Booking Saya, Galeri, Sesi, dan Akun tetap perlu login.
 Galat Create Booking tampil sebagai **popup** sesuai frame Figma: Input Tidak Valid (belum pilih tanggal/sesi), Sesi Tidak Tersedia (sesi lewat atau studio tidak tersedia), Paket Tidak Ditemukan / Paket Foto Tidak Ditemukan (paket nonaktif, dengan daftar paket pengganti), Maaf, Sesi Sudah Dibooking, dan Belum Login. Reschedule memakai popup yang sama.
 Booking Saya (Mendatang/Riwayat) -> Detail -> Reschedule / Batalkan -> Refund Berhasil / Gagal. Detail Booking juga menampilkan status sesi foto (petunjuk check-in, sudah check-in, sisa waktu, lalu tautan Galeri). Akun: Edit Profil, Riwayat Pembayaran (Kwitansi Digital), Keluar.
-Admin: Dashboard, Pengguna, Studio (Detail Studio + Detail Sesi + ikon mata untuk Session Assistant di tablet studio), Booking (daftar + panel Detail Booking + Check-in), Properti, Pose, Transaksi, Paket & Diskon (paket + diskon utama).
+Admin: Dashboard, Pengguna, Studio (Detail Studio + Detail Sesi + ikon mata untuk Session Assistant di tablet studio), Galeri Demo (foto Mode Demo), Booking (daftar + panel Detail Booking + Check-in), Properti, Pose, Transaksi, Paket & Diskon (paket + diskon utama).
 
 ## Konfigurasi frontend (`frontend/js/config.js`)
 `API_BASE` (backend terpisah), `GOOGLE_CLIENT_ID` (Google Drive; tidak dipakai lagi oleh sesi foto karena foto diambil di tablet studio), `CS_WA` / `CS_EMAIL` (tombol Customer Service dan Panggil Staff).
@@ -89,6 +90,7 @@ Admin: Dashboard, Pengguna, Studio (Detail Studio + Detail Sesi + ikon mata untu
 - **Booking** (panel "Detail Booking"): data customer, jadwal, paket, status, pembayaran, invoice, dan rincian biaya. **Ubah**: paket hanya sebelum dibayar (total dihitung ulang: biaya studio + paket setelah diskon utama); status hanya maju (Menunggu Pembayaran → Dibatalkan; Terbayar → Sesi Berjalan / Selesai / Dibatalkan dengan refund 100%; Sesi Berjalan → Selesai). **Hapus**: selalu dengan konfirmasi; booking terbayar di-refund dulu, bila refund gagal booking dipertahankan sebagai Dibatalkan dengan "Refund gagal"; booking yang sedang/sudah berjalan atau yang refundnya gagal tidak bisa dihapus. Customer menerima email untuk setiap perubahan.
 - **Check-in** (panel Detail Booking): pelanggan datang ke meja depan, admin menekan **Check-in** pada booking Terbayar, hanya pada hari sesi sampai slot berakhir. Status tetap Terbayar dengan tanda "Sudah check-in"; sejak itu pelanggan tidak dapat membatalkan atau menjadwal ulang.
 - **Session Assistant di tablet studio**: tiap studio punya tablet yang masuk sebagai admin dan terhubung ke kamera studio. Ikon mata di samping ikon hapus pada Admin -> Studio membuka layar penuh tanpa sidebar (`/admin/studios/:id/live`): layar tunggu (booking berikutnya, **Muat ulang**, pilihan kamera bila ada lebih dari satu, disimpan per studio di browser tablet) -> **Mulai Sesi** (hanya untuk booking yang sudah check-in, mulai jam slot) -> layar sesi sesuai Figma "camera preview": kamera dengan nama studio dan sisa waktu, kartu **TIMER** 3/5 detik (hitung mundur 3·2·1 dengan bunyi sebelum foto), **Ambil Foto**, **Ganti Background** (Figma "background": kisi background dari properti admin, **PILIH**; disimpan di tablet saja), Pose Rekomendasi, **Panggil Staff** (popup kontak CS), **Akhiri Sesi**. Timer = durasi paket, tetapi tidak melewati akhir slot. **Akhiri Sesi** dan **Keluar** meminta password admin. Foto tersimpan di booking pelanggan dan tampil di Galeri akunnya; tidak ada lagi pengiriman ke Google Drive dari sesi foto. Mode Staf (PIN) dihapus.
+- **Mode Demo** (untuk presentasi): bila tidak ada sesi berjalan dan tidak ada booking yang sudah check-in, ikon mata langsung membuka layar kamera yang sama tanpa booking, dengan lencana kecil **DEMO** di pill studio. Timer dan batas foto diatur di `frontend/js/config.js` (`DEMO_MINUTES` = 10, `DEMO_PHOTO_LIMIT` = 20) dan dihitung di tablet. Foto langsung disimpan di **akun admin** yang masuk di tablet (tabel `admin_photo`, berkas `demo-*.jpg` di `backend/uploads`), bukan di booking, sehingga Booking, Transaksi, pendapatan, slot, dan Galeri customer tidak berubah. **Akhiri Sesi** dan **Keluar** tetap meminta password admin; setelah demo, **Mulai lagi** membuka demo baru. Foto dilihat, diunduh, dan dihapus di **Admin → Galeri Demo** (hanya foto admin itu sendiri, disimpan sampai dihapus). Booking yang check-in saat demo berjalan dimulai setelah demo diakhiri (layar tablet kembali ke kartu Mulai Sesi). Di Render, berkas foto hilang bila disk server direset.
 - Tindakan yang berdampak pada booking memakai dialog konfirmasi; API membalas 409 `needs_confirm` beserta `impact` sampai dipanggil ulang dengan `?confirm=1`. Email dikirim lewat SMTP (`SMTP_*`), atau ditulis ke `backend/outbox/` bila `SMTP_HOST` kosong.
 
 ## Homepage (sebelum login)

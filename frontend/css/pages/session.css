@@ -15,6 +15,8 @@
 .kiosk>.toast{position:fixed;z-index:50;top:12px;left:50%;transform:translateX(-50%);width:min(560px,calc(100% - 32px));margin:0;box-shadow:var(--shadow);pointer-events:none}
 .kio-page{max-width:1440px;margin:0 auto}
 .kio-top{display:flex;align-items:center;justify-content:space-between;gap:12px;margin-bottom:14px}
+.kio-top-actions{gap:12px;align-items:center}
+.kio-demo{flex:none;display:inline-flex;align-items:center;gap:4px;margin-left:10px;padding:2px 8px;border-radius:999px;background:#fff;color:var(--blue);font-size:11px;font-weight:600;letter-spacing:.06em}
 .kio-brand{display:inline-flex;align-items:center;gap:8px;font-weight:600;color:var(--blue-dd)}
 .kio{display:grid;grid-template-columns:minmax(0,1fr) 240px;gap:20px;align-items:start}
 .kio-main{min-width:0}

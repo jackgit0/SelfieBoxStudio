@@ -24,3 +24,8 @@ export const STUDIO_ADDRESS = "Jl. Veteran No. 3";
 
 // nama yang tampil di navbar, landing, dan halaman masuk
 export const BRAND = "SelfieBox Studio";
+
+// Mode Demo Session Assistant (ikon mata di Admin → Studio saat tidak ada booking yang check-in): lama demo dan batas foto per demo;
+// foto disimpan di akun admin yang masuk di tablet (Galeri Demo)
+export const DEMO_MINUTES = 10;
+export const DEMO_PHOTO_LIMIT = 20;

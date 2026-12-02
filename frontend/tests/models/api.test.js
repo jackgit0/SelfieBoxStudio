@@ -95,6 +95,8 @@ test("invoiceUrl, imageUrl dan adminPhotoUrl menyertakan token", () => {
   assert.equal(api.invoiceUrl(12, 1), "https://be.example/api/bookings/12/invoice?t=abc&dl=1");
   assert.equal(api.imageUrl(5), "https://be.example/api/photos/5/image?t=abc");
   assert.equal(api.adminPhotoUrl(7), "https://be.example/api/admin/photos/7/image?t=abc");
+  assert.equal(api.demoPhotoUrl(7), "https://be.example/api/admin/demo-photos/7/image?t=abc");
+  assert.equal(api.demoPhotoUrl(7, true), "https://be.example/api/admin/demo-photos/7/image?t=abc&download=1");
 });
 
 test("storage yang melempar galat: token tetap di memori", () => {

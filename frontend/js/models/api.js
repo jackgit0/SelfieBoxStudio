@@ -71,6 +71,9 @@ export function createApi({
     imageUrl: id => `${base}/api/photos/${id}/image?t=${token}`,
     // foto pelanggan di panel admin (detail Pengguna, strip Session Assistant di tablet studio)
     adminPhotoUrl: id => `${base}/api/admin/photos/${id}/image?t=${token}`,
+    // foto Mode Demo di akun admin (Galeri Demo); download = unduh berkas
+    demoPhotoUrl: (id, download) =>
+      `${base}/api/admin/demo-photos/${id}/image?t=${token}${download ? "&download=1" : ""}`,
   };
   return api;
 }

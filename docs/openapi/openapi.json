@@ -3534,6 +3534,201 @@
           }
         ]
       }
+    },
+    "/api/admin/studios/{id}/demo-photos": {
+      "post": {
+        "tags": [
+          "Admin Sesi Foto"
+        ],
+        "x-role": "admin",
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "operationId": "adminSaveDemoPhoto",
+        "summary": "Simpan foto Mode Demo ke akun admin",
+        "description": "Mode Demo Session Assistant: ikon mata di Admin → Studio membuka kamera tanpa booking bila tidak ada booking yang check-in. Foto disimpan langsung di akun admin yang memanggil (tabel `admin_photo`), tanpa booking, sesi, pembayaran, atau slot. Timer dan kuota demo diatur di tablet (`frontend/js/config.js`), tidak di server. Studio harus ada dan belum dihapus.\n\nPerlu token admin (password bawaan sudah diganti).",
+        "parameters": [
+          {
+            "$ref": "#/components/parameters/id"
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/PhotoInput"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Foto tersimpan (tanpa kedaluwarsa, sampai dihapus admin)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/DemoPhotoSaved"
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/BadRequest"
+          },
+          "401": {
+            "$ref": "#/components/responses/Unauthorized"
+          },
+          "403": {
+            "$ref": "#/components/responses/Forbidden"
+          },
+          "404": {
+            "$ref": "#/components/responses/NotFound"
+          },
+          "413": {
+            "$ref": "#/components/responses/TooLarge"
+          }
+        }
+      }
+    },
+    "/api/admin/demo-photos": {
+      "get": {
+        "tags": [
+          "Admin Sesi Foto"
+        ],
+        "x-role": "admin",
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "operationId": "adminListDemoPhotos",
+        "summary": "Galeri Demo: foto Mode Demo admin ini",
+        "description": "Hanya foto milik admin yang memanggil, terbaru dulu (maks. 500).\n\nPerlu token admin (password bawaan sudah diganti).",
+        "responses": {
+          "200": {
+            "description": "Daftar foto demo",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/DemoPhoto"
+                  }
+                }
+              }
+            }
+          },
+          "401": {
+            "$ref": "#/components/responses/Unauthorized"
+          },
+          "403": {
+            "$ref": "#/components/responses/Forbidden"
+          }
+        }
+      }
+    },
+    "/api/admin/demo-photos/{id}/image": {
+      "get": {
+        "tags": [
+          "Admin Sesi Foto"
+        ],
+        "x-role": "admin",
+        "security": [
+          {
+            "bearerAuth": []
+          },
+          {
+            "tokenQuery": []
+          }
+        ],
+        "operationId": "adminGetDemoPhotoImage",
+        "summary": "File foto Mode Demo (JPEG)",
+        "description": "Hanya foto milik admin yang memanggil (404 untuk foto admin lain). `?download=1` menambah `Content-Disposition: attachment`.\n\nPerlu token admin (password bawaan sudah diganti).",
+        "parameters": [
+          {
+            "$ref": "#/components/parameters/id"
+          },
+          {
+            "$ref": "#/components/parameters/t"
+          },
+          {
+            "name": "download",
+            "in": "query",
+            "required": false,
+            "description": "Isi apa saja (mis. 1) untuk mengunduh berkas",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Gambar JPEG",
+            "content": {
+              "image/jpeg": {
+                "schema": {
+                  "type": "string",
+                  "format": "binary"
+                }
+              }
+            }
+          },
+          "401": {
+            "$ref": "#/components/responses/Unauthorized"
+          },
+          "403": {
+            "$ref": "#/components/responses/Forbidden"
+          },
+          "404": {
+            "$ref": "#/components/responses/NotFound"
+          }
+        }
+      }
+    },
+    "/api/admin/demo-photos/{id}": {
+      "delete": {
+        "tags": [
+          "Admin Sesi Foto"
+        ],
+        "x-role": "admin",
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "operationId": "adminDeleteDemoPhoto",
+        "summary": "Hapus foto Mode Demo",
+        "description": "Dari strip tablet selama demo atau dari Galeri Demo kapan saja. Hanya foto milik admin yang memanggil; berkasnya ikut dihapus.\n\nPerlu token admin (password bawaan sudah diganti).",
+        "parameters": [
+          {
+            "$ref": "#/components/parameters/id"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Ok"
+                }
+              }
+            }
+          },
+          "401": {
+            "$ref": "#/components/responses/Unauthorized"
+          },
+          "403": {
+            "$ref": "#/components/responses/Forbidden"
+          },
+          "404": {
+            "$ref": "#/components/responses/NotFound"
+          }
+        }
+      }
     }
   },
   "components": {
@@ -6717,6 +6912,52 @@
         "required": [
           "password"
         ]
+      },
+      "DemoPhoto": {
+        "type": "object",
+        "description": "Foto Mode Demo di akun admin (Galeri Demo)",
+        "required": [
+          "id",
+          "studio_id",
+          "studio_name",
+          "taken_at"
+        ],
+        "properties": {
+          "id": {
+            "type": "integer"
+          },
+          "studio_id": {
+            "type": "integer"
+          },
+          "studio_name": {
+            "type": "string",
+            "description": "Tetap terisi bila studio sudah dihapus (soft delete)"
+          },
+          "taken_at": {
+            "type": "integer",
+            "description": "Waktu ambil (ms epoch)"
+          }
+        }
+      },
+      "DemoPhotoSaved": {
+        "type": "object",
+        "required": [
+          "id",
+          "t",
+          "studio_id"
+        ],
+        "properties": {
+          "id": {
+            "type": "integer"
+          },
+          "t": {
+            "type": "integer",
+            "description": "Waktu ambil (ms epoch)"
+          },
+          "studio_id": {
+            "type": "integer"
+          }
+        }
       }
     }
   }

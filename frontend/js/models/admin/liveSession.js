@@ -40,10 +40,40 @@ export function verifyPassword(api, password) {
   return api.post("/admin/verify-password", { password });
 }
 
-// paling banyak foto yang boleh diambil: dua kali kuota paket (sama dengan server)
+// paling banyak foto yang boleh diambil: dua kali kuota paket (sama dengan server); Mode Demo memakai batas dari config.js (pkg.limit)
 export function photoLimit(pkg) {
-  return pkg.photo_count * 2;
+  return pkg.limit || pkg.photo_count * 2;
 }
+
+// ---------- Mode Demo (ikon mata saat tidak ada booking yang check-in) ----------
+// sesi hanya ada di tablet: tanpa booking, sesi, atau slot di server; timer dan kuota dari config.js; bentuknya sama dengan sesi nyata
+// (layar kamera tidak perlu tahu bedanya), demo: true memilih rute foto demo. Foto disimpan di akun admin yang masuk (Galeri Demo).
+export function demoSession(studio, { minutes, limit, now }) {
+  return {
+    id: `demo-${now}`,
+    demo: true,
+    studio_id: studio.id,
+    studio_name: studio.name,
+    status: "Aktif",
+    left: minutes * 60,
+    end_at: now + minutes * 60000,
+    customer: "Demo",
+    package: { name: "Mode Demo", limit, dur: minutes },
+    photos: [],
+  };
+}
+
+// sisa detik demo dari jam tablet (interval 1 detik bisa melambat saat tab di latar belakang)
+export function demoLeft(session, now) {
+  return Math.max(0, Math.ceil((session.end_at - now) / 1000));
+}
+
+// foto demo: jawaban = { id, t, studio_id }
+export function shootDemo(api, studioId, image) {
+  return api.post(`/admin/studios/${studioId}/demo-photos`, { img: image });
+}
+
+export { deleteDemoPhoto } from "./demoGallery.js";
 
 // pilihan timer foto di kartu TIMER (Figma "camera preview"): 3 atau 5 detik
 export const SELF_TIMERS = [3, 5];

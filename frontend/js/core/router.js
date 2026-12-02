@@ -58,6 +58,15 @@ export const ROUTES = [
   },
   // Session Assistant di tablet studio (ikon mata di Admin → Studio): layar penuh tanpa sidebar (layout "kiosk", core/render.js)
   { path: "/admin/studios/:id/live", name: "alive", access: "admin", title: "Session Assistant", tab: null },
+  // Galeri Demo: foto Mode Demo Session Assistant (ikon mata tanpa booking yang check-in) di akun admin yang masuk
+  {
+    path: "/admin/demo-gallery",
+    name: "ademo",
+    access: "admin",
+    title: "Galeri Demo",
+    tab: null,
+    menu: { label: "Galeri Demo", icon: "images" },
+  },
   {
     path: "/admin/bookings",
     name: "abook",

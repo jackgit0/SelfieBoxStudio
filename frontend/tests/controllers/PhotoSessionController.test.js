@@ -75,7 +75,8 @@ function fakeStream(name, log) {
 const running = (extra = {}) => ({ id: 41, status: "Aktif", left: 62, studio_name: "Mawar", customer: "Ana", package: { name: "Basic", photo_count: 3 }, photos: [], ...extra });
 const liveAnswer = (state = "running", extra = {}) => ({ studio: { id: 2, name: "Mawar" }, state, session: state == "running" ? running() : undefined, booking: null, next: null, ...extra });
 
-function setup({ responses = {}, modalAnswers = [], cameraFails = false, live = null, cameras = {}, devices = [] } = {}) {
+function setup({ responses = {}, modalAnswers = [], cameraFails = false, live = null, cameras = {}, devices = [], start = 1_000_000 } = {}) {
+  const clock = { t: start };
   const log = [];
   const state = sampleState({ persisted: { me: "admin", admin: true, cameras }, master: { poses: { 1: ["/img/a.jpg", "/media/b.jpg"] }, peopleRanges: [{ id: 1, range: "1-2" }] } });
   state.photo = createPhotoState();
@@ -104,24 +105,114 @@ function setup({ responses = {}, modalAnswers = [], cameraFails = false, live = 
     api, store, ui, router, timers, screen, media, sound,
     models: { admin: { liveSession: liveSessionModel } },
     photoUrl: id => `/api/admin/photos/${id}/image`,
+    now: () => clock.t,
+    demo: { minutes: 10, limit: 4 },
     admin: { handleAccessError: error => (error.status == 403 && /Hanya admin/.test(error.message) ? denied.push(error.message) > 0 : false) },
   });
-  return { store, api, ui, log, timers, screen, controller, denied };
+  return { store, api, ui, log, timers, screen, controller, denied, clock };
 }
 
 const settle = () => new Promise(resolve => setImmediate(resolve));
 const routeMatch = id => ({ route: { name: "alive" }, params: { id: String(id) }, query: {}, path: `/admin/studios/${id}/live` });
 const live = store => store.get().photo.live;
 
-test("enter studio baru: keadaan tablet dimuat sekali (GET /admin/studios/:id/live), render", async () => {
+test("enter studio baru: keadaan tablet dimuat sekali (GET /admin/studios/:id/live), render; tanpa booking yang check-in → Mode Demo", async () => {
   const { store, api, log, controller } = setup();
   controller.enter(routeMatch(2));
   controller.enter(routeMatch(2));
   await settle();
   assert.deepEqual(api.calls.filter(call => call.path.includes("/live")).length, 1);
   assert.equal(live(store).studioId, 2);
-  assert.equal(live(store).data.state, "idle");
+  assert.equal(live(store).data.state, "demo");
   assert.ok(log.includes("render"));
+});
+
+// ---------- Mode Demo (ikon mata saat tidak ada booking yang check-in) ----------
+test("Mode Demo: idle → sesi demo di tablet (timer dan kuota dari config, tanpa permintaan ke server selain /live), kamera dan timer berjalan", async () => {
+  const { store, api, log, timers, screen, controller } = setup();
+  controller.enter(routeMatch(2));
+  await settle();
+  const session = live(store).data.session;
+  assert.deepEqual({ ...session, photos: session.photos.length }, { id: "demo-1000000", demo: true, studio_id: 2, studio_name: "Mawar", status: "Aktif", left: 600, end_at: 1_600_000, customer: "Demo", package: { name: "Mode Demo", limit: 4, dur: 10 }, photos: 0 });
+  controller.enter(routeMatch(2)); // after() setelah render
+  await settle();
+  assert.deepEqual(api.calls.map(call => call.path), ["/admin/studios/2/live"]);
+  assert.ok(log.includes("attach kamera1"));
+  assert.equal(timers.every(1000).length, 1);
+  assert.equal(screen.updates.at(-1).status.timer, "10:00");
+  assert.equal(screen.updates.at(-1).status.count, "Foto 0/4");
+});
+
+test("Mode Demo: ready atau running tidak menjadi demo", async () => {
+  for (const state of ["ready", "running"]) {
+    const { store, controller } = setup({ responses: { "GET /admin/studios/2/live": { body: liveAnswer(state) } } });
+    controller.enter(routeMatch(2));
+    await settle();
+    assert.equal(live(store).data.state, state);
+  }
+});
+
+test("Mode Demo: foto disimpan di akun admin (POST /admin/studios/:id/demo-photos) dan masuk strip; kuota dari config; hapus lewat DELETE /admin/demo-photos/:id", async () => {
+  let n = 0;
+  const { store, api, timers, screen, controller } = setup({ responses: { "POST /admin/studios/2/demo-photos": () => ({ body: { id: 70 + ++n, t: 5, studio_id: 2 } }), "DELETE /admin/demo-photos/71": { body: { ok: true } } } });
+  controller.enter(routeMatch(2));
+  await settle();
+  controller.enter(routeMatch(2));
+  for (let i = 0; i < 4; i++) {
+    controller.shoot();
+    for (let k = 0; k < 4; k++) timers.runTimeouts();
+    await settle();
+  }
+  const session = live(store).data.session;
+  assert.deepEqual(session.photos.map(item => item.id), [71, 72, 73, 74]);
+  assert.deepEqual(api.calls.filter(call => call.method == "POST").map(call => [call.path, call.body]), Array(4).fill(["/admin/studios/2/demo-photos", { img: "data:image/jpeg;base64,QUJD" }]));
+  assert.equal(screen.updates.at(-1).status.shootDisabled, true);
+  assert.equal(screen.updates.at(-1).status.note, "Kuota pengambilan foto habis.");
+  await controller.deletePhoto({ photo: "71" });
+  assert.deepEqual(api.calls.at(-1), { method: "DELETE", path: "/admin/demo-photos/71", body: undefined });
+  assert.deepEqual(session.photos.map(item => item.id), [72, 73, 74]);
+});
+
+test("Mode Demo: sisa waktu dihitung dari jam tablet tiap 5 detik; waktu habis → layar selesai demo", async () => {
+  const { store, api, timers, controller, clock } = setup();
+  controller.enter(routeMatch(2));
+  await settle();
+  controller.enter(routeMatch(2));
+  const session = live(store).data.session;
+  clock.t += 200_000; // tab di latar belakang: interval melambat
+  for (let i = 0; i < 5; i++) timers.fire(1000);
+  assert.equal(session.left, 400);
+  clock.t = session.end_at + 1;
+  for (let i = 0; i < 5; i++) timers.fire(1000);
+  assert.deepEqual(live(store).ended, { customer: "Demo", demo: true });
+  assert.equal(live(store).data, null);
+  assert.equal(timers.intervals.size, 0);
+  assert.ok(api.calls.every(call => !call.path.includes("photo-sessions")));
+});
+
+test("Mode Demo: Akhiri Sesi memakai password admin (POST /admin/verify-password); benar → layar selesai demo; salah → tetap", async () => {
+  const wrong = setup({ modalAnswers: [{ value: "ok", data: "salah" }], responses: { "POST /admin/verify-password": { status: 403, body: { error: "Password admin salah" } } } });
+  wrong.controller.enter(routeMatch(2));
+  await settle();
+  await wrong.controller.end();
+  assert.equal(wrong.store.get().runtime.toast.error, "Password admin salah");
+  assert.equal(live(wrong.store).data.state, "demo");
+  const { store, api, ui, controller } = setup({ modalAnswers: [{ value: "ok", data: "rahasia" }], responses: { "POST /admin/verify-password": { body: { ok: true } } } });
+  controller.enter(routeMatch(2));
+  await settle();
+  await controller.end();
+  assert.equal(ui.modals[0].title, "Akhiri demo sekarang?");
+  assert.deepEqual(api.calls.at(-1), { method: "POST", path: "/admin/verify-password", body: { password: "rahasia" } });
+  assert.deepEqual(live(store).ended, { customer: "Demo", demo: true });
+});
+
+test("Mode Demo: Mulai lagi (refresh) dari layar selesai → demo baru", async () => {
+  const { store, controller, clock } = setup({ live: { data: null, ended: { customer: "Demo", demo: true } } });
+  clock.t = 2_000_000;
+  controller.refresh();
+  await settle();
+  assert.equal(live(store).ended, null);
+  assert.equal(live(store).data.session.id, "demo-2000000");
 });
 
 test("galat muat: pesan tampil di layar, Akses ditolak diteruskan ke admin", async () => {

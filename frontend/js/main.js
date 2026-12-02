@@ -1,7 +1,7 @@
 // Titik masuk aplikasi (satu-satunya <script type="module"> di index.html).
 // Menyiapkan API, store, controller, router, renderer dan event data-*, lalu: muat data master, tautan #reset= (router),
 // pulihkan login (AuthController), render pertama. start() hanya berjalan di browser (ada document), jadi tes Node dapat mengimpor modul ini.
-import { API_BASE, BRAND, CS_EMAIL, CS_WA } from "./config.js";
+import { API_BASE, BRAND, CS_EMAIL, CS_WA, DEMO_MINUTES, DEMO_PHOTO_LIMIT } from "./config.js";
 import { createStore } from "./core/store.js";
 import { ROUTES, createRouter } from "./core/router.js";
 import { createEvents, formValues } from "./core/events.js";
@@ -44,6 +44,7 @@ import { bookingsView as adminBookingsView } from "./views/admin/bookings.js";
 import { propertiesView } from "./views/admin/properties.js";
 import { posesView } from "./views/admin/poses.js";
 import { usersView } from "./views/admin/users.js";
+import { demoGalleryView } from "./views/admin/demoGallery.js";
 import { transactionsView } from "./views/admin/transactions.js";
 import { packagesView as adminPackagesView } from "./views/admin/packages.js";
 import { accountView as adminAccountView } from "./views/admin/account.js";
@@ -170,6 +171,10 @@ function pagesFor({ studio, payment, landing, photo, gallery, admin, adminBookin
     "/admin/props": { view: propertiesView, after: () => admin.loadProperties(), leave: stopEditing },
     "/admin/poses": { view: posesView, after: () => admin.loadPoses(), leave: stopEditing },
     "/admin/users": { view: (state, match) => usersView(state, match, links), after: () => admin.loadUsers() },
+    "/admin/demo-gallery": {
+      view: (state, match) => demoGalleryView(state, match, links),
+      after: () => admin.loadDemoGallery(),
+    },
     "/admin/transactions": { view: transactionsView, after: () => admin.loadTransactions() },
     "/admin/packages": { view: adminPackagesView, after: () => admin.loadPackagesPage(), leave: stopEditing },
     "/admin/account": { view: adminAccountView },
@@ -202,6 +207,7 @@ export function controllerActions({
     "admin:openCustomer": admin.openCustomer,
     "admin:closeCustomer": admin.closeCustomer,
     "admin:deleteCustomer": admin.deleteCustomer,
+    "admin:deleteDemoPhoto": admin.deleteDemoPhoto,
     "admin:savePackage": (dataset, event) => admin.savePackage(dataset, formValues(event.target)),
     "admin:addPackage": (dataset, event) => admin.addPackage(formValues(event.target)),
     "admin:activatePackage": admin.activatePackage,
@@ -411,6 +417,7 @@ async function start() {
     },
     sound: createBeeper(window.AudioContext),
     photoUrl: id => api.adminPhotoUrl(id),
+    demo: { minutes: DEMO_MINUTES, limit: DEMO_PHOTO_LIMIT },
     admin: adminCore,
   });
   const gallery = createGalleryController({
@@ -437,7 +444,11 @@ async function start() {
     admin,
     adminBooking,
   };
-  const pages = pagesFor(controllers, { invoiceUrl: api.invoiceUrl, adminPhotoUrl: api.adminPhotoUrl });
+  const pages = pagesFor(controllers, {
+    invoiceUrl: api.invoiceUrl,
+    adminPhotoUrl: api.adminPhotoUrl,
+    demoPhotoUrl: api.demoPhotoUrl,
+  });
   const routes = ROUTES.map(route => ({ ...route, ...pages[route.path] }));
   router = createRouter({
     routes,

@@ -29,6 +29,7 @@ const expected = [
   ["/admin/users", "acust", {}],
   ["/admin/studios", "astudio", {}],
   ["/admin/studios/3/live", "alive", { id: "3" }],
+  ["/admin/demo-gallery", "ademo", {}],
   ["/admin/bookings", "abook", {}],
   ["/admin/props", "aprop", {}],
   ["/admin/poses", "apose", {}],
@@ -77,7 +78,7 @@ test("setiap rute punya akses yang sah, judul dan tab seperti TITLES/TABGROUP la
 
 // salinan aturan render() lama: S.view diganti view akhir
 const GUEST_VIEWS = ["auth", "landing", "home", "packages", "studio", "time", "pay"];
-const ADMIN_VIEWS = ["adash", "acust", "astudio", "alive", "abook", "aprop", "apose", "atrx", "apkg", "aacct"]; // + alive: Session Assistant di tablet studio (sejak sesi foto dijalankan admin)
+const ADMIN_VIEWS = ["adash", "acust", "astudio", "alive", "ademo", "abook", "aprop", "apose", "atrx", "apkg", "aacct"]; // + alive: Session Assistant di tablet studio (sejak sesi foto dijalankan admin), + ademo: Galeri Demo
 function oldRender(view, S, AD) {
   if (!S.me && !GUEST_VIEWS.includes(view)) view = "landing";
   if (S.admin && !ADMIN_VIEWS.includes(view)) view = "adash";

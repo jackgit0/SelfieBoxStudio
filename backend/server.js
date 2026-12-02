@@ -127,10 +127,12 @@ route('PATCH', '/api/me', 1, ({ body, user }) => { const name = String(body.name
 route('GET', '/api/sessions', 1, ({ user }) => q('SELECT s.* FROM session s JOIN booking b ON b.id=s.booking_id WHERE b.user_id=? AND s.status IN (\'Aktif\',\'Selesai\') ORDER BY s.id', user.sub).map(sessOut));
 route('GET', '/api/sessions/:id', 1, ({ params, user }) => sessOut(ownSession(params.id, user)));
 // foto diambil di tablet studio (rute admin /api/admin/photo-sessions/:id/photos); customer hanya melihat dan memilih di Galeri
+// foto JPEG (data URL) dari kamera tablet: diperiksa lalu disimpan di folder uploads; dipakai sesi foto booking dan Mode Demo
+const jpegOf = img => { const m = /^data:image\/jpeg;base64,([A-Za-z0-9+/=]+)$/.exec(img || ''); if (!m) bad('Format foto harus JPEG data-URL'); const buf = Buffer.from(m[1], 'base64'); if (buf.length > 4e6) bad('Foto terlalu besar', 413); return buf; };
+const saveJpeg = (buf, prefix) => { const f = `${prefix}-${now()}-${crypto.randomBytes(4).toString('hex')}.jpg`; fs.writeFileSync(path.join(UP, f), buf); return f; };
 const addPhoto = (s, img) => { const o = sessOut(s); if (o.status !== 'Aktif') bad('Sesi tidak aktif — pengambilan foto ditolak', 409);
-  const m = /^data:image\/jpeg;base64,([A-Za-z0-9+/=]+)$/.exec(img || ''); if (!m) bad('Format foto harus JPEG data-URL'); const buf = Buffer.from(m[1], 'base64'); if (buf.length > 4e6) bad('Foto terlalu besar', 413);
-  const pk = one('SELECT p.photo_count FROM package p JOIN booking b ON b.package_id=p.id WHERE b.id=?', s.booking_id); if (o.photos.length >= pk.photo_count * 2) bad('Kuota pengambilan foto habis', 409);
-  const f = `${s.id}-${now()}-${crypto.randomBytes(4).toString('hex')}.jpg`; fs.writeFileSync(path.join(UP, f), buf);
+  const buf = jpegOf(img), pk = one('SELECT p.photo_count FROM package p JOIN booking b ON b.package_id=p.id WHERE b.id=?', s.booking_id); if (o.photos.length >= pk.photo_count * 2) bad('Kuota pengambilan foto habis', 409);
+  const f = saveJpeg(buf, s.id);
   const id = run('INSERT INTO photo(session_id,img_url,expire_at,taken_at) VALUES(?,?,?,?)', s.id, f, now() + 30 * 864e5, now()).lastInsertRowid; return { id: +id, t: now(), fav: false, sel: false, drive: 'lokal' }; };
 const ownPhoto = (id, u) => one('SELECT p.*,s.confirmed,s.booking_id FROM photo p JOIN session s ON s.id=p.session_id JOIN booking b ON b.id=s.booking_id WHERE p.id=? AND b.user_id=?', id, u.sub) || bad('Foto tidak ditemukan', 404);
 route('PATCH', '/api/photos/:id', 1, ({ params, body, user }) => { const p = ownPhoto(params.id, user);
@@ -400,6 +402,16 @@ route('POST', '/api/admin/verify-password', 2, ({ body, user, ip }) => { adminPw
 route('POST', '/api/admin/photo-sessions/:id/end', 2, ({ params, body, user, ip }) => { adminPw(user, ip, body.password); const s = photoSess(params.id); if (sessOut(s).status !== 'Aktif') bad('Sesi sudah berakhir', 409);
   const b = one('SELECT * FROM booking WHERE id=?', s.booking_id); tx(() => { run(`UPDATE session SET status='Selesai',paused_at=NULL WHERE id=?`, s.id); run(`UPDATE booking SET status='Selesai' WHERE id=?`, b.id); });
   if (b.studio_session_id) syncSessStatus(b.studio_session_id); return liveOut(photoSess(s.id)); });
+// ---- Mode Demo Session Assistant (ikon mata saat tidak ada booking yang check-in): foto langsung disimpan di akun admin yang masuk di tablet ----
+// timer dan kuota demo diatur di tablet (frontend/js/config.js); tidak ada booking, sesi, pembayaran, atau slot yang dibuat
+const ownDemoPhoto = (id, u) => one('SELECT * FROM admin_photo WHERE id=? AND admin_id=?', id, u.sub) || bad('Foto tidak ditemukan', 404);
+route('POST', '/api/admin/studios/:id/demo-photos', 2, ({ params, body, user }) => { const st = liveStudio(params.id), buf = jpegOf(body.img), t = now();
+  const id = run('INSERT INTO admin_photo(admin_id,studio_id,img_url,taken_at) VALUES(?,?,?,?)', user.sub, st.id, saveJpeg(buf, 'demo'), t).lastInsertRowid; return { id: +id, t, studio_id: st.id }; });
+route('GET', '/api/admin/demo-photos', 2, ({ user }) => q('SELECT p.id,p.studio_id,s.name studio_name,p.taken_at FROM admin_photo p JOIN studio s ON s.id=p.studio_id WHERE p.admin_id=? ORDER BY p.taken_at DESC,p.id DESC LIMIT 500', user.sub)); // Galeri Demo: hanya foto admin ini (studio yang dihapus tetap tampil namanya)
+route('GET', '/api/admin/demo-photos/:id/image', 2, ({ params, query, user, res }) => { const p = ownDemoPhoto(params.id, user);
+  if (query.download) res.setHeader('Content-Disposition', `attachment; filename="selfiebox-demo-${p.id}.jpg"`);
+  res.setHeader('Content-Type', 'image/jpeg'); res.setHeader('Cache-Control', 'private, max-age=600'); return { raw: fs.readFileSync(path.join(UP, p.img_url)) }; });
+route('DELETE', '/api/admin/demo-photos/:id', 2, ({ params, user }) => { const p = ownDemoPhoto(params.id, user); run('DELETE FROM admin_photo WHERE id=?', p.id); rmFiles([p]); return { ok: true }; });
 route('GET', '/api/admin/transactions', 2, () => { const rows = q(`SELECT p.id,p.booking_id,p.amount,p.status,p.method,p.paid_at,p.refunded_at,b.created_at,u.name customer,u.email FROM payment p JOIN booking b ON b.id=p.booking_id JOIN user u ON u.id=b.user_id WHERE p.status!='pending' AND p.status!='batal' ORDER BY COALESCE(p.paid_at,b.created_at) DESC LIMIT 500`).map(r => ({ ...r, invoice: invNo({ id: r.booking_id, created_at: r.created_at }) }));
   const sum = st => rows.filter(r => st.includes(r.status)).reduce((a, r) => a + r.amount, 0); return { rows, paid: sum(['paid', 'refund_failed']), refunded: sum(['refunded']) }; });
 // ---------- HTTP server ----------

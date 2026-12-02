@@ -5,6 +5,9 @@
 // Adaptor dari main.js (decisions.md 60): screen = components/sessionScreen.js, media = { getUserMedia, enumerateDevices } (null tanpa kamera),
 // timers = { setInterval, clearInterval, setTimeout, clearTimeout }, sound = { beep, tick }, photoUrl = api.adminPhotoUrl,
 // admin = inti AdminController (handleAccessError). Sesi di slice photo diubah di tempat (sisa waktu tiap detik, foto baru) tanpa render ulang.
+// Mode Demo: bila tidak ada sesi berjalan dan tidak ada booking yang check-in (state "idle"), ikon mata langsung membuka kamera dengan
+// sesi demo yang hanya ada di tablet (state "demo"): timer dan kuota dari demo = { minutes, limit } (config.js), jam dari now();
+// foto disimpan di akun admin yang masuk (Galeri Demo), Akhiri Sesi memakai cek password admin.
 import { backgroundModal, passwordModal, photoStrip, sessionStatus } from "../views/admin/liveSession.js";
 
 // isi awal slice photo: Galeri (drive, gallerySession, deleteMode, deleteSelection; GalleryController) dan layar tablet (live)
@@ -45,6 +48,8 @@ export function createPhotoSessionController({
   sound,
   photoUrl,
   admin: adminCore,
+  now = () => Date.now(),
+  demo = { minutes: 10, limit: 20 },
 }) {
   const liveModel = models.admin.liveSession;
   const state = () => store.get();
@@ -73,7 +78,7 @@ export function createPhotoSessionController({
 
   function runningSession() {
     const data = live().data;
-    return data && data.state == "running" ? data.session : null;
+    return data && (data.state == "running" || data.state == "demo") ? data.session : null;
   }
 
   function backgroundOf(session) {
@@ -124,11 +129,24 @@ export function createPhotoSessionController({
   // sesi berakhir (waktu habis atau Akhiri Sesi): kamera dan timer berhenti, layar Terima kasih
   function finish(session) {
     controller.stopTimers();
-    setLive({ ended: { customer: session.customer }, data: null });
+    setLive({
+      ended: session.demo ? { customer: session.customer, demo: true } : { customer: session.customer },
+      data: null,
+    });
   }
 
   // sisa waktu dan status dari server
   async function sync(session) {
+    if (session.demo) {
+      session.left = liveModel.demoLeft(session, now());
+      if (session.left <= 0) {
+        session.status = "Selesai";
+        finish(session);
+      } else {
+        refreshScreen(session);
+      }
+      return;
+    }
     try {
       const answer = await liveModel.syncSession(api, session.id);
       session.left = answer.left;
@@ -175,10 +193,7 @@ export function createPhotoSessionController({
         .filter(device => device.kind == "videoinput")
         .map(device => ({ deviceId: device.deviceId, label: device.label }));
       if (JSON.stringify(live().cameras) !== JSON.stringify(cameras)) {
-        setLive({ cameras }, { silent: true });
-        if (!runningSession()) {
-          render(); // pilihan kamera hanya tampil di layar tunggu
-        }
+        setLive({ cameras }); // pilihan kamera di layar tunggu dan di bilah atas selama sesi
       }
     } catch (error) {
       // tanpa daftar kamera: kamera bawaan dipakai
@@ -209,7 +224,10 @@ export function createPhotoSessionController({
     const studioId = live().studioId;
     loading = true;
     try {
-      const data = await liveModel.loadLive(api, studioId);
+      let data = await liveModel.loadLive(api, studioId);
+      if (data.state == "idle") {
+        data = { ...data, state: "demo", session: liveModel.demoSession(data.studio, { ...demo, now: now() }) };
+      }
       if (live().studioId == studioId) {
         setLive({ data, error: "" });
       }
@@ -249,7 +267,9 @@ export function createPhotoSessionController({
   async function takePhoto(session) {
     const image = screen.capture({ fill: liveModel.backgroundFill(backgroundOf(session)) });
     try {
-      const answer = await liveModel.shoot(api, session.id, image);
+      const answer = session.demo
+        ? await liveModel.shootDemo(api, session.studio_id, image)
+        : await liveModel.shoot(api, session.id, image);
       session.photos.push({ id: answer.id, t: answer.t, fav: false, sel: false, img: image });
       refreshScreen(session);
     } catch (error) {
@@ -317,7 +337,7 @@ export function createPhotoSessionController({
       visit = null;
     },
 
-    // Muat ulang (layar tunggu dan layar selesai)
+    // Muat ulang (layar tunggu dan layar selesai; Mulai lagi setelah demo = demo baru bila masih tidak ada booking yang check-in)
     refresh() {
       setLive({ data: null, error: "", ended: null }, { silent: true });
       load();
@@ -375,7 +395,7 @@ export function createPhotoSessionController({
         return;
       }
       try {
-        await liveModel.deletePhoto(api, photoId);
+        await (session.demo ? liveModel.deleteDemoPhoto : liveModel.deletePhoto)(api, photoId);
         session.photos = session.photos.filter(item => item.id != photoId);
         refreshScreen(session);
       } catch (error) {
@@ -406,17 +426,30 @@ export function createPhotoSessionController({
       if (!session) {
         return;
       }
-      const password = await askPassword({
-        title: "Akhiri sesi sekarang?",
-        text: "Sisa waktu sesi tidak dapat dikembalikan. Masukkan password admin untuk mengakhiri sesi.",
-        okLabel: "Akhiri Sesi",
-        danger: true,
-      });
+      const password = await askPassword(
+        session.demo
+          ? {
+              title: "Akhiri demo sekarang?",
+              text: "Foto demo sudah tersimpan di Galeri Demo. Masukkan password admin untuk mengakhiri demo.",
+              okLabel: "Akhiri Sesi",
+              danger: true,
+            }
+          : {
+              title: "Akhiri sesi sekarang?",
+              text: "Sisa waktu sesi tidak dapat dikembalikan. Masukkan password admin untuk mengakhiri sesi.",
+              okLabel: "Akhiri Sesi",
+              danger: true,
+            },
+      );
       if (password === null) {
         return;
       }
       try {
-        await liveModel.endSession(api, session.id, password);
+        if (session.demo) {
+          await liveModel.verifyPassword(api, password);
+        } else {
+          await liveModel.endSession(api, session.id, password);
+        }
         showToast({ message: "Sesi diakhiri." }, { silent: true }); // galat password sebelumnya tidak tertinggal
         finish(session);
       } catch (error) {

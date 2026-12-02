@@ -2,6 +2,7 @@
 // Keadaan: menunggu check-in (idle) → siap (booking sudah check-in, Mulai Sesi dari jam slot) → sesi berjalan (Figma "camera preview",
 // node 451:2833) → selesai. Pilih background = modal (Figma "background", node 451:2846). View murni; timer, hitungan, strip dan catatan
 // diperbarui di tempat tiap detik oleh PhotoSessionController lewat components/sessionScreen.js dengan isi sessionStatus() dan photoStrip().
+// Mode Demo (state "demo", tanpa booking yang check-in): layar kamera yang sama dengan lencana DEMO kecil; foto tersimpan di Galeri Demo admin.
 import { html } from "../../core/html.js";
 import { icon } from "../../components/icon.js";
 import { propertyVisual } from "../../components/propertyVisual.js";
@@ -96,10 +97,12 @@ export function passwordModal({ title, text, okLabel, danger = false }) {
   };
 }
 
-function topBar(studioName) {
+// picker = pilihan kamera di bilah atas selama sesi (nyata dan demo); kosong di layar lain
+function topBar(studioName, picker = "") {
+  const exit = html`<button class="btn ghost sm" data-action="photo:exit">${icon("logout", 16)} Keluar</button>`;
   return html`<div class="kio-top">
     <span class="kio-brand">${icon("camera", 18)} ${studioName || "Studio"}</span>
-    <button class="btn ghost sm" data-action="photo:exit">${icon("logout", 16)} Keluar</button>
+    ${picker ? html`<div class="row kio-top-actions">${picker}${exit}</div>` : exit}
   </div>`;
 }
 
@@ -161,6 +164,16 @@ function waitingCard(live, chosenCamera) {
 }
 
 function endedCard(ended) {
+  if (ended.demo) {
+    return html`<div class="kio-wait-card card center">
+      <p class="kio-kicker">Demo selesai</p>
+      <h1 class="kio-h">Terima kasih!</h1>
+      <p class="sub">Foto demo tersimpan di Admin → Galeri Demo.</p>
+      <div class="row kio-wait-actions">
+        <button class="btn" data-action="photo:refresh">Mulai lagi</button>
+      </div>
+    </div>`;
+  }
   return html`<div class="kio-wait-card card center">
     <p class="kio-kicker">Sesi selesai</p>
     <h1 class="kio-h">Terima kasih${ended.customer ? ", " + ended.customer : ""}!</h1>
@@ -203,13 +216,19 @@ function runningScreen(state, live) {
     <section class="kio-main">
       <div class="kio-view">
         <video id="v" autoplay playsinline muted></video><canvas id="cv" hidden></canvas>
-        <span class="kio-pill kio-live"><i class="kio-dot" aria-hidden="true"></i>${session.studio_name}</span>
+        <span class="kio-pill kio-live"
+          ><i class="kio-dot" aria-hidden="true"></i>${session.studio_name}${
+            session.demo ? html`<span class="kio-demo">${icon("eye", 14)} DEMO</span>` : ""
+          }</span
+        >
         <span id="tm" class="kio-pill kio-timer" role="timer" aria-label="Sisa waktu sesi"></span>
         ${chosen ? html`<span class="kio-chip">Background: ${chosen.name}</span>` : ""}
         <div id="cd" class="kio-count" aria-live="assertive" hidden></div>
       </div>
       <div class="kio-under">
-        <span class="kio-who">${session.customer} · Paket ${session.package.name}</span>
+        <span class="kio-who"
+          >${session.demo ? "Mode Demo · foto tersimpan di Galeri Demo" : `${session.customer} · Paket ${session.package.name}`}</span
+        >
         <span id="cnt" class="m"></span>
         <small id="ds" class="kio-note"></small>
       </div>
@@ -237,6 +256,7 @@ export function liveSessionView(state, match) {
   const name = ready ? live.data.studio.name : studio ? studio.name : "";
   const chosenCamera = (state.persisted.cameras || {})[studioId] || "";
   let content;
+  let picker = "";
   if (live.studioId == studioId && live.error) {
     content = html`<div class="kio-wait-card card center">
       <h1 class="kio-h">Layar tablet tidak dapat dimuat</h1>
@@ -247,10 +267,11 @@ export function liveSessionView(state, match) {
     content = endedCard(live.ended);
   } else if (!ready) {
     content = html`<div class="kio-wait-card card center m">Memuat…</div>`;
-  } else if (live.data.state == "running") {
+  } else if (live.data.state == "running" || live.data.state == "demo") {
     content = runningScreen(state, live);
+    picker = cameraPicker(live, chosenCamera);
   } else {
     content = waitingCard(live, chosenCamera);
   }
-  return html`<div class="kio-page">${topBar(name)}${content}</div>`;
+  return html`<div class="kio-page">${topBar(name, picker)}${content}</div>`;
 }

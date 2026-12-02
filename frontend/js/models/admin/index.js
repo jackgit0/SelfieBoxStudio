@@ -10,5 +10,6 @@ export * as studios from "./studios.js";
 export * as sessions from "./sessions.js";
 export * as bookings from "./bookings.js";
 export * as liveSession from "./liveSession.js";
+export * as demoGallery from "./demoGallery.js";
 export * as properties from "./properties.js";
 export * as poses from "./poses.js";

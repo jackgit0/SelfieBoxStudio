@@ -108,3 +108,28 @@ test("passwordModal: isian password admin, Enter = konfirmasi, tombol bahaya unt
   assert.equal(options.read({ querySelector: () => ({ value: " rahasia " }) }), " rahasia ");
   assert.equal(passwordModal({ title: "Keluar", text: "", okLabel: "Keluar" }).buttons[1].style, "");
 });
+
+const demoSession = (extra = {}) => ({ id: "demo-5", demo: true, status: "Aktif", left: 600, studio_id: 2, studio_name: "Mawar", customer: "Demo", package: { name: "Mode Demo", limit: 20, dur: 10 }, photos: [], ...extra });
+
+test("Mode Demo: lencana DEMO kecil di pill studio, catatan Galeri Demo di bawah kamera; sesi nyata tanpa lencana", () => {
+  const text = view({ data: { studio: { id: 2, name: "Mawar" }, state: "demo", session: demoSession() } });
+  assert.match(text, /<span class="kio-pill kio-live"><i class="kio-dot" aria-hidden="true"><\/i>Mawar<span class="kio-demo"><svg[^]*?<\/svg> DEMO<\/span><\/span>/);
+  assert.match(text, /<span class="kio-who">Mode Demo · foto tersimpan di Galeri Demo<\/span>/);
+  assert.match(text, /data-action="photo:shoot"/);
+  assert.doesNotMatch(view({ data: { studio: { id: 2, name: "Mawar" }, state: "running", session: session() } }), /kio-demo/);
+});
+
+test("pilihan kamera di bilah atas selama sesi (nyata dan demo) bila ada lebih dari satu kamera", () => {
+  const cameras = [{ deviceId: "a", label: "Depan" }, { deviceId: "b", label: "USB" }];
+  for (const data of [{ studio: { id: 2, name: "Mawar" }, state: "demo", session: demoSession() }, { studio: { id: 2, name: "Mawar" }, state: "running", session: session() }]) {
+    const text = view({ data, cameras }, { cameras: { 2: "b" } });
+    assert.match(text, /<div class="kio-top"><span class="kio-brand">[^]*?<\/span><div class="row kio-top-actions"><label class="kio-cam-pick sm m">Kamera<select data-change="photo:setCamera">[^]*?<option value="b" selected>USB<\/option><\/select><\/label><button class="btn ghost sm" data-action="photo:exit">/);
+  }
+  assert.doesNotMatch(view({ data: { studio: { id: 2, name: "Mawar" }, state: "demo", session: demoSession() }, cameras: [cameras[0]] }), /photo:setCamera/);
+});
+
+test("Mode Demo selesai: foto tersimpan di Galeri Demo, Mulai lagi", () => {
+  const done = view({ ended: { customer: "Demo", demo: true } });
+  assert.match(done, /<p class="kio-kicker">Demo selesai<\/p><h1 class="kio-h">Terima kasih!<\/h1><p class="sub">Foto demo tersimpan di Admin → Galeri Demo\.<\/p>/);
+  assert.match(done, /<button class="btn" data-action="photo:refresh">Mulai lagi<\/button>/);
+});

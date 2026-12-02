@@ -7,11 +7,11 @@ import { flat } from "../helpers/markup.js";
 
 const routeOf = path => ROUTES.find(route => route.path === path);
 
-test("sembilan menu dari tabel rute, urut seperti dulu (AMENU)", () => {
+test("sepuluh menu dari tabel rute, urut seperti dulu (AMENU), Galeri Demo setelah Studio", () => {
   const markup = adminSidebar(routeOf("/admin"));
   assert.ok(markup instanceof Safe);
   const items = [...flat(markup).matchAll(/<button class="[^"]*" data-route="([^"]+)"><svg[^]*?<\/svg> ([^<]+)<\/button>/g)].map(found => [found[1], found[2]]);
-  assert.deepEqual(items, [["/admin", "Dashboard"], ["/admin/users", "Pengguna"], ["/admin/studios", "Studio"], ["/admin/bookings", "Booking"], ["/admin/props", "Properti"], ["/admin/poses", "Pose"], ["/admin/transactions", "Transaksi"], ["/admin/packages", "Paket &amp; Diskon"], ["/admin/account", "Akun Admin"]]);
+  assert.deepEqual(items, [["/admin", "Dashboard"], ["/admin/users", "Pengguna"], ["/admin/studios", "Studio"], ["/admin/demo-gallery", "Galeri Demo"], ["/admin/bookings", "Booking"], ["/admin/props", "Properti"], ["/admin/poses", "Pose"], ["/admin/transactions", "Transaksi"], ["/admin/packages", "Paket &amp; Diskon"], ["/admin/account", "Akun Admin"]]);
 });
 
 test("menu yang menyala mengikuti rute; Keluar lewat data-action", () => {
