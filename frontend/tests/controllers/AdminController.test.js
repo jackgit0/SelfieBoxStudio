@@ -264,6 +264,16 @@ test("openCustomer: detail (booking + foto) masuk slice, render lalu gulir; clos
   assert.equal(store.get().admin.customerDetail, null);
 });
 
+test("openCustomer: klik pelanggan yang sedang terbuka menutup detailnya tanpa permintaan; pelanggan lain dimuat", async () => {
+  const { controller, api, store } = setupAdmin({ admin: { customerDetail: { customer: { id: 3 }, bookings: [], photos: [] } }, responses: { "GET /admin/customers/4/bookings": { body: { customer: { id: 4 }, bookings: [] } }, "GET /admin/customers/4/photos": { body: { photos: [] } } } });
+  await controller.openCustomer({ id: "3" });
+  assert.equal(store.get().admin.customerDetail, null);
+  assert.deepEqual(api.calls, []);
+  store.update("admin", { customerDetail: { customer: { id: 3 }, bookings: [], photos: [] } }, { silent: true });
+  await controller.openCustomer({ id: "4" });
+  assert.deepEqual(store.get().admin.customerDetail, { customer: { id: 4 }, bookings: [], photos: [] });
+});
+
 test("deleteCustomer: modal Konfirmasi Hapus Akun dengan nama (di-escape) sekali; ya → DELETE, daftar terkait dikosongkan, toast jumlah foto", async () => {
   const { controller, api, store, ui } = setupAdmin({ modalAnswers: [true], admin: { customers: [{ id: 3 }], customerDetail: { customer: { id: 3 } }, revenue: {}, operations: {}, studios: [], bookings: [], transactions: {}, sessions: { "1|2026-11": [] } }, responses: { "DELETE /admin/customers/3": { body: { ok: true, photos_deleted: 2 } } } });
   await controller.deleteCustomer({ id: "3", name: "Dewi <i>" });

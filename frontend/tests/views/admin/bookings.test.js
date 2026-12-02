@@ -19,7 +19,7 @@ test("booking: Memuat… sampai daftar ada", () => {
   assert.match(render({}), /Memuat…/);
 });
 
-test("booking: saringan status (data-change), jumlah, baris tabel dengan tag status dan pembayaran, tombol Detail", () => {
+test("booking: saringan status (data-change), jumlah, baris tabel dengan tag status dan pembayaran, klik baris membuka detail (tanpa tombol Detail)", () => {
   const out = render({ bookings: [row(), row({ id: 6, status: "Dibatalkan", cancel_reason: "Sakit", pay_status: "refunded", method: "" })], bookingFilter: "Dibatalkan" });
   assert.match(out, /<select style="width:auto" aria-label="Saring status" data-change="adminBooking:setFilter"><option value="">Semua status<\/option>/);
   assert.match(out, /<option value="Dibatalkan" selected>Dibatalkan<\/option>/);
@@ -29,7 +29,10 @@ test("booking: saringan status (data-change), jumlah, baris tabel dengan tag sta
   assert.match(out, /<span class="tag no">Dibatalkan<\/span><br><small class="m">Sakit<\/small>/);
   assert.ok(out.includes("Rp50.000"));
   assert.ok(out.includes("Menunggu<br><small class=\"m\">QRIS</small>") || out.includes("<br><small class=\"m\">QRIS</small>"));
-  assert.match(out, /<button class="btn sm ghost" data-action="adminBooking:open" data-id="5" aria-label="Detail booking #5">Detail<\/button>/);
+  assert.match(out, /<tr class="click " data-action="adminBooking:open" data-id="5">/);
+  assert.match(out, /<button class="rowlink" type="button" data-action="adminBooking:open" data-id="5" aria-label="Lihat detail booking #5" aria-expanded="false">5<\/button>/);
+  assert.ok(!/>\s*Detail\s*</.test(out));
+  assert.ok(!out.includes("<th></th>"));
   assert.ok(!out.includes("bdet"));
 });
 
@@ -41,8 +44,8 @@ test("booking: pencarian dan daftar kosong", () => {
 test("booking: panel Detail Booking (baris terpilih, data pelanggan di-escape, sesi studio, rincian bayar, hapus, tutup)", () => {
   const out = render({ bookings: [row()], bookingDetail: detail() });
   assert.match(out, /<div class="bgrid open">/);
-  assert.match(out, /<tr class="on">/);
-  assert.match(out, /<button class="btn sm " data-action="adminBooking:open" data-id="5"/);
+  assert.match(out, /<tr class="click on" data-action="adminBooking:open" data-id="5">/);
+  assert.match(out, /aria-label="Lihat detail booking #5" aria-expanded="true"/);
   assert.match(out, /<aside class="card bdet" aria-label="Detail booking #5">/);
   assert.ok(out.includes("Detail Booking #5"));
   assert.match(out, /data-action="adminBooking:delete" data-id="5" title="Hapus booking"/);

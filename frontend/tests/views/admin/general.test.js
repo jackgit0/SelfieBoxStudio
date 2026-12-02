@@ -59,14 +59,21 @@ test("dashboard: mode ubah mengisi form dari item, tombol Simpan perubahan + Bat
   assert.match(out, /<option value="pemasukan" selected>/);
 });
 
-test("pengguna: memuat, tabel dengan pencarian, tombol Detail/Hapus akun membawa id dan nama asli", () => {
+test("pengguna: memuat, tabel dengan pencarian, klik baris (dan tombol nama) membuka detail, tanpa tombol Detail/Hapus akun di baris", () => {
   assert.match(render(usersView(stateWith({}), {}, links)), /Memuat…/);
   const customers = [{ id: 3, name: "Dewi <i>", email: "d@x.id", phone: "0812", bookings: 2, spent: 90000, photos: 1 }, { id: 4, name: "Budi", email: "b@x.id", phone: "0813", bookings: 0, spent: 0, photos: 0 }];
   let out = render(usersView(stateWith({ customers }), {}, links));
   assert.ok(out.includes("Dewi &lt;i&gt;"));
   assert.ok(out.includes("Rp90.000"));
-  assert.match(out, /data-action="admin:openCustomer" data-id="3"/);
-  assert.match(out, /data-action="admin:deleteCustomer" data-id="3" data-name="Dewi &lt;i&gt;"/);
+  assert.match(out, /<tr class="click " data-action="admin:openCustomer" data-id="3">/);
+  assert.match(out, /<button class="rowlink" type="button" data-action="admin:openCustomer" data-id="3" aria-label="Lihat detail Dewi &lt;i&gt;" aria-expanded="false">/);
+  assert.ok(!out.includes("admin:deleteCustomer"));
+  assert.ok(!/>\s*Detail\s*</.test(out));
+  assert.ok(!out.includes("<th></th>"));
+  const opened = render(usersView(stateWith({ customers, customerDetail: { customer: { id: 3, name: "Dewi <i>" }, bookings: [], photos: [] } }), {}, links));
+  assert.match(opened, /<tr class="click on" data-action="admin:openCustomer" data-id="3">/);
+  assert.match(opened, /<tr class="click " data-action="admin:openCustomer" data-id="4">/);
+  assert.match(opened, /data-id="3" aria-label="Lihat detail Dewi &lt;i&gt;" aria-expanded="true"/);
   out = render(usersView(stateWith({ customers, query: "budi" }), {}, links));
   assert.ok(!out.includes("Dewi"));
   assert.ok(out.includes("Budi"));
@@ -74,13 +81,14 @@ test("pengguna: memuat, tabel dengan pencarian, tombol Detail/Hapus akun membawa
   assert.ok(out.includes("Tidak ada pengguna."));
 });
 
-test("pengguna: detail pelanggan dengan riwayat pembelian, foto lewat tautan admin, tombol Tutup", () => {
-  const customerDetail = { customer: { id: 3, name: "Dewi", email: "d@x.id", phone: "0812" }, bookings: [{ created_at: 0, package: "Basic", studio: "Melati", slot: "2026-11-27 8:00", subtotal: 50000, amount: 45000, main_disc: 5000, method: "qris", status: "Terbayar" }], photos: [{ id: 7, fav: 1, taken_at: 0 }] };
+test("pengguna: detail pelanggan dengan riwayat pembelian, foto lewat tautan admin, tombol Hapus akun dan Tutup", () => {
+  const customerDetail = { customer: { id: 3, name: "Dewi <i>", email: "d@x.id", phone: "0812" }, bookings: [{ created_at: 0, package: "Basic", studio: "Melati", slot: "2026-11-27 8:00", subtotal: 50000, amount: 45000, main_disc: 5000, method: "qris", status: "Terbayar" }], photos: [{ id: 7, fav: 1, taken_at: 0 }] };
   const out = render(usersView(stateWith({ customers: [], customerDetail }), {}, links));
   for (const text of ["Riwayat pembelian", "Basic", "Melati", "2026-11-27 8:00", "-Rp5.000", "Rp45.000", "qris", "Foto (1)", "⭐"]) assert.ok(out.includes(text), text);
   assert.match(out, /<span class="tag ok">Akan Datang<\/span>/);
   assert.match(out, /href="\/api\/admin\/photos\/7\/image\?t=tok"/);
   assert.match(out, /data-action="admin:closeCustomer"/);
+  assert.match(out, /data-action="admin:deleteCustomer" data-id="3" data-name="Dewi &lt;i&gt;"/);
   const empty = render(usersView(stateWith({ customers: [], customerDetail: { ...customerDetail, bookings: [], photos: [] } }), {}, links));
   assert.ok(empty.includes("Belum ada pembelian."));
   assert.ok(empty.includes("Belum ada foto."));

@@ -49,21 +49,34 @@ function studioFacts(values, master, status) {
   </dl>`;
 }
 
-// Detail Studio hanya-baca (studio yang dibuka, belum diubah): data, gambar, catatan booking, tombol Ubah
+// Detail Studio hanya-baca (studio yang dibuka, belum diubah): data, gambar, catatan booking, tombol Hapus dan Ubah
+// (hapus studio hanya dari sini, tidak di baris accordion: buka studionya dulu)
 function studioDetail(studio, master) {
   const image = studio.img || "";
   return html`<div class="spanel">
     <div class="row sp">
       <h4>Detail Studio</h4>
-      <button
-        class="btn sm ghost"
-        type="button"
-        data-action="admin:startEdit"
-        data-key="studio-${studio.id}"
-        aria-label="Ubah ${studio.name}"
-      >
-        ${icon("edit", 16)} Ubah
-      </button>
+      <div class="row">
+        <button
+          class="btn sm ghost"
+          type="button"
+          data-action="studio:delete"
+          data-id="${studio.id}"
+          title="Hapus studio"
+          aria-label="Hapus ${studio.name}"
+        >
+          ${icon("trash", 16)} Hapus
+        </button>
+        <button
+          class="btn sm ghost"
+          type="button"
+          data-action="admin:startEdit"
+          data-key="studio-${studio.id}"
+          aria-label="Ubah ${studio.name}"
+        >
+          ${icon("edit", 16)} Ubah
+        </button>
+      </div>
     </div>
     <div class="sgrid">
       ${studioFacts(studio, master, isAvailable(studio) ? "Tersedia" : "Tidak tersedia")}
@@ -206,14 +219,6 @@ function studioRow(studio, admin, master, today) {
         aria-label="Buka Session Assistant ${studio.name}"
       >
         ${icon("eye", 18)}</button
-      ><button
-        class="ibtn del"
-        data-action="studio:delete"
-        data-id="${studio.id}"
-        title="Hapus studio"
-        aria-label="Hapus ${studio.name}"
-      >
-        ${icon("trash", 18)}</button
       ><button
         class="ibtn"
         data-action="studio:toggleStudio"

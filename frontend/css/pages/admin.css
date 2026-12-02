@@ -38,3 +38,4 @@ input.inv{border-color:var(--red)}.thumb.inv{outline:2px dashed var(--red);outli
 }
 /* Check-in di panel Detail Booking (pelanggan sudah datang; sesi dimulai dari tablet studio) */
 .cibox{display:flex;flex-wrap:wrap;align-items:center;gap:8px 12px;margin:10px 0 4px;padding:10px 12px;border-radius:12px;background:var(--blue-50)}.cibox.ok{flex-wrap:nowrap;align-items:flex-start;color:var(--green)}.cibox.ok svg{flex:none;margin-top:2px}.cibox .btn:disabled{opacity:.5;cursor:not-allowed}
+.tbl tr.click{cursor:pointer}.tbl tr.click:hover td{background:var(--blue-50)}.rowlink{border:0;background:none;padding:0;margin:0;font:inherit;color:inherit;text-align:left}.rowlink:focus-visible{outline:3px solid var(--blue-dd);outline-offset:2px;border-radius:4px}

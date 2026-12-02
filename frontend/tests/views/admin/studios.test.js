@@ -15,15 +15,14 @@ test("studios: Memuat… sampai daftar ada", () => {
   assert.match(render({}), /Memuat…/);
 });
 
-test("studios: baris accordion (nama di-escape, status, biaya · sesi · alamat, hapus, buka/tutup) dan tombol Tambah studio", () => {
+test("studios: baris accordion (nama di-escape, status, biaya · sesi · alamat, Session Assistant, buka/tutup, tanpa hapus) dan tombol Tambah studio", () => {
   const out = render({ studios: [studio(), studio({ id: 4, name: "Mawar", status: "UNAVAILABLE" })] });
   assert.ok(out.includes("Melati &lt;b&gt;"));
   assert.match(out, /<span class="tag ok">Tersedia<\/span>/);
   assert.match(out, /<span class="tag off">Tidak tersedia<\/span>/);
   assert.ok(out.includes("Rp15.000 · 4 sesi<"));
-  assert.match(out, /data-action="studio:delete" data-id="3"/);
-  assert.match(out, /<button class="ibtn" data-route="\/admin\/studios\/3\/live" title="Buka Session Assistant \(tablet studio\)" aria-label="Buka Session Assistant Melati &lt;b&gt;"><svg[^]*?<\/svg><\/button><button class="ibtn del" data-action="studio:delete" data-id="3"/); // ikon mata di samping ikon hapus
-  assert.match(out, /aria-label="Hapus Melati &lt;b&gt;"/);
+  assert.match(out, /<button class="ibtn" data-route="\/admin\/studios\/3\/live" title="Buka Session Assistant \(tablet studio\)" aria-label="Buka Session Assistant Melati &lt;b&gt;"><svg[^]*?<\/svg><\/button><button class="ibtn" data-action="studio:toggleStudio" data-id="3"/); // ikon mata di samping panah buka/tutup
+  assert.doesNotMatch(out, /studio:delete/); // hapus studio hanya dari Detail Studio
   assert.match(out, /data-action="studio:toggleStudio" data-id="4"/);
   assert.match(out, /data-action="studio:openNew"[^>]*aria-expanded="false"/);
   assert.ok(out.includes("Tambah studio"));
@@ -44,6 +43,7 @@ test("studios: studio terbuka → Detail Studio hanya-baca (data, gambar, catata
   for (const row of ["<dt>Nama</dt><dd>Melati &lt;b&gt;</dd>", "<dt>Deskripsi</dt><dd>Terang</dd>", "<dt>Status</dt><dd>Tidak tersedia</dd>", "<dt>Biaya sewa studio</dt><dd>Rp15.000</dd>", "<dt>Kapasitas</dt><dd>3-5 orang</dd>", "<dt>Rentang budget</dt><dd>&lt; 100rb</dd>"]) assert.ok(out.includes(row), row);
   assert.match(out, /<div class="thumb" style="background-image:url\('\/media\/m\.jpg'\)" role="img" aria-label="Gambar Melati &lt;b&gt;">/);
   assert.match(out, /data-action="admin:startEdit" data-key="studio-3" aria-label="Ubah Melati &lt;b&gt;"><svg[^]*<\/svg> Ubah<\/button>/);
+  assert.match(out, /<button class="btn sm ghost" type="button" data-action="studio:delete" data-id="3" title="Hapus studio" aria-label="Hapus Melati &lt;b&gt;"><svg[^]*?<\/svg> Hapus<\/button><button class="btn sm ghost" type="button" data-action="admin:startEdit"/); // Hapus di samping Ubah
   assert.ok(out.includes("2 booking aktif dari 5 booking (tanpa yang batal) · Status dihitung otomatis: Tersedia bila masih ada slot kosong dalam 14 hari ke depan."));
   assert.ok(out.includes("Detail Sesi"));
   assert.match(render({ studios: [studio({ img: "" })], openStudios: { 3: true } }), /role="img" aria-label="Gambar Melati &lt;b&gt;">Belum ada gambar<\/div>/);

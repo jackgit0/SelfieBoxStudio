@@ -49,16 +49,28 @@ function checkInBox(detail) {
   </div>`;
 }
 
+// klik baris membuka panel Detail Booking (klik baris yang terbuka menutupnya); nomor booking berupa tombol untuk keyboard
 function bookingRows(rows, openId) {
   if (!rows.length) {
     return html`<tr>
-      <td colspan="9" class="m">Tidak ada booking.</td>
+      <td colspan="8" class="m">Tidak ada booking.</td>
     </tr>`;
   }
   return rows.map(booking => {
     const open = openId == booking.id;
-    return html`<tr class="${open ? "on" : ""}">
-      <td>${booking.id}</td>
+    return html`<tr class="click ${open ? "on" : ""}" data-action="adminBooking:open" data-id="${booking.id}">
+      <td>
+        <button
+          class="rowlink"
+          type="button"
+          data-action="adminBooking:open"
+          data-id="${booking.id}"
+          aria-label="Lihat detail booking #${booking.id}"
+          aria-expanded="${open ? "true" : "false"}"
+        >
+          ${booking.id}
+        </button>
+      </td>
       <td>${booking.customer}<br /><small class="m">${booking.email}</small></td>
       <td>${booking.studio}</td>
       <td class="bx">${booking.package}</td>
@@ -71,16 +83,6 @@ function bookingRows(rows, openId) {
       </td>
       <td class="bx">
         ${booking.pay_status ? paymentLabel(booking.pay_status, booking.cancel_reason) : "-"}${booking.method ? html`<br /><small class="m">${booking.method}</small>` : ""}
-      </td>
-      <td>
-        <button
-          class="btn sm ${open ? "" : "ghost"}"
-          data-action="adminBooking:open"
-          data-id="${booking.id}"
-          aria-label="Detail booking #${booking.id}"
-        >
-          Detail
-        </button>
       </td>
     </tr>`;
   });
@@ -245,7 +247,6 @@ export function bookingsView(state) {
             <th class="bx">Total</th>
             <th>Status</th>
             <th class="bx">Bayar</th>
-            <th></th>
           </tr>
           ${bookingRows(rows, detail && detail.id)}
         </table>

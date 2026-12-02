@@ -1,4 +1,4 @@
-// Pengguna (/admin/users): daftar pelanggan dengan pencarian dan detail pelanggan (riwayat pembelian + foto).
+// Pengguna (/admin/users): daftar pelanggan dengan pencarian; klik baris membuka detail pelanggan (riwayat pembelian + foto + Hapus akun).
 // View murni (dulu V.acust di admin.js). links = { adminPhotoUrl(id) } dari main.js (token tetap di models/api.js, decisions.md 50).
 import { html } from "../../core/html.js";
 import { formatDateTimeWib, formatRupiah } from "../../core/format.js";
@@ -9,28 +9,34 @@ import { statusLabel } from "../../models/booking.js";
 const statusTone = status =>
   ["Terbayar", "Selesai", "Sesi Berjalan"].includes(status) ? "ok" : status == "Dibatalkan" ? "no" : "";
 
-function customerRows(customers, query) {
+// klik baris membuka detail pelanggan (klik baris yang terbuka menutupnya); nama berupa tombol agar bisa dicapai keyboard
+function customerRows(customers, query, openId) {
   const rows = customers.filter(user => matchesQuery(query, user.name, user.email, user.phone));
   if (!rows.length) {
     return html`<tr>
-      <td colspan="7" class="m">Tidak ada pengguna.</td>
+      <td colspan="6" class="m">Tidak ada pengguna.</td>
     </tr>`;
   }
   return rows.map(
     user =>
-      html`<tr>
-        <td>${user.name}</td>
+      html`<tr class="click ${openId == user.id ? "on" : ""}" data-action="admin:openCustomer" data-id="${user.id}">
+        <td>
+          <button
+            class="rowlink"
+            type="button"
+            data-action="admin:openCustomer"
+            data-id="${user.id}"
+            aria-label="Lihat detail ${user.name}"
+            aria-expanded="${openId == user.id ? "true" : "false"}"
+          >
+            ${user.name}
+          </button>
+        </td>
         <td>${user.email}</td>
         <td>${user.phone}</td>
         <td>${user.bookings}</td>
         <td>${formatRupiah(user.spent)}</td>
         <td>${user.photos}</td>
-        <td style="white-space:nowrap">
-          <button class="btn sm" data-action="admin:openCustomer" data-id="${user.id}">Detail</button>
-          <button class="btn sm ghost" data-action="admin:deleteCustomer" data-id="${user.id}" data-name="${user.name}">
-            Hapus akun
-          </button>
-        </td>
       </tr>`,
   );
 }
@@ -76,7 +82,17 @@ function customerDetail(detail, links) {
   return html`<div class="card" style="margin-top:16px">
     <div class="row sp">
       <h3 class="h3">${customer.name} <small class="m">· ${customer.email} · ${customer.phone}</small></h3>
-      <button class="btn sm ghost" data-action="admin:closeCustomer">Tutup</button>
+      <div class="row">
+        <button
+          class="btn sm ghost"
+          data-action="admin:deleteCustomer"
+          data-id="${customer.id}"
+          data-name="${customer.name}"
+        >
+          Hapus akun
+        </button>
+        <button class="btn sm ghost" data-action="admin:closeCustomer">Tutup</button>
+      </div>
     </div>
     <h4 style="margin:14px 0 6px">Riwayat pembelian</h4>
     <div class="tbl">
@@ -115,9 +131,8 @@ export function usersView(state, match, links) {
             <th>Booking</th>
             <th>Total belanja</th>
             <th>Foto</th>
-            <th></th>
           </tr>
-          ${customerRows(customers, query)}
+          ${customerRows(customers, query, detail?.customer.id)}
         </table>
       </div>
     </div>
