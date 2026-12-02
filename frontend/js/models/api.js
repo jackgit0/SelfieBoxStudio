@@ -11,6 +11,17 @@ function readToken(storage) {
   }
 }
 
+export const UNREACHABLE_MESSAGE = "Server tidak dapat dihubungi. Coba lagi beberapa saat lagi.";
+
+// galat saat server tidak terjangkau: status 0 = tidak ada jawaban sama sekali; network = true; cause = galat asli (untuk konsol)
+function unreachable(status, cause) {
+  const error = new Error(UNREACHABLE_MESSAGE, cause ? { cause } : undefined);
+  error.status = status;
+  error.network = true;
+  error.data = {};
+  return error;
+}
+
 export function createApi({
   base = "",
   fetch: fetchFunction = (...args) => globalThis.fetch(...args),
@@ -41,18 +52,30 @@ export function createApi({
       if (token) {
         headers.Authorization = "Bearer " + token;
       }
-      const response = await fetchFunction(base + "/api" + path, {
-        method,
-        headers,
-        body: body ? JSON.stringify(body) : undefined,
-      });
+      let response;
+      try {
+        response = await fetchFunction(base + "/api" + path, {
+          method,
+          headers,
+          body: body ? JSON.stringify(body) : undefined,
+        });
+      } catch (cause) {
+        // fetch gagal sebelum ada jawaban (offline, backend mati, Render masih tidur, CORS): teks bawaan peramban
+        // ("NetworkError when attempting to fetch resource.", "Failed to fetch", "Load failed") tidak ditampilkan
+        throw unreachable(0, cause);
+      }
       let data = {};
+      let isJson = true;
       try {
         data = await response.json();
       } catch (error) {
-        // respons tanpa JSON
+        isJson = false; // respons tanpa JSON
       }
       if (!response.ok) {
+        // galat dari backend kita selalu JSON; tanpa JSON = halaman galat proxy (mis. 502/503 saat Render bangun)
+        if (!isJson) {
+          throw unreachable(response.status);
+        }
         const error = new Error(data.error || "Terjadi kesalahan");
         error.status = response.status;
         error.data = data;

@@ -1,6 +1,6 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { createApi } from "../../js/models/api.js";
+import { createApi, UNREACHABLE_MESSAGE } from "../../js/models/api.js";
 import { createFakeStorage } from "../helpers/fakeStorage.js";
 
 // fetch palsu: mencatat permintaan dan menjawab dengan status + body JSON (body null = bukan JSON)
@@ -79,10 +79,41 @@ test("respons bukan 2xx melempar Error dengan message, status, data", async () =
   });
 });
 
-test("galat tanpa body JSON memakai pesan bawaan", async () => {
-  const api = createApi({ fetch: fakeFetch(500, null).fetch, storage: createFakeStorage() });
+test("galat JSON tanpa field error memakai pesan bawaan", async () => {
+  const api = createApi({ fetch: fakeFetch(500, {}).fetch, storage: createFakeStorage() });
   await assert.rejects(api.get("/x"), error => error.message === "Terjadi kesalahan" && error.status === 500 && JSON.stringify(error.data) === "{}");
 });
+
+for (const status of [500, 502, 503, 504]) {
+  test(`galat ${status} tanpa body JSON (halaman galat proxy): server tidak dapat dihubungi`, async () => {
+    const api = createApi({ fetch: fakeFetch(status, null).fetch, storage: createFakeStorage() });
+    await assert.rejects(api.get("/x"), error => {
+      assert.equal(error.message, UNREACHABLE_MESSAGE);
+      assert.equal(error.status, status);
+      assert.equal(error.network, true);
+      assert.deepEqual(error.data, {});
+      return true;
+    });
+  });
+}
+
+// teks bawaan Firefox, Chrome/Edge dan Safari saat fetch gagal
+for (const browserText of ["NetworkError when attempting to fetch resource.", "Failed to fetch", "Load failed"]) {
+  test(`fetch gagal ("${browserText}"): pesan Indonesia, status 0, galat asli di cause`, async () => {
+    const original = new TypeError(browserText);
+    const fetch = async () => {
+      throw original;
+    };
+    const api = createApi({ fetch, storage: createFakeStorage() });
+    await assert.rejects(api.post("/auth/login", { login: "a", password: "b" }), error => {
+      assert.equal(error.message, "Server tidak dapat dihubungi. Coba lagi beberapa saat lagi.");
+      assert.equal(error.status, 0);
+      assert.equal(error.network, true);
+      assert.equal(error.cause, original);
+      return true;
+    });
+  });
+}
 
 test("respons 2xx tanpa JSON mengembalikan {}", async () => {
   const api = createApi({ fetch: fakeFetch(200, null).fetch, storage: createFakeStorage() });
