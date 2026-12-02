@@ -5,6 +5,7 @@ import { html } from "../../core/html.js";
 import { formatDate, padTwo } from "../../core/format.js";
 import { sessionsKey, shownDay, shownMonth } from "../../models/admin/sessions.js";
 import { icon } from "../../components/icon.js";
+import { statusLabel } from "../../models/booking.js";
 
 const WEEKDAYS = ["Sen", "Sel", "Rab", "Kam", "Jum", "Sab", "Min"];
 
@@ -109,7 +110,7 @@ function editForm(studioId, session, draft) {
       </button>
     </div>
     <p class="sm m">
-      ${booking ? `Booking #${booking.id} · ${booking.customer} · ${booking.status}` : "Belum ada booking pada sesi ini."}
+      ${booking ? `Booking #${booking.id} · ${booking.customer} · ${statusLabel(booking.status)}` : "Belum ada booking pada sesi ini."}
     </p>`;
   if (session.past || running) {
     return html`<div class="sform">

@@ -44,11 +44,16 @@ test("paymentRows dengan diskon utama dan biaya studio lama", () => {
   assert.deepEqual(rows, [["Studio", "Rp15.000"], ["Paket Standard", "Rp90.000"], ["Diskon utama", "-Rp9.000", "disc"], ["Total", "Rp96.000", "total"]]);
 });
 
-test("bookingById membandingkan id angka dan teks; PAYMENT_LABELS", () => {
+test("bookingById membandingkan id angka dan teks; label status booking dan pembayaran (rancangan revisi)", () => {
   const list = [{ id: 3 }, { id: 12 }];
   assert.equal(booking.bookingById(list, "12"), list[1]);
   assert.equal(booking.bookingById(list, 99), undefined);
-  assert.deepEqual(booking.PAYMENT_LABELS, { paid: "Lunas", refunded: "Refunded", refund_failed: "Refund gagal", pending: "Menunggu pembayaran", batal: "Batal" });
+  assert.deepEqual(booking.PAYMENT_LABELS, { paid: "Berhasil", refunded: "Dana Dikembalikan", refund_failed: "Pengembalian Dana Gagal", pending: "Menunggu", batal: "Kedaluwarsa" });
+  assert.equal(booking.paymentLabel("batal"), "Kedaluwarsa");
+  assert.equal(booking.paymentLabel("batal", "Tidak ada waktu"), "Dibatalkan");
+  assert.equal(booking.paymentLabel("paid", "Tidak ada waktu"), "Berhasil");
+  assert.equal(booking.paymentLabel("lain"), "lain");
+  assert.deepEqual(["Menunggu Pembayaran", "Terbayar", "Sesi Berjalan", "Selesai", "Dibatalkan"].map(booking.statusLabel), ["Menunggu Pembayaran", "Akan Datang", "Berlangsung", "Selesai", "Dibatalkan"]);
 });
 
 // ---------- Booking Saya, detail, pembatalan (refactor MVC fase 6) ----------

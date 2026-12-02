@@ -3,7 +3,7 @@
 import { html } from "../../core/html.js";
 import { formatDate, slotRange } from "../../core/format.js";
 import { packageOf, studioOf } from "../../models/master.js";
-import { groupByDay, myBookings, statusTone } from "../../models/booking.js";
+import { groupByDay, myBookings, statusLabel, statusTone } from "../../models/booking.js";
 
 // label status booking (juga dipakai Detail Booking)
 // booking terbayar yang sudah check-in di studio hanya diberi label "Sudah check-in"
@@ -11,7 +11,7 @@ export function statusTag(booking) {
   if (booking.status === "Terbayar" && booking.checked_in_at) {
     return html`<span class="tag ok">Sudah check-in</span>`;
   }
-  return html`<span class="tag ${statusTone(booking.status)}">${booking.status}</span>`;
+  return html`<span class="tag ${statusTone(booking.status)}">${statusLabel(booking.status)}</span>`;
 }
 
 // match.query.tab = "history" → Riwayat

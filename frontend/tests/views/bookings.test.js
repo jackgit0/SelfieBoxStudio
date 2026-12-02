@@ -34,7 +34,7 @@ test("bookings: Mendatang dikelompokkan per hari, terdekat dulu, hanya milik use
   assert.equal(days.length, 2);
   assert.ok(text.indexOf('data-route="/bookings/2"') < text.indexOf('data-route="/bookings/1"'));
   assert.doesNotMatch(text, /\/bookings\/5"/);
-  assert.match(text, /<button class="brow" data-route="\/bookings\/1"><div><b>Melati<\/b><div class="sub">Standard · <span class="tag ok">Terbayar<\/span><\/div><\/div><b>10:00 - 10:50<\/b><\/button>/);
+  assert.match(text, /<button class="brow" data-route="\/bookings\/1"><div><b>Melati<\/b><div class="sub">Standard · <span class="tag ok">Akan Datang<\/span><\/div><\/div><b>10:00 - 10:50<\/b><\/button>/);
   assert.match(text, /<span class="tag warn">Menunggu Pembayaran<\/span>/);
 });
 

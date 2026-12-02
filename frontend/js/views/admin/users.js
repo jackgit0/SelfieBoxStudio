@@ -4,6 +4,7 @@ import { html } from "../../core/html.js";
 import { formatDateTimeWib, formatRupiah } from "../../core/format.js";
 import { matchesQuery } from "../../models/admin/search.js";
 import { loadingCard } from "../../components/adminWidgets.js";
+import { statusLabel } from "../../models/booking.js";
 
 const statusTone = status =>
   ["Terbayar", "Selesai", "Sesi Berjalan"].includes(status) ? "ok" : status == "Dibatalkan" ? "no" : "";
@@ -51,7 +52,7 @@ function purchaseRows(bookings) {
         <td>${booking.main_disc ? "-" + formatRupiah(booking.main_disc) : "-"}</td>
         <td><b>${formatRupiah(booking.amount)}</b></td>
         <td>${booking.method || "-"}</td>
-        <td><span class="tag ${statusTone(booking.status)}">${booking.status}</span></td>
+        <td><span class="tag ${statusTone(booking.status)}">${statusLabel(booking.status)}</span></td>
       </tr>`,
   );
 }

@@ -17,7 +17,7 @@ function view(cancelResult, id = 12) {
 test("refund: berhasil → waktu, status Refunded, total, kembali ke Browse", () => {
   const text = view({ refund: { state: "refunded", amount: 90000, at: Date.UTC(2026, 10, 25, 3, 4, 5), min_hours: 2 } });
   assert.match(text, /<h1 class="h1">Refund Berhasil<\/h1><img class="ill" src="\/img\/ill-refund-ok.png" alt="">/);
-  assert.match(text, /<span>Status<\/span><b>Refunded<\/b>/);
+  assert.match(text, /<span>Status<\/span><b>Dana Dikembalikan<\/b>/);
   assert.match(text, /<span>Total<\/span><b>Rp90\.000<\/b>/);
   assert.match(text, /<button class="btn block" style="margin-top:18px" data-route="\/browse">Kembali ke Beranda<\/button>/);
   assert.doesNotMatch(text, /onclick=/);

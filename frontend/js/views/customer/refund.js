@@ -30,7 +30,7 @@ export function refundView(state, match) {
         <div style="text-align:left">
           ${keyValueRows([
             ["Waktu", formatTime(refund.at)],
-            ["Status", "Refunded"],
+            ["Status", "Dana Dikembalikan"],
             ["Total", formatRupiah(refund.amount)],
           ])}
         </div>

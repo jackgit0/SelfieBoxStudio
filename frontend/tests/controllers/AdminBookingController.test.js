@@ -111,7 +111,7 @@ test("save: Sesi Berjalan / Selesai → dialog Ubah status (tidak dapat dikembal
   const { controller, ui } = setup({ modalAnswers: [false, false], admin: { bookingDetail: paid } });
   await controller.save({ id: "5" }, { status: "Sesi Berjalan" });
   await controller.save({ id: "5" }, { status: "Selesai" });
-  assert.deepEqual(ui.modals.map(modal => modal.title), ["Ubah status menjadi Sesi Berjalan?", "Ubah status menjadi Selesai?"]);
+  assert.deepEqual(ui.modals.map(modal => modal.title), ["Ubah status menjadi Berlangsung?", "Ubah status menjadi Selesai?"]);
   assert.match(flat(ui.modals[0].body), /Timer sesi foto booking ini langsung dimulai\. Status tidak dapat dikembalikan\. Pelanggan menerima email pemberitahuan\./);
   assert.match(flat(ui.modals[1].body), /Booking ditandai selesai dan sesi fotonya diakhiri\./);
   assert.deepEqual(ui.modals[0].buttons.map(button => button.label), ["Kembali", "Ya, Ubah Status"]);
@@ -140,7 +140,7 @@ test("delete: dialog Hapus booking ini? dengan baris refund lebih dulu, 409 damp
   await controller.delete({ id: "5" });
   assert.equal(ui.modals.length, 1);
   assert.equal(ui.modals[0].title, "Hapus booking ini?");
-  assert.match(flat(ui.modals[0].body), /Booking Melati · 2026-11-26 · 09:00 - 09:50 atas nama Budi\. Status booking: Terbayar \(sudah dibayar\)\. Dana Rp45\.000 akan dikembalikan 100% lebih dulu, lalu booking dihapus dan sesinya dibuka kembali\. Pelanggan menerima email pemberitahuan\. Tindakan ini tidak dapat dibatalkan\./);
+  assert.match(flat(ui.modals[0].body), /Booking Melati · 2026-11-26 · 09:00 - 09:50 atas nama Budi\. Status booking: Akan Datang \(sudah dibayar\)\. Dana Rp45\.000 akan dikembalikan 100% lebih dulu, lalu booking dihapus dan sesinya dibuka kembali\. Pelanggan menerima email pemberitahuan\. Tindakan ini tidak dapat dibatalkan\./);
   assert.deepEqual(ui.modals[0].buttons.map(button => button.label), ["Kembali", "Ya, Hapus Booking"]);
   assert.deepEqual(requests(), ["DELETE /admin/bookings/5", "DELETE /admin/bookings/5?confirm=1"]);
   assert.equal(admin().bookingDetail, null);

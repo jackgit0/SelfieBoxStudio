@@ -3,6 +3,7 @@
 import { cancelBookingBody, deleteBookingBody, statusChangeBody } from "../views/admin/dialogs.js";
 import { formatRupiah } from "../core/format.js";
 import { CANCELLED } from "./AdminController.js";
+import { statusLabel } from "../models/booking.js";
 
 // admin = AdminController (run, load, confirm); ui.revealBookingDetail() = gulir ke panel detail di layar sempit
 export function createAdminBookingController({ api, store, ui, models, admin: adminCore }) {
@@ -120,7 +121,7 @@ export function createAdminBookingController({ api, store, ui, models, admin: ad
             });
           } else if (["Sesi Berjalan", "Selesai"].includes(body.status)) {
             confirmed = await adminCore.confirm({
-              title: `Ubah status menjadi ${body.status}?`,
+              title: `Ubah status menjadi ${statusLabel(body.status)}?`,
               body: statusChangeBody(body.status),
               okLabel: "Ya, Ubah Status",
             });
