@@ -1,7 +1,7 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { Safe } from "../../js/core/html.js";
-import { accountView } from "../../js/views/customer/account.js";
+import { accountView, logoutModal } from "../../js/views/customer/account.js";
 import { sampleState } from "../helpers/fixtures.js";
 import { flat } from "../helpers/markup.js";
 
@@ -15,10 +15,10 @@ function view(tab, bookings = []) {
   return flat(markup);
 }
 
-test("account: dua tab lewat data-route, Ubah Profil aktif di /account, Keluar lewat auth:logout", () => {
+test("account: dua tab lewat data-route, Ubah Profil aktif di /account, Keluar lewat auth:confirmLogout", () => {
   const text = view("profile");
   assert.match(text, /<h1 class="h1">Pengaturan Akun<\/h1><div class="seg"><button class="on" data-route="\/account">Ubah Profil<\/button><button class="" data-route="\/account\/payments">Riwayat Pembayaran<\/button><\/div>/);
-  assert.match(text, /<div style="margin-top:18px"><button class="btn ghost" data-action="auth:logout"><svg[^]*?<\/svg> Keluar<\/button><\/div>/);
+  assert.match(text, /<div style="margin-top:18px"><button class="btn ghost" data-action="auth:confirmLogout"><svg[^]*?<\/svg> Keluar<\/button><\/div>/);
   assert.doesNotMatch(text, /onclick=/);
 });
 
@@ -49,4 +49,14 @@ test("account: Riwayat Pembayaran = tabel pembayaran terbaru dulu, Kwitansi Digi
 
 test("account: Riwayat Pembayaran kosong", () => {
   assert.match(view("pay"), /<div class="card"><h3 class="h3">Riwayat Pembayaran<\/h3><p class="m" style="margin-top:8px">Belum ada transaksi\.<\/p><\/div>/);
+});
+
+test("logoutModal: Keluar dari akun?, isi menjelaskan akibatnya, Batal (ghost, false, tombol pertama = fokus awal) lalu Keluar (danger, true)", () => {
+  const modal = logoutModal();
+  assert.equal(modal.title, "Keluar dari akun?");
+  assert.equal(flat(modal.body), "<p>Kamu perlu masuk lagi untuk melihat booking dan Galeri.</p>");
+  assert.deepEqual(modal.buttons, [
+    { label: "Batal", value: false, style: "ghost" },
+    { label: "Keluar", value: true, style: "danger" },
+  ]);
 });

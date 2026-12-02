@@ -57,7 +57,8 @@ test("menu akun: Pengaturan Akun, Riwayat Pembayaran, Keluar lewat data-*; Mode 
   assert.match(text, /data-route="\/account">[^]*?Pengaturan Akun<\/button>/);
   assert.match(text, /data-route="\/account\/payments">[^]*?Riwayat Pembayaran<\/button>/);
   assert.doesNotMatch(text, /Staf|staffToggle/);
-  assert.match(text, /data-action="auth:logout">[^]*?Keluar<\/button>/);
+  assert.match(text, /data-action="auth:confirmLogout">[^]*?Keluar<\/button>/);
+  assert.doesNotMatch(text, /auth:logout/);
   assert.doesNotMatch(text, /onclick=/);
 });
 

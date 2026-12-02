@@ -32,7 +32,7 @@ function accountMenu(session) {
     <div id="menu" class="menu" hidden>
       <button data-route="/account">${icon("user", 18)} Pengaturan Akun</button
       ><button data-route="/account/payments">${icon("receipt", 18)} Riwayat Pembayaran</button
-      ><button data-action="auth:logout">${icon("logout", 18)} Keluar</button>
+      ><button data-action="auth:confirmLogout">${icon("logout", 18)} Keluar</button>
     </div>
   </div>`;
 }

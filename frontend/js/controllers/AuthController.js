@@ -5,6 +5,7 @@
 // booking = BookingController (refreshData, resumeDraft, clearBooking); accessDenied = dialog Akses ditolak (AdminController.showAccessDenied).
 // Keluar mengosongkan slice admin ke isi awalnya (createAdminState, dulu adminReset di admin.js).
 import { createAdminState } from "./AdminController.js";
+import { logoutModal } from "../views/customer/account.js";
 
 const EMAIL = /\S+@\S+\.\S+/;
 const PHONE = /^\d{8,15}$/;
@@ -117,6 +118,14 @@ export function createAuthController({ api, store, ui, router, models, booking, 
       store.update("admin", { me: answer.admin }, { silent: true });
       forgetTyped();
       router.navigate(answer.admin.must_change ? "/admin/account" : "/admin");
+    },
+
+    // tombol Keluar pelanggan (menu akun, Pengaturan Akun): tanya dulu; Batal atau dialog ditutup = tetap masuk.
+    // logout() di bawah tetap tanpa pertanyaan: dipakai setelah token tidak berlaku dan oleh admin.
+    async confirmLogout() {
+      if ((await ui.modal(logoutModal())) === true) {
+        controller.logout();
+      }
     },
 
     // Keluar: semua yang milik user dibuang, termasuk booking yang sedang diisi (decisions.md 58) dan state admin
