@@ -34,7 +34,7 @@ export function packagesView(state) {
   const { persisted, master } = state;
   return html`<div class="pkpage">
     <div class="row" style="margin-bottom:16px">
-      <button class="ib" aria-label="Kembali ke Browse" data-route="/browse">${icon("left", 18)}</button>
+      <button class="ib" aria-label="Kembali ke Beranda" data-route="/browse">${icon("left", 18)}</button>
       <h1 class="h1">Pilihan Paket</h1>
     </div>
     <div class="pkwrap">

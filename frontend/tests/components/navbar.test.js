@@ -3,6 +3,7 @@ import assert from "node:assert/strict";
 import { Safe } from "../../js/core/html.js";
 import { navbar, bottomBar } from "../../js/components/navbar.js";
 import { flat } from "../helpers/markup.js";
+import fs from "node:fs";
 
 const browse = { title: "Browse", tab: "home" };
 const guest = { user: null };
@@ -20,15 +21,23 @@ test("navbar tamu: tanpa nama user, tombol Masuk (/login) dan Daftar (/register)
   assert.doesNotMatch(text, /id="menu"/);
 });
 
-test("navbar tamu: tab Booking dan Galeri membuka /login, Beranda membuka /browse", () => {
-  assert.deepEqual(tabRoutes(navbar(browse, guest)), ["/browse", "/login", "/login"]);
+test("navbar tamu: tab Booking dan Galeri membuka /login, Beranda dan Paket (publik) langsung ke halamannya", () => {
+  assert.deepEqual(tabRoutes(navbar(browse, guest)), ["/browse", "/packages", "/login", "/login"]);
+});
+
+test("navbar: urutan Beranda, Paket, Booking, Galeri; Paket menyala di Pilihan Paket, Beranda tidak", () => {
+  const text = flat(navbar({ title: "Pilihan Paket", tab: "packages" }, customer));
+  assert.deepEqual([...text.matchAll(/<span>([^<]+)<\/span>/g)].map(found => found[1]), ["Beranda", "Paket", "Booking", "Galeri"]);
+  assert.match(text, /<button class="tab on" data-route="\/packages">/);
+  assert.match(text, /<button class="tab " data-route="\/browse">/);
+  assert.equal((text.match(/class="tab on"/g) || []).length, 1);
 });
 
 test("navbar customer: nama di-escape tepat satu kali, tab ke halamannya", () => {
   const text = flat(navbar(browse, customer));
   assert.equal(text.split("Dewi &lt;b&gt;").length - 1, 1);
   assert.doesNotMatch(text, /Dewi <b>/);
-  assert.deepEqual(tabRoutes(text), ["/browse", "/bookings", "/gallery"]);
+  assert.deepEqual(tabRoutes(text), ["/browse", "/packages", "/bookings", "/gallery"]);
   assert.doesNotMatch(text, /data-route="\/login"/);
 });
 
@@ -53,10 +62,16 @@ test("menu akun: Pengaturan Akun, Riwayat Pembayaran, Keluar lewat data-*; Mode 
 });
 
 
-test("bilah bawah: tiga tab, yang menyala dari rute, tamu ke /login", () => {
+test("bilah bawah: empat tab, yang menyala dari rute, tamu ke /login kecuali Beranda dan Paket", () => {
   const text = flat(bottomBar({ tab: "gallery" }, customer));
   assert.match(text, /^<nav class="bottom">/);
-  assert.deepEqual([...text.matchAll(/data-route="([^"]+)"/g)].map(found => found[1]), ["/browse", "/bookings", "/gallery"]);
+  assert.deepEqual([...text.matchAll(/data-route="([^"]+)"/g)].map(found => found[1]), ["/browse", "/packages", "/bookings", "/gallery"]);
   assert.match(text, /<button class="on" data-route="\/gallery">/);
-  assert.deepEqual([...flat(bottomBar({ tab: "home" }, guest)).matchAll(/data-route="([^"]+)"/g)].map(found => found[1]), ["/browse", "/login", "/login"]);
+  assert.deepEqual([...flat(bottomBar({ tab: "home" }, guest)).matchAll(/data-route="([^"]+)"/g)].map(found => found[1]), ["/browse", "/packages", "/login", "/login"]);
+  assert.match(flat(bottomBar({ tab: "packages" }, guest)), /<button class="on" data-route="\/packages">/);
+});
+
+test("bilah bawah seluler: empat kolom untuk Beranda, Paket, Booking, Galeri", () => {
+  const css = fs.readFileSync(new URL("../../css/components.css", import.meta.url), "utf8");
+  assert.match(css, /\.bottom\{display:grid;grid-template-columns:repeat\(4,1fr\)/);
 });
