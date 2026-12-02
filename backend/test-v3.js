@@ -12,7 +12,7 @@ const wait = ms => new Promise(r => setTimeout(r, ms)), pad = n => String(n).pad
   ok((await call('PATCH', '/me', { name: 'Ana B', phone: '0899999999' }, U)).j.name === 'Ana B', 'customer mengubah profil'); ok((await call('PATCH', '/me', { name: '', phone: '1' }, U)).s === 400, 'validasi profil');
   // tarif studio + properti qty
   ok((await call('PATCH', '/admin/studios/1', { price: 20000 }, AD)).s === 200, 'admin mengatur biaya sewa studio');
-  const pid = (await call('POST', '/admin/properties', { name: 'Topi Langka', category: 'Topi', qty: 0 }, AD)).j.id;
+  const pid = (await call('POST', '/admin/properties', { name: 'Topi Langka', category: 'Topi', qty: 0, studio_id: 2 }, AD)).j.id;
   ok(pid && (await call('PATCH', `/admin/properties/${pid}`, { qty: 2 }, AD)).s === 200, 'admin menambah dan mengubah qty properti'); const q = (await call('POST', '/quote', { package_id: 1, studio_id: 1 }, U)).j; ok(q.studio_fee === 20000 && q.total === 50000 + 20000, 'total = paket + biaya studio');
   // slot jam 08.00-20.00 valid
   const far = dayOf(6), near = dayOf(3), b1 = (await call('POST', '/bookings', { package_id: 1, studio_id: 1, date: far + ' 8:00' }, U)).j; ok(b1.amount === 70000 && b1.studio_fee === 20000, 'booking jam 08:00 + biaya studio tersimpan');

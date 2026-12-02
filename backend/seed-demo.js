@@ -53,6 +53,7 @@ const PLAN = [
 const STATE = { // keadaan -> status booking, pembayaran, sesi (sama dengan yang ditulis server.js)
   upcoming: ['Terbayar', 'paid', 'Terjadwal'], pending: ['Menunggu Pembayaran', 'pending', 'Terjadwal'], done: ['Selesai', 'paid', 'Selesai'],
   refunded: ['Dibatalkan', 'refunded', 'Dibatalkan'], refund_failed: ['Dibatalkan', 'refund_failed', 'Dibatalkan'], expired: ['Dibatalkan', 'batal', 'Dibatalkan'], admin_cancel: ['Dibatalkan', 'refunded', 'Dibatalkan'] };
+const DEMO_PROPS = [['Kalung Mutiara', 'Kalung', 1, 2], ['Kalung Mutiara', 'Kalung', 2, 4], ['Rompi Denim', 'Rompi', 3, 3], ['Rompi Denim', 'Rompi', 2, 0]]; // [nama, kategori, studio ke-, jumlah]
 const CANCEL = { refunded: ['Tidak ada waktu', '', D], refund_failed: ['Pemesanan ganda', '', null], admin_cancel: ['Dibatalkan admin', 'Studio dalam perawatan', D] };
 
 function seedData() {
@@ -107,6 +108,10 @@ function seedData() {
     if (!ss || get(`SELECT 1 FROM booking WHERE studio_session_id=? AND status IN ('Menunggu Pembayaran','Terbayar','Sesi Berjalan') AND id!=?`, ss.id, b.id)) continue; run('UPDATE booking SET studio_session_id=? WHERE id=?', ss.id, b.id); linked++; }
   run(`UPDATE studio_session SET status=CASE WHEN EXISTS(SELECT 1 FROM booking b WHERE b.studio_session_id=studio_session.id AND b.status IN ('Menunggu Pembayaran','Terbayar','Sesi Berjalan')) THEN 'UNAVAILABLE' ELSE 'AVAILABLE' END WHERE deleted_at IS NULL`); // sama dengan syncSessStatus di server.js
 
+  // properti demo milik satu studio (nama sama di studio lain = baris sendiri dengan jumlahnya sendiri); upsert menurut (nama, studio) agar tidak berganda
+  let props = 0;
+  for (const [name, category, si, qty] of DEMO_PROPS) { const sid = studios[(si - 1) % studios.length].id, p = get('SELECT id FROM property WHERE studio_id=? AND lower(trim(name))=lower(?)', sid, name);
+    if (p) run('UPDATE property SET category=?,type=?,qty=? WHERE id=?', category, 'accessory', qty, p.id); else { run('INSERT INTO property(name,type,category,qty,studio_id) VALUES(?,?,?,?,?)', name, 'accessory', category, qty, sid); props++; } }
   run('DELETE FROM ops_item WHERE note=?', MARK); // pemasukan & biaya lain di laporan keuangan admin
   [[-14, 'Listrik & internet', 'biaya', 450000], [-7, 'Kertas & tinta cetak', 'biaya', 300000], [-3, 'Sewa studio untuk acara kampus', 'pemasukan', 500000]]
     .forEach(([off, label, kind, amount]) => run('INSERT INTO ops_item(date,label,kind,amount,note) VALUES(?,?,?,?,?)', day(off), label, kind, amount, MARK));
@@ -114,6 +119,7 @@ function seedData() {
   console.log(`Data demo: ${EXTRA.length} customer contoh${wantCust ? ` (password sama dengan ${cust.email})` : ' (tidak bisa login: DEMO_CUSTOMER_* kosong)'}, 3 item keuangan.`);
   console.log(`Booking : ${old} lama dihapus, dibuat ${Object.entries(count).map(([s, n]) => `${n} ${s}`).join(', ')}.`);
   console.log(`Sesi    : ${added} ditambahkan, ${linked} booking ditautkan.`);
+  console.log(`Properti: ${props} ditambahkan, ${DEMO_PROPS.length - props} diperbarui (Kalung Mutiara, Rompi Denim).`);
   if (count['Menunggu Pembayaran']) console.log('          Booking "Menunggu Pembayaran" otomatis batal 15 menit lagi (aturan pembayaran); jalankan ulang sebelum demo.');
   if (skipped.length) console.warn(`          Dilewati (semua jam sudah terisi): ${skipped.join('; ')}`);
 }

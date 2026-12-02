@@ -96,121 +96,141 @@
    "id": 1,
    "type": "background",
    "name": "Tirai Hitam",
-   "bg": "#222,#666"
+   "bg": "#222,#666",
+   "studio_id": 1
   },
   {
    "id": 2,
    "type": "background",
    "name": "Panggung Sepia",
-   "bg": "#a38060,#5a3f2b"
+   "bg": "#a38060,#5a3f2b",
+   "studio_id": 1
   },
   {
    "id": 3,
    "type": "accessory",
    "name": "Topi Fedora",
-   "e": "🎩"
+   "e": "🎩",
+   "studio_id": 1
   },
   {
    "id": 4,
    "type": "accessory",
    "name": "Kacamata Bulat",
-   "e": "🕶️"
+   "e": "🕶️",
+   "studio_id": 1
   },
   {
    "id": 5,
    "type": "background",
    "name": "Diner 70s",
-   "bg": "#e9a23b,#c0522d"
+   "bg": "#e9a23b,#c0522d",
+   "studio_id": 2
   },
   {
    "id": 6,
    "type": "background",
    "name": "Kamar Kaset",
-   "bg": "#6d4c8f,#2c1a47"
+   "bg": "#6d4c8f,#2c1a47",
+   "studio_id": 2
   },
   {
    "id": 7,
    "type": "accessory",
    "name": "Radio Vintage",
-   "e": "📻"
+   "e": "📻",
+   "studio_id": 2
   },
   {
    "id": 8,
    "type": "accessory",
    "name": "Bunga Daisy",
-   "e": "🌼"
+   "e": "🌼",
+   "studio_id": 2
   },
   {
    "id": 9,
    "type": "background",
    "name": "Holografik",
-   "bg": "#ff7ad9,#7a5cff"
+   "bg": "#ff7ad9,#7a5cff",
+   "studio_id": 2
   },
   {
    "id": 10,
    "type": "background",
    "name": "Cyber Pink",
-   "bg": "#ff3d81,#2a0f4d"
+   "bg": "#ff3d81,#2a0f4d",
+   "studio_id": 2
   },
   {
    "id": 11,
    "type": "accessory",
    "name": "Kupu-kupu",
-   "e": "🦋"
+   "e": "🦋",
+   "studio_id": 2
   },
   {
    "id": 12,
    "type": "accessory",
    "name": "Bintang Glitter",
-   "e": "✨"
+   "e": "✨",
+   "studio_id": 2
   },
   {
    "id": 13,
    "type": "background",
    "name": "Putih Polos",
-   "bg": "#fafafa,#e5e0d8"
+   "bg": "#fafafa,#e5e0d8",
+   "studio_id": 1
   },
   {
    "id": 14,
    "type": "background",
    "name": "Krem Hangat",
-   "bg": "#f1e3cf,#d8bf9a"
+   "bg": "#f1e3cf,#d8bf9a",
+   "studio_id": 1
   },
   {
    "id": 15,
    "type": "accessory",
    "name": "Hati Kecil",
-   "e": "🤍"
+   "e": "🤍",
+   "studio_id": 1
   },
   {
    "id": 16,
    "type": "accessory",
    "name": "Pot Tanaman",
-   "e": "🪴"
+   "e": "🪴",
+   "studio_id": 1
   },
   {
    "id": 17,
    "type": "background",
    "name": "Taman Hijau",
-   "bg": "#9bdba0,#2e7d4f"
+   "bg": "#9bdba0,#2e7d4f",
+   "studio_id": 3
   },
   {
    "id": 18,
    "type": "background",
    "name": "Lengkung Bunga",
-   "bg": "#ffc2d6,#7fc98a"
+   "bg": "#ffc2d6,#7fc98a",
+   "studio_id": 3
   },
   {
    "id": 19,
    "type": "accessory",
    "name": "Mahkota Bunga",
-   "e": "🌸"
+   "e": "🌸",
+   "studio_id": 3
   },
   {
    "id": 20,
    "type": "accessory",
    "name": "Kupu Taman",
-   "e": "🦋"
+   "e": "🦋",
+   "studio_id": 3
   }
  ],
  "POSES": {
