@@ -1,5 +1,6 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
+import fs from "node:fs";
 import { Safe } from "../../js/core/html.js";
 import { landingView, currentSection, LANDING_SECTIONS } from "../../js/views/landing.js";
 import { sampleState } from "../helpers/fixtures.js";
@@ -88,4 +89,17 @@ test("currentSection: bagian terakhir yang atasnya ≤ 200, join dihitung Ketera
   assert.equal(currentSection({ tops: { ...tops, join: 100 }, innerHeight: 900, scrollY: 1000, scrollHeight: 5000 }), "keterangan");
   assert.equal(currentSection({ tops: {}, innerHeight: 900, scrollY: 0, scrollHeight: 5000 }), "home");
   assert.equal(currentSection({ tops, innerHeight: 900, scrollY: 4096, scrollHeight: 5000 }), "kontak");
+});
+
+test("CSS ≤760px: Fasilitas, Cara kerja, Informasi penting dan galeri properti tetap dua kolom, ringkas, tanpa gradient (fase 5b)", () => {
+  const css = fs.readFileSync(new URL("../../css/pages/landing.css", import.meta.url), "utf8");
+  const mobile = css.slice(css.indexOf("@media (max-width:760px)"));
+  assert.ok(mobile.length < css.length, "ada blok ≤760px");
+  assert.match(mobile, /\.fgrid,\.steps4,\.info\{grid-template-columns:repeat\(2,1fr\);gap:10px\}/);
+  assert.doesNotMatch(mobile, /\.fgrid,\.steps4,\.info\{grid-template-columns:1fr\}/);
+  assert.match(mobile, /\.pgal\{grid-template-columns:repeat\(2,1fr\);gap:10px\}/);
+  assert.match(mobile, /\.pgal \.simg\{height:120px/);
+  assert.match(mobile, /\.fcard,\.stp,\.info \.card\{padding:14px\}/);
+  assert.match(mobile, /\.fic\{width:36px;height:36px;border-radius:10px/);
+  assert.doesNotMatch(css, /gradient/);
 });
