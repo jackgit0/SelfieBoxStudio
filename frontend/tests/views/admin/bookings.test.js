@@ -99,6 +99,7 @@ test("booking: Check-in di panel detail (Terbayar): tombol aktif, atau mati deng
   assert.match(early, /data-action="adminBooking:checkIn" data-id="5" ?disabled>[^]*?<span class="sm m">Check-in hanya dapat dilakukan pada hari sesi\.<\/span>/);
   const done = render({ bookings: [row({ status: "Terbayar", checked_in_at: 1 })], bookingDetail: detail({ ...paid, checked_in_at: Date.UTC(2026, 10, 26, 2, 5), checkin_block: "Booking sudah check-in" }) });
   assert.match(done, /<div class="cibox ok"><svg[^]*?<\/svg><span>Sudah check-in [^<]+\. Sesi dimulai dari tablet Melati\.<\/span><\/div>/);
-  assert.match(done, /<span class="tag ok">Terbayar<\/span><br><span class="tag ok">Sudah check-in<\/span>/);
+  assert.match(done, /<span class="tag ok">Sudah check-in<\/span>/);
+  assert.doesNotMatch(done.replace(/<aside[^]*$/, ""), /<span class="tag ok">Terbayar<\/span>/, "daftar: hanya label Sudah check-in, tanpa Terbayar");
   assert.doesNotMatch(render({ bookings: [row()], bookingDetail: detail() }), /adminBooking:checkIn|cibox/);
 });

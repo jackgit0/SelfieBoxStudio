@@ -57,7 +57,8 @@ test("bookingDetail: sudah check-in → tanpa Reschedule/Batalkan, sesi dimulai 
   const checkedIn = view({ status: "Terbayar", checked_in_at: now.getTime() });
   assert.doesNotMatch(checkedIn, /booking:startReschedule|booking:openCancel/);
   assert.match(checkedIn, /Sudah check-in\. Sesi foto dimulai dari tablet di Melati\./);
-  assert.match(checkedIn, /<span class="tag ok">Terbayar<\/span> <span class="tag ok">Sudah check-in<\/span>/);
+  assert.match(checkedIn, /<span class="tag ok">Sudah check-in<\/span>/);
+  assert.doesNotMatch(checkedIn, /<span class="tag ok">Terbayar<\/span>/, "hanya label Sudah check-in, tanpa Terbayar");
   const running = view({ status: "Sesi Berjalan" }, 12, [{ id: 41, booking_id: 12, status: "Aktif", left: 605, photos: [] }]);
   assert.match(running, /Sesi berjalan di Melati · sisa 10:05/);
   assert.doesNotMatch(running, /photo:open|Buka Sesi/);
