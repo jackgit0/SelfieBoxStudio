@@ -5,6 +5,7 @@ import { createAdminState } from "../../../js/controllers/AdminController.js";
 import { studiosView } from "../../../js/views/admin/studios.js";
 import { sampleState } from "../../helpers/fixtures.js";
 import { flat } from "../../helpers/markup.js";
+import fs from "node:fs";
 
 const now = new Date(2026, 10, 25, 9, 0);
 const studio = (overrides = {}) => ({ id: 3, name: "Melati <b>", status: "AVAILABLE", description: "Terang", price: 15000, people_range_id: 2, budget_range_id: 1, img: "/media/m.jpg", sessions: 4, bookings: 5, active_bookings: 2, impact: {}, ...overrides });
@@ -35,7 +36,7 @@ test("studios: kotak cari menyaring nama, deskripsi, alamat", () => {
   assert.ok(!out.includes("Melati"));
 });
 
-test("studios: studio terbuka → Detail Studio hanya-baca (data, gambar, catatan booking, Ubah) tanpa form dan tanpa Simpan, panel sesi tetap", () => {
+test("studios: studio terbuka → Detail Studio hanya-baca (data, gambar, Hapus, Ubah, tanpa catatan booking) tanpa form dan tanpa Simpan, panel sesi tetap", () => {
   const out = render({ studios: [studio({ status: "UNAVAILABLE", free_slots: 0 })], openStudios: { 3: true } });
   assert.ok(out.includes("<h4>Detail Studio</h4>"));
   assert.doesNotMatch(out, /data-submit="studio:edit"|data-change="studio:uploadImage"|name="name"/);
@@ -44,12 +45,12 @@ test("studios: studio terbuka → Detail Studio hanya-baca (data, gambar, catata
   assert.match(out, /<div class="thumb" style="background-image:url\('\/media\/m\.jpg'\)" role="img" aria-label="Gambar Melati &lt;b&gt;">/);
   assert.match(out, /data-action="admin:startEdit" data-key="studio-3" aria-label="Ubah Melati &lt;b&gt;"><svg[^]*<\/svg> Ubah<\/button>/);
   assert.match(out, /<button class="btn sm ghost" type="button" data-action="studio:delete" data-id="3" title="Hapus studio" aria-label="Hapus Melati &lt;b&gt;"><svg[^]*?<\/svg> Hapus<\/button><button class="btn sm ghost" type="button" data-action="admin:startEdit"/); // Hapus di samping Ubah
-  assert.ok(out.includes("2 booking aktif dari 5 booking (tanpa yang batal) · Status dihitung otomatis: Tersedia bila masih ada slot kosong dalam 14 hari ke depan."));
+  assert.doesNotMatch(out, /booking aktif dari|tanpa yang batal|Status dihitung otomatis|disembunyikan dari customer/); // catatan booking di bawah gambar dihapus
   assert.ok(out.includes("Detail Sesi"));
   assert.match(render({ studios: [studio({ img: "" })], openStudios: { 3: true } }), /role="img" aria-label="Gambar Melati &lt;b&gt;">Belum ada gambar<\/div>/);
 });
 
-test("studios: Ubah → form Detail Studio (data-submit studio:edit), pilihan terpilih, unggah gambar, Batal + Simpan, catatan booking, panel sesi", () => {
+test("studios: Ubah → form Detail Studio (data-submit studio:edit), pilihan terpilih, unggah gambar, Batal + Simpan, tanpa catatan booking, panel sesi", () => {
   const out = render({ studios: [studio({ status: "UNAVAILABLE", free_slots: 0 })], openStudios: { 3: true }, editing: "studio-3" });
   assert.ok(out.includes("Detail Studio"));
   assert.ok(!out.includes("Detail Studio Baru"));
@@ -65,7 +66,7 @@ test("studios: Ubah → form Detail Studio (data-submit studio:edit), pilihan te
   assert.match(out, /background-image:url\('\/media\/m\.jpg'\)/);
   assert.match(out, /<button class="btn ghost" type="button" data-action="admin:cancelEdit">Batal<\/button><button class="btn" type="submit">Simpan<\/button>/);
   assert.match(out, /name="name"[^>]*data-edit-focus/);
-  assert.ok(out.includes("2 booking aktif dari 5 booking (tanpa yang batal) · Status dihitung otomatis: Tersedia bila masih ada slot kosong dalam 14 hari ke depan."));
+  assert.doesNotMatch(out, /booking aktif dari|tanpa yang batal|Status dihitung otomatis|disembunyikan dari customer/); // catatan booking di bawah gambar dihapus
   assert.ok(out.includes("Detail Sesi"));
   assert.match(out, /data-action="studio:toggleStudio" data-id="3"[^>]*aria-expanded="true"/);
 });
@@ -121,4 +122,10 @@ test("studios: Ringkasan Studio (Figma 592:4329) dengan Ubah dan Simpan Studio",
 test("studios: kartu Studio berhasil ditambahkan (Figma 592:4689) di atas daftar", () => {
   const out = render({ studios: [studio()], studioDone: { title: "Studio berhasil ditambahkan", text: "Senja tersedia dan tampil di daftar studio pelanggan." } });
   assert.match(out, /^<div class="toast okc" role="status">.*<b>Studio berhasil ditambahkan<\/b><small>Senja tersedia dan tampil di daftar studio pelanggan\.<\/small>/s);
+});
+
+test("studios: baris judul Detail Studio (Hapus, Ubah) berjarak 14px dari isi di bawahnya", () => {
+  const css = fs.readFileSync(new URL("../../../css/pages/admin.css", import.meta.url), "utf8");
+  assert.match(css, /\.spanel>\.row\.sp\{margin-bottom:14px\}/);
+  assert.match(css, /\.spanel>\.row>h4\{margin-bottom:0\}/);
 });
