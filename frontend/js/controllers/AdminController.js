@@ -54,6 +54,10 @@ export function createAdminState() {
     sessionDays: {},
     editingSession: null,
     addingSessionFor: null,
+    // mode Pilih (hapus beberapa sesi): studio yang sedang memilih + id sesi terpilih (boleh lintas tanggal); form Hapus berulang terbuka
+    selectingSessionsFor: null,
+    selectedSessions: [],
+    deletingRangeFor: null,
     // Booking (AdminBookingController): daftar, saringan status, panel detail
     bookings: null,
     bookingFilter: "",

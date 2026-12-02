@@ -472,3 +472,136 @@ test("admin dialog dibatalkan (hapus studio/sesi, ubah sesi) → tanpa render ul
   await controller.saveSession({ studio: "3", id: "7" }, { date: "2026-11-27", start: "10:00", end: "10:50" });
   assert.equal(renders, 0);
 });
+
+// ---------- jam Selesai mengikuti Mulai, mode Pilih, Hapus berulang ----------
+const fakeTimeForm = (start, end, span) => {
+  const form = { dataset: span ? { span } : {}, elements: {} };
+  form.elements.start = { name: "start", value: start, form };
+  form.elements.end = { name: "end", value: end, form };
+  return form;
+};
+
+test("admin syncSessionTime: Mulai berubah → Selesai bergeser dengan lama sesi yang sama; Selesai diubah → lama sesi baru dipakai", () => {
+  const { controller, store } = setupStudioAdmin();
+  let renders = 0;
+  store.subscribe(() => renders++);
+  const form = fakeTimeForm("10:00", "09:50", "50");
+  controller.syncSessionTime({}, { target: form.elements.start });
+  assert.equal(form.elements.end.value, "10:50");
+  form.elements.end.value = "12:00";
+  controller.syncSessionTime({}, { target: form.elements.end });
+  assert.equal(form.dataset.span, "120");
+  form.elements.start.value = "13:00";
+  controller.syncSessionTime({}, { target: form.elements.start });
+  assert.equal(form.elements.end.value, "15:00");
+  // dijepit 23:59 tanpa mengubah lama sesi; kembali ke pagi → lama sesi semula
+  form.elements.start.value = "23:00";
+  controller.syncSessionTime({}, { target: form.elements.start });
+  assert.equal(form.elements.end.value, "23:59");
+  form.elements.start.value = "08:00";
+  controller.syncSessionTime({}, { target: form.elements.start });
+  assert.equal(form.elements.end.value, "10:00");
+  // Selesai tidak lebih akhir dari Mulai / Mulai belum lengkap → tidak ada perubahan
+  form.elements.end.value = "07:00";
+  controller.syncSessionTime({}, { target: form.elements.end });
+  assert.equal(form.dataset.span, "120");
+  form.elements.start.value = "";
+  controller.syncSessionTime({}, { target: form.elements.start });
+  assert.equal(form.elements.end.value, "07:00");
+  controller.syncSessionTime({}, {});
+  assert.equal(renders, 0);
+});
+
+const daySessions = [
+  { id: 7, date: "2026-11-25", start: "09:00", end: "09:50", past: false, booking: null, impact: {} },
+  { id: 8, date: "2026-11-25", start: "10:00", end: "10:50", past: false, booking: { id: 13, customer: "Sari", status: "Sesi Berjalan" }, impact: {} },
+  { id: 9, date: "2026-11-25", start: "11:00", end: "11:50", past: false, booking: null, impact: {} },
+  { id: 11, date: "2026-11-27", start: "09:00", end: "09:50", past: false, booking: null, impact: {} },
+];
+
+test("admin mode Pilih: mulai menutup form, pilih/lepas sesi, pilih semua hari ini (tanpa yang berlangsung) bolak-balik, batal", () => {
+  const { controller, admin } = setupStudioAdmin({ admin: { sessions: { "3|2026-11": daySessions }, editingSession: 7, addingSessionFor: 3, deletingRangeFor: 3 } });
+  controller.startSelectSessions({ studio: "3" });
+  assert.deepEqual([admin().selectingSessionsFor, admin().selectedSessions, admin().editingSession, admin().addingSessionFor, admin().deletingRangeFor], [3, [], null, null, null]);
+  controller.toggleSelectSession({ id: "11" });
+  controller.toggleSelectSession({ id: "7" });
+  assert.deepEqual(admin().selectedSessions, [11, 7]);
+  controller.selectDaySessions({ studio: "3" });
+  assert.deepEqual(admin().selectedSessions, [11, 7, 9]);
+  controller.selectDaySessions({ studio: "3" });
+  assert.deepEqual(admin().selectedSessions, [11]);
+  controller.toggleSelectSession({ id: "11" });
+  assert.deepEqual(admin().selectedSessions, []);
+  controller.stopSelectSessions();
+  assert.deepEqual([admin().selectingSessionsFor, admin().selectedSessions], [null, []]);
+});
+
+test("admin deleteSelectedSessions: dialog dampak dari server (409) → ?confirm=1, mode Pilih ditutup, toast ringkasan", async () => {
+  const impact = { sessions: 2, dates: ["2026-11-25", "2026-11-27"], running: 1, active_bookings: 1, paid_bookings: 1, refund_total: 90000, customers: ["Budi"] };
+  const { controller, ui, api, requests, admin, toast } = setupStudioAdmin({
+    modalAnswers: [true],
+    admin: { studios: [], sessions: { "3|2026-11": daySessions }, selectingSessionsFor: 3, selectedSessions: [7, 11] },
+    responses: { "POST /admin/studios/3/sessions/delete": apiFailure(409, "Konfirmasi diperlukan", { needs_confirm: true, impact }), "POST /admin/studios/3/sessions/delete?confirm=1": { body: { ok: true, deleted: 2, skipped_running: 1, cancelled: 1, refunded: 1, refund_failed: 0 } }, "GET /admin/studios": { body: [] } },
+  });
+  await controller.deleteSelectedSessions({ studio: "3" });
+  assert.deepEqual(requests(), ["POST /admin/studios/3/sessions/delete", "POST /admin/studios/3/sessions/delete?confirm=1", "GET /admin/studios"]);
+  assert.deepEqual(api.calls[1].body, { ids: [7, 11] });
+  assert.equal(ui.modals[0].title, "Hapus 2 sesi terpilih?");
+  assert.deepEqual(ui.modals[0].buttons.map(button => button.label), ["Kembali", "Ya, Hapus Sesi"]);
+  assert.match(flat(ui.modals[0].body), /2 sesi pada 2 tanggal \(25\/11\/2026, 27\/11\/2026\) akan dihapus\. 1 sesi yang sedang berlangsung dilewati\./);
+  assert.match(flat(ui.modals[0].body), /1 booking aktif \(Budi\), 1 sudah dibayar \(total refund Rp90\.000\)/);
+  assert.equal(toast().message, "2 sesi dihapus. 1 sesi yang sedang berlangsung dilewati. 1 booking dibatalkan, 1 di-refund.");
+  assert.deepEqual([admin().selectingSessionsFor, admin().selectedSessions], [null, []]);
+  assert.ok(!("3|2026-11" in admin().sessions));
+});
+
+test("admin deleteSelectedSessions: dialog dibatalkan → pilihan tetap; tanpa pilihan → tidak ada permintaan", async () => {
+  const impact = { sessions: 1, dates: ["2026-11-25"], running: 0, active_bookings: 0 };
+  const { controller, requests, admin, ui } = setupStudioAdmin({ modalAnswers: [false], admin: { selectingSessionsFor: 3, selectedSessions: [7] }, responses: { "POST /admin/studios/3/sessions/delete": apiFailure(409, "Konfirmasi diperlukan", { needs_confirm: true, impact }) } });
+  await controller.deleteSelectedSessions({ studio: "3" });
+  assert.match(flat(ui.modals[0].body), /^<p>1 sesi pada 1 tanggal \(25\/11\/2026\) akan dihapus\.<\/p>$/);
+  assert.deepEqual(requests(), ["POST /admin/studios/3/sessions/delete"]);
+  assert.deepEqual(admin().selectedSessions, [7]);
+  const none = setupStudioAdmin({ admin: { selectingSessionsFor: 3, selectedSessions: [] } });
+  assert.equal(await none.controller.deleteSelectedSessions({ studio: "3" }), false);
+  assert.deepEqual(none.requests(), []);
+});
+
+test("admin openRangeDelete: isian awal dari sesi (form ubah) atau sesi pertama yang belum lewat; tombol kepala membuka/menutup", () => {
+  const { controller, admin } = setupStudioAdmin({ admin: { sessions: { "3|2026-11": [{ ...daySessions[0], past: true }, ...daySessions.slice(1)] }, editingSession: 9, addingSessionFor: 3 } });
+  controller.openRangeDelete({ studio: "3", id: "9" });
+  assert.deepEqual([admin().deletingRangeFor, admin().editingSession, admin().addingSessionFor], [3, null, null]);
+  assert.deepEqual(admin().drafts["session-del-3"], { date: "2026-11-25", start: "11:00", end: "11:50", repeat: "1" });
+  controller.openRangeDelete({ studio: "3" });
+  assert.equal(admin().deletingRangeFor, null);
+  assert.ok(!("session-del-3" in admin().drafts));
+  controller.openRangeDelete({ studio: "3" });
+  assert.deepEqual(admin().drafts["session-del-3"], { date: "2026-11-25", start: "10:00", end: "10:50", repeat: "1" });
+  controller.closeSessionForm();
+  assert.equal(admin().deletingRangeFor, null);
+  const empty = setupStudioAdmin({ admin: { sessions: { "3|2026-11": [] }, sessionDays: { 3: "2026-11-30" } } });
+  empty.controller.openRangeDelete({ studio: "3" });
+  assert.deepEqual(empty.admin().drafts["session-del-3"], { date: "2026-11-30", start: "09:00", end: "09:50", repeat: "1" });
+});
+
+test("admin deleteSessionRange: POST rentang + jumlah hari, konfirmasi → form ditutup; rentang kosong (404) → toast, isian tetap", async () => {
+  const values = { date: "2026-11-26", start: "09:00", end: "12:00", repeat: "7" };
+  const impact = { sessions: 21, dates: ["2026-11-26", "2026-11-27", "2026-11-28", "2026-11-29", "2026-11-30", "2026-12-01", "2026-12-02"], running: 0, active_bookings: 0 };
+  const ok = setupStudioAdmin({
+    modalAnswers: [true],
+    admin: { studios: [], deletingRangeFor: 3, drafts: { "session-del-3": values } },
+    responses: { "POST /admin/studios/3/sessions/delete": apiFailure(409, "Konfirmasi diperlukan", { needs_confirm: true, impact }), "POST /admin/studios/3/sessions/delete?confirm=1": { body: { ok: true, deleted: 21, skipped_running: 0, cancelled: 0 } }, "GET /admin/studios": { body: [] } },
+  });
+  await ok.controller.deleteSessionRange({ studio: "3" }, values);
+  assert.deepEqual(ok.api.calls[0].body, { date: "2026-11-26", start: "09:00", end: "12:00", repeat: 7 });
+  assert.equal(ok.ui.modals[0].title, "Hapus sesi 09:00 - 12:00?");
+  assert.match(flat(ok.ui.modals[0].body), /21 sesi pada 7 tanggal \(26\/11\/2026, 27\/11\/2026, 28\/11\/2026, 29\/11\/2026, 30\/11\/2026 dan 2 tanggal lainnya\) akan dihapus\./);
+  assert.equal(ok.toast().message, "21 sesi dihapus.");
+  assert.equal(ok.admin().deletingRangeFor, null);
+  assert.ok(!("session-del-3" in ok.admin().drafts));
+  const empty = setupStudioAdmin({ admin: { deletingRangeFor: 3 }, responses: { "POST /admin/studios/3/sessions/delete": apiFailure(404, "Tidak ada sesi pada rentang tanggal dan jam itu") } });
+  await empty.controller.deleteSessionRange({ studio: "3" }, values);
+  assert.equal(empty.toast().error, "Tidak ada sesi pada rentang tanggal dan jam itu");
+  assert.equal(empty.admin().deletingRangeFor, 3);
+  assert.deepEqual(empty.admin().drafts["session-del-3"], values);
+});

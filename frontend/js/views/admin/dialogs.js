@@ -1,7 +1,7 @@
 // Dialog panel admin (opsi openModal untuk AdminController): Akses ditolak (Figma 593:4971) dan konfirmasi "Konfirmasi Hapus …".
 // View murni; teks sama dengan kode lama (aDenied, aModal di admin.js).
 import { html } from "../../core/html.js";
-import { formatRupiah } from "../../core/format.js";
+import { formatDayMonthYear, formatRupiah } from "../../core/format.js";
 import { statusLabel } from "../../models/booking.js";
 
 export const DEFAULT_DENIED = "Hanya admin yang dapat membuka halaman admin.";
@@ -74,6 +74,27 @@ export function sessionImpactBody(impact) {
     Sesi ini memiliki ${impact.active_bookings} booking aktif${customersOf(impact)}${paid}. Setelah dikonfirmasi,
     booking tersebut dibatalkan, dana yang sudah dibayar dikembalikan 100%, dan pelanggan diberi tahu lewat email.
   </p>`;
+}
+
+// hapus beberapa sesi (Pilih → Hapus) atau Hapus berulang; impact dari 409 needs_confirm:
+// { sessions, dates: ["YYYY-MM-DD", ...], running, active_bookings, paid_bookings, refund_total, customers }
+const MAX_DATES = 5;
+export function sessionsBulkBody(impact) {
+  const dates = impact.dates || [];
+  const shown = dates.slice(0, MAX_DATES).map(formatDayMonthYear).join(", ");
+  const more = dates.length > MAX_DATES ? ` dan ${dates.length - MAX_DATES} tanggal lainnya` : "";
+  const running = impact.running ? ` ${impact.running} sesi yang sedang berlangsung dilewati.` : "";
+  const paid = impact.paid_bookings
+    ? `, ${impact.paid_bookings} sudah dibayar (total refund ${formatRupiah(impact.refund_total)})`
+    : "";
+  const bookings = impact.active_bookings
+    ? html`<p style="margin-top:8px">
+        Sesi tersebut memiliki ${impact.active_bookings} booking aktif${customersOf(impact)}${paid}. Setelah dikonfirmasi,
+        booking tersebut dibatalkan, dana yang sudah dibayar dikembalikan 100%, dan pelanggan diberi tahu lewat email.
+      </p>`
+    : "";
+  return html`<p>${impact.sessions} sesi pada ${dates.length} tanggal (${shown}${more}) akan dihapus.${running}</p>
+    ${bookings}`;
 }
 
 // ---------- Booking (AdminBookingController, dulu teks aModal di bookSave dan bookDelText di admin.js) ----------

@@ -301,6 +301,25 @@ route('DELETE', '/api/admin/sessions/:id', 2, ({ params, query }) => { expireSta
   const { act, impact } = sessImpact(ss.id); if (act.length && query.confirm !== '1') bad('Konfirmasi diperlukan', 409, { needs_confirm: true, impact });
   let refunded = 0, failed = 0; for (const b of act) { const r = cancelWithRefund(b, 'Sesi dihapus admin', '', true).refund; if (r.state === 'refunded') refunded++; else if (r.state === 'failed') failed++; notifyCancel(b, r, 'sesi tersebut dihapus oleh admin'); }
   tx(() => run(`UPDATE studio_session SET deleted_at=?,status='UNAVAILABLE' WHERE id=?`, now(), ss.id)); return { ok: true, cancelled: act.length, refunded, refund_failed: failed }; });
+// hapus banyak sesi satu studio: { ids: [...] } (pilih beberapa sesi) atau { date, start, end, repeat } (hapus berulang: sesi yang seluruhnya berada di
+// rentang jam itu pada tanggal itu dan repeat-1 hari berikutnya, padanan tombol "Berulang" saat menambah). Selalu 409 needs_confirm + dampak dulu
+// (jumlah sesi, tanggal, booking aktif), baru dihapus dengan ?confirm=1; sesi yang sedang berlangsung dilewati; booking aktif dibatalkan + refund 100% + email
+const bulkSess = (sid, b) => { if (Array.isArray(b.ids)) { const ids = [...new Set(b.ids.map(Number))]; if (!ids.length || ids.length > 500 || !ids.every(i => Number.isInteger(i) && i > 0)) bad('Daftar sesi tidak valid');
+    return q(`SELECT * FROM studio_session WHERE studio_id=? AND deleted_at IS NULL AND id IN (${ids.map(() => '?').join()}) ORDER BY start_time,id`, sid, ...ids); }
+  const d = String(b.date || ''), s = String(b.start || ''), e = String(b.end || ''), T = /^([01]\d|2[0-3]):[0-5]\d$/, n = b.repeat === undefined || b.repeat === null || b.repeat === '' ? 1 : +b.repeat;
+  if (!isDate(d) || !T.test(s) || !T.test(e)) bad('Tanggal (YYYY-MM-DD) atau jam (HH:MM) sesi tidak valid'); if (s >= e) bad('Waktu mulai harus lebih awal dari waktu selesai');
+  if (!Number.isInteger(n) || n < 1 || n > 30) bad('Jumlah hari berulang harus 1-30'); const st = wibMs(d, s), en = wibMs(d, e), out = [];
+  for (let i = 0; i < n; i++) out.push(...q('SELECT * FROM studio_session WHERE studio_id=? AND deleted_at IS NULL AND start_time>=? AND end_time<=? ORDER BY start_time,id', sid, st + i * 864e5, en + i * 864e5)); return out; };
+route('POST', '/api/admin/studios/:id/sessions/delete', 2, ({ params, body, query }) => { expireStale(); const st = liveStudio(params.id), found = bulkSess(st.id, body || {});
+  if (!found.length) bad(Array.isArray((body || {}).ids) ? 'Sesi tidak ditemukan' : 'Tidak ada sesi pada rentang tanggal dan jam itu', 404);
+  found.forEach(r => timeoutSess(r.id)); const running = found.filter(r => one(`SELECT 1 FROM booking WHERE studio_session_id=? AND status='Sesi Berjalan'`, r.id)), list = found.filter(r => !running.includes(r));
+  if (!list.length) bad(found.length > 1 ? 'Semua sesi itu sedang berlangsung' : 'Masih ada sesi yang sedang berlangsung', 409);
+  const per = list.map(r => sessImpact(r.id)), act = per.flatMap(p => p.act), paid = act.filter(b => b.status === 'Terbayar');
+  const impact = { sessions: list.length, dates: [...new Set(list.map(r => ymd(r.start_time)))], running: running.length, active_bookings: act.length, paid_bookings: paid.length, refund_total: paid.reduce((a, b) => a + b.amount, 0), customers: [...new Set(per.flatMap(p => p.impact.customers))] };
+  if (query.confirm !== '1') bad('Konfirmasi diperlukan', 409, { needs_confirm: true, impact });
+  let refunded = 0, failed = 0; for (const b of act) { const r = cancelWithRefund(b, 'Sesi dihapus admin', '', true).refund; if (r.state === 'refunded') refunded++; else if (r.state === 'failed') failed++; notifyCancel(b, r, 'sesi tersebut dihapus oleh admin'); }
+  tx(() => { const t = now(); for (const r of list) run(`UPDATE studio_session SET deleted_at=?,status='UNAVAILABLE' WHERE id=?`, t, r.id); });
+  return { ok: true, deleted: list.length, skipped_running: running.length, cancelled: act.length, refunded, refund_failed: failed }; });
 const CATS = ['Background', 'Topi', 'Rompi', 'Kalung', 'Kacamata', 'Lainnya'];
 const propBody = b => { const name = String(b.name || '').trim(); if (!name || !CATS.includes(b.category)) bad('Nama dan kategori wajib diisi'); return { name, category: b.category, type: b.category === 'Background' ? 'background' : 'accessory', qty: int(b.qty ?? 1), img: mediaUrl(b.img) }; };
 route('GET', '/api/admin/properties', 2, () => q('SELECT id,name,type,category,qty,img FROM property ORDER BY img IS NULL,id'));
