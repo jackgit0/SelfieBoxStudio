@@ -13,6 +13,7 @@ backend/   server.js (REST API + file statis) · db.js (skema + migrasi) · mail
            test-imk.js (lingkup IMK: tanpa onboarding/promo/add-on, Pilihan Paket, popup booking, Ringkasan Studio, Akses Ditolak)
            test-kiosk.js (check-in admin dan Session Assistant di tablet studio; jam server digeser lewat TEST_CLOCK_OFFSET_MS)
            test-seed-session.js (lingkungan demo Session Assistant: seed:session)
+           test-seed-demo.js (seed:demo DEMO_DATA=1: foto Galeri, pose, gambar properti/studio, riwayat Dashboard)
 docs/      openapi/ (spesifikasi REST API, lihat docs/openapi/README.md) · sitemap/ (sitemap IMK untuk DUMA, lihat docs/sitemap/sitemap.md)
 ```
 
@@ -28,7 +29,7 @@ npm test                  # = node test.js
 ```
 File tes lain dijalankan langsung dengan node (tiap file menyalakan server sendiri dengan database sementara):
 ```
-for f in test-admin test-v3 test-v4 test-admin-studio test-admin-session test-admin-booking test-imk test-kiosk test-seed-session; do node --disable-warning=ExperimentalWarning $f.js || break; done
+for f in test-admin test-v3 test-v4 test-admin-studio test-admin-session test-admin-booking test-imk test-kiosk test-seed-session test-seed-demo; do node --disable-warning=ExperimentalWarning $f.js || break; done
 ```
 Tes unit frontend (dari folder aplikasi, tanpa server atau browser):
 ```
@@ -45,7 +46,13 @@ npm run seed:demo                # buat/perbarui akun admin + customer demo di d
 ```
 Boleh dijalankan berulang (akun yang ada diperbarui, password diatur ulang, kunci akun dibuka). Admin demo tidak diminta mengganti password. Jika dijalankan sebelum server pertama kali menyala, akun bawaan `adminstudio`/`admin123` tidak dibuat.
 
-Dengan `DEMO_DATA=1` ikut dibuat: 4 customer contoh (`@selfiebox.test`, password sama dengan customer demo), booking di setiap status (Terbayar, Menunggu Pembayaran, Selesai, Dibatalkan dengan refund berhasil / gagal / kedaluwarsa / oleh admin) dengan tanggal relatif ke hari ini, 3 item keuangan, properti contoh per studio (Kalung Mutiara dan Rompi Denim, Jumlah berbeda per studio), dan sesi studio contoh tiap jam 09.00-17.50 untuk hari ini sampai 6 hari ke depan di setiap studio (booking aktif yang jadwalnya cocok ditautkan ke sesinya), dan **satu sesi yang bisa langsung di-check-in**: booking customer demo yang terbayar di slot jam ini, belum check-in (sama dengan `seed:session` di bawah; di luar jam sesi 08.00-20.50 hanya dicetak peringatan). Booking milik akun-akun demo itu dihapus lalu dibuat ulang setiap kali dijalankan; data customer lain tidak disentuh. Booking "Menunggu Pembayaran" otomatis batal 15 menit setelah seed, jadi jalankan ulang tepat sebelum demo.
+Dengan `DEMO_DATA=1` ikut dibuat: 7 customer contoh (`@selfiebox.test`, password sama dengan customer demo), booking di setiap status (Terbayar, Menunggu Pembayaran, Selesai, Dibatalkan dengan refund berhasil / gagal / kedaluwarsa / oleh admin) dengan tanggal relatif ke hari ini, riwayat booking selesai (satu per hari pada 7 hari terakhir, hari ini hanya slot yang sudah lewat, dan 10 lagi pada hari -8 s.d. -60) agar grafik Dashboard terisi, 3 item keuangan, properti contoh per studio (Kalung Mutiara dan Rompi Denim, Jumlah berbeda per studio), dan sesi studio contoh tiap jam 09.00-17.50 untuk hari ini sampai 6 hari ke depan di setiap studio (booking aktif yang jadwalnya cocok ditautkan ke sesinya), dan **satu sesi yang bisa langsung di-check-in**: booking customer demo yang terbayar di slot jam ini, belum check-in (sama dengan `seed:session` di bawah; di luar jam sesi 08.00-20.50 hanya dicetak peringatan). Booking milik akun-akun demo itu dihapus lalu dibuat ulang setiap kali dijalankan; data customer lain tidak disentuh. Booking "Menunggu Pembayaran" otomatis batal 15 menit setelah seed, jadi jalankan ulang tepat sebelum demo.
+
+Gambar demo (hanya lewat `seed:demo` dengan `DEMO_DATA=1`; `seed.json` dan `db.js` tetap memakai placeholder):
+- **Galeri**: setiap sesi selesai 25 hari terakhir mendapat sekitar 1,5 × jumlah foto paket (Basic 6, Standard 12, Premium 18, Group 24; batas tablet 2 ×), disalin dari `backend/demo-assets/photos/<1-2|3-4|5>/` sesuai ukuran studio ke `uploads/` (satu berkas per foto, `<id sesi>-demo-<n>.jpg`), diambil beruntun 3 foto per pose sehingga Galeri menampilkannya sebagai kelompok foto mirip. Sesi selesai terbaru customer demo belum dipilih (untuk mendemokan pilih untuk dicetak, favorit, Konfirmasi Pilihan); yang lebih lama sudah dipilih sesuai kuota, 3 favorit, dan dikonfirmasi (unduh, Mode Hapus). Saat dijalankan ulang, foto lama akun demo beserta berkasnya dihapus dulu.
+- **Pose**: 12 foto `frontend/img/pose-<1|2|3>-0<n>.jpg` (4 per jumlah orang, potret 3:4) menggantikan pose placeholder; pose unggahan admin dibiarkan. Tablet hanya menampilkan pose 1-2 orang, utuh di kotak Pose Rekomendasi.
+- **Properti dan studio**: 20 properti seed mendapat `frontend/img/prop-<nama>.jpg` bila belum bergambar; Studio Anggrek memakai `studio-3.jpg` bila masih bergambar bawaan. Gambar pilihan admin tidak ditimpa.
+- Asal gambar: `backend/demo-assets/CREDITS.md`.
 
 Password di `.env.demo` yang berisi `#` harus diberi tanda kutip (`DEMO_ADMIN_PASS="..."`), karena `#` tanpa kutip dibaca sebagai awal komentar.
 

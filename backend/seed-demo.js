@@ -14,6 +14,10 @@ load(path.join(__dirname, '.env'), false);
 if (process.env.DB_FILE && !path.isAbsolute(process.env.DB_FILE)) process.env.DB_FILE = path.join(__dirname, process.env.DB_FILE);
 
 const e = k => (process.env[k] || '').trim(), errs = [];
+const abs = (v, def) => path.resolve(__dirname, v || def); // relatif ke backend/, sama dengan DB_FILE
+// foto Galeri contoh (photos/1-2, 3-4, 5), folder gambar pose/properti/studio, folder unggahan server; dua yang pertama bisa diganti untuk tes
+const UP = abs(e('UPLOAD_DIR'), 'uploads'), ASSETS = abs(e('DEMO_ASSETS_DIR'), 'demo-assets'), IMG = abs(e('DEMO_IMG_DIR'), path.join('..', 'frontend', 'img'));
+const oldFiles = [], newFiles = []; // berkas foto seed lama (dihapus setelah COMMIT) dan baru (dihapus bila ROLLBACK)
 const admin = { user: e('DEMO_ADMIN_USER'), pass: e('DEMO_ADMIN_PASS') };
 const cust = { name: e('DEMO_CUSTOMER_NAME'), email: e('DEMO_CUSTOMER_EMAIL').toLowerCase(), phone: e('DEMO_CUSTOMER_PHONE'), pass: e('DEMO_CUSTOMER_PASS') };
 const wantCust = Object.values(cust).some(Boolean);
@@ -37,7 +41,8 @@ const TZ = +(process.env.TZ_OFFSET_MIN || 420), D = 864e5, M = 60e3, MARK = 'Dat
 const day = off => new Date(now + TZ * M + off * D).toISOString().slice(0, 10); // tanggal WIB, off hari dari hari ini
 const slotMs = slot => { const [d, h] = slot.split(' '); return Date.parse(`${d}T${h.padStart(5, '0')}:00Z`) - TZ * M; }; // sama dengan server.js
 const EXTRA = [['Rina Lestari', 'rina@selfiebox.test', '081299990001'], ['Budi Santoso', 'budi@selfiebox.test', '081299990002'],
-  ['Sari Wulandari', 'sari@selfiebox.test', '081299990003'], ['Dimas Pratama', 'dimas@selfiebox.test', '081299990004']];
+  ['Sari Wulandari', 'sari@selfiebox.test', '081299990003'], ['Dimas Pratama', 'dimas@selfiebox.test', '081299990004'],
+  ['Ayu Kartika', 'ayu@selfiebox.test', '081299990005'], ['Fajar Nugroho', 'fajar@selfiebox.test', '081299990006'], ['Nadia Putri', 'nadia@selfiebox.test', '081299990007']];
 // [pemilik (0 = customer demo, 1-4 = EXTRA), hari dari hari ini, jam, studio ke-, paket ke-, keadaan]
 const PLAN = [
   [0, 2, 10, 1, 2, 'upcoming'], [0, 6, 15, 2, 3, 'upcoming'],  // Terbayar: bisa reschedule / batal
@@ -49,11 +54,16 @@ const PLAN = [
   [1, 1, 10, 1, 1, 'upcoming'], [1, -20, 13, 2, 2, 'done'],
   [2, 2, 14, 2, 4, 'upcoming'], [2, -1, 10, 3, 3, 'done'], [2, -15, 17, 1, 2, 'done'],
   [3, 5, 11, 3, 2, 'upcoming'], [3, -7, 19, 2, 1, 'done'], [3, 3, 16, 1, 3, 'admin_cancel'],
-  [4, 1, 18, 3, 4, 'upcoming'], [4, 2, 12, 1, 2, 'pending'], [4, -27, 9, 3, 3, 'done'], [4, -12, 20, 1, 2, 'done']];
+  [4, 1, 18, 3, 4, 'upcoming'], [4, 2, 12, 1, 2, 'pending'], [4, -27, 9, 3, 3, 'done'], [4, -12, 20, 1, 2, 'done'],
+  // riwayat dashboard: satu booking selesai per hari pada 7 hari terakhir (dibayar hari itu juga; hari ini hanya slot yang sudah lewat), lalu 10 pada hari -8 s.d. -60
+  [5, 0, 19, 1, 2, 'hist'], [6, -1, 15, 2, 3, 'hist'], [7, -2, 11, 3, 4, 'hist'], [5, -3, 17, 2, 2, 'hist'], [6, -4, 13, 1, 1, 'hist'], [7, -5, 16, 3, 3, 'hist'], [1, -6, 10, 1, 2, 'hist'],
+  [5, -8, 14, 3, 4, 'hist'], [6, -11, 12, 2, 2, 'hist'], [7, -14, 18, 1, 3, 'hist'], [2, -18, 9, 2, 1, 'hist'], [3, -23, 15, 3, 2, 'hist'],
+  [5, -29, 11, 1, 2, 'hist'], [6, -35, 16, 2, 4, 'hist'], [7, -42, 13, 3, 3, 'hist'], [1, -50, 10, 1, 1, 'hist'], [4, -58, 17, 2, 2, 'hist']];
 const STATE = { // keadaan -> status booking, pembayaran, sesi (sama dengan yang ditulis server.js)
-  upcoming: ['Terbayar', 'paid', 'Terjadwal'], pending: ['Menunggu Pembayaran', 'pending', 'Terjadwal'], done: ['Selesai', 'paid', 'Selesai'],
+  upcoming: ['Terbayar', 'paid', 'Terjadwal'], pending: ['Menunggu Pembayaran', 'pending', 'Terjadwal'], done: ['Selesai', 'paid', 'Selesai'], hist: ['Selesai', 'paid', 'Selesai'],
   refunded: ['Dibatalkan', 'refunded', 'Dibatalkan'], refund_failed: ['Dibatalkan', 'refund_failed', 'Dibatalkan'], expired: ['Dibatalkan', 'batal', 'Dibatalkan'], admin_cancel: ['Dibatalkan', 'refunded', 'Dibatalkan'] };
 const DEMO_PROPS = [['Kalung Mutiara', 'Kalung', 1, 2], ['Kalung Mutiara', 'Kalung', 2, 4], ['Rompi Denim', 'Rompi', 3, 3], ['Rompi Denim', 'Rompi', 2, 0]]; // [nama, kategori, studio ke-, jumlah]
+const PHOTO_DAYS = 25, PHOTO_RANGE = { 1: '1-2', 2: '3-4', 3: '5' }; // foto hanya untuk sesi 25 hari terakhir (foto kedaluwarsa 30 hari setelah diambil)
 const CANCEL = { refunded: ['Tidak ada waktu', '', D], refund_failed: ['Pemesanan ganda', '', null], admin_cancel: ['Dibatalkan admin', 'Studio dalam perawatan', D] };
 
 function seedData() {
@@ -69,6 +79,7 @@ function seedData() {
   // hapus booking lama milik customer demo (urutan mengikuti foreign key)
   const ids = owners.filter(Boolean), inn = `(${ids.map(() => '?').join(',')})`, bk = `SELECT id FROM booking WHERE user_id IN ${inn}`, ss = `SELECT id FROM session WHERE booking_id IN (${bk})`;
   const old = get(`SELECT COUNT(*) n FROM booking WHERE user_id IN ${inn}`, ...ids).n;
+  oldFiles.push(...all(`SELECT img_url FROM photo WHERE session_id IN (${ss}) AND img_url IS NOT NULL`, ...ids).map(r => r.img_url)); // berkasnya dihapus setelah COMMIT
   run(`DELETE FROM photo WHERE session_id IN (${ss})`, ...ids); run(`DELETE FROM staff_log WHERE session_id IN (${ss})`, ...ids);
   ['session', 'payment'].forEach(t => run(`DELETE FROM ${t} WHERE booking_id IN (${bk})`, ...ids)); run(`DELETE FROM booking WHERE user_id IN ${inn}`, ...ids);
 
@@ -76,25 +87,28 @@ function seedData() {
   if (!studios.length || !pkgs.length) throw new Error('Belum ada studio tersedia atau paket aktif');
   const pct = +(get("SELECT value FROM setting WHERE key='main_discount_pct'") || {}).value || 0, REFUND_H = +(process.env.REFUND_MIN_HOURS || 2);
   const taken = (sid, slot) => get("SELECT 1 FROM session WHERE studio_id=? AND slot=? AND status!='Dibatalkan'", sid, slot);
-  const count = {}, skipped = [];
+  const count = {}, skipped = [], done = [];
   PLAN.forEach(([o, off, hour, si, pi, state], i) => {
     const uid = owners[o]; if (!uid) return;
     const st = studios[(si - 1) % studios.length], pk = pkgs[(pi - 1) % pkgs.length], date = day(off), [bStat, pStat, sStat] = STATE[state];
     // booking aktif memakai slot: geser ke jam kosong berikutnya di hari yang sama bila slot sudah dipakai booking lain
-    const k = HRS.indexOf(hour), h = sStat === 'Dibatalkan' ? hour : [...HRS.slice(k), ...HRS.slice(0, k)].find(x => !taken(st.id, `${date} ${x}:00`));
-    if (h === undefined) { skipped.push(`${st.name} ${date}`); return; }
+    // sesi selesai hanya di slot yang sudah berakhir (berlaku untuk hari ini)
+    const k = HRS.indexOf(hour), h = sStat === 'Dibatalkan' ? hour : [...HRS.slice(k), ...HRS.slice(0, k)].find(x => !taken(st.id, `${date} ${x}:00`) && (sStat !== 'Selesai' || slotMs(`${date} ${x}:00`) + 50 * M <= now));
+    if (h === undefined) { if (!(sStat === 'Selesai' && off === 0)) skipped.push(`${st.name} ${date}`); return; } // hari ini sebelum 08.50: belum ada slot yang lewat
     const slot = `${date} ${h}:00`, at = slotMs(slot);
     // harga dihitung seperti quote() di server.js: biaya studio + paket - diskon utama
     const fee = st.price || 0, mainDisc = Math.round(pk.price * pct / 100), total = pk.price - mainDisc + fee;
-    const created = state === 'pending' ? now - 2 * M : Math.min(now, at) - (2 + i % 3) * D, paid = ['pending', 'expired'].includes(state) ? null : created + 7 * M;
+    const created = state === 'pending' ? now - 2 * M : state === 'hist' ? at - 90 * M : Math.min(now, at) - (2 + i % 3) * D, paid = ['pending', 'expired'].includes(state) ? null : created + 7 * M;
     const [reason, detail, before] = CANCEL[state] || [], cancelledAt = reason ? (before ? created + before : at - REFUND_H * 30 * M) : null;
     const bid = run(`INSERT INTO booking(user_id,package_id,status,amount,created_at,subtotal,main_disc,studio_fee,cancel_reason,cancel_detail,cancelled_at)
       VALUES(?,?,?,?,?,?,?,?,?,?,?)`, uid, pk.id, bStat, total, created, pk.price + fee, mainDisc, fee, reason || null, detail || null, cancelledAt).lastInsertRowid;
-    run('INSERT INTO session(booking_id,studio_id,slot,start_time,end_time,status) VALUES(?,?,?,?,?,?)', bid, st.id, slot, state === 'done' ? at : null, state === 'done' ? at + pk.dur * M : null, sStat);
+    const sid = run('INSERT INTO session(booking_id,studio_id,slot,start_time,end_time,status) VALUES(?,?,?,?,?,?)', bid, st.id, slot, sStat === 'Selesai' ? at : null, sStat === 'Selesai' ? at + pk.dur * M : null, sStat).lastInsertRowid;
     run('INSERT INTO payment(booking_id,amount,status,method,expire_at,paid_at,refunded_at) VALUES(?,?,?,?,?,?,?)', bid, total, pStat, paid ? ['QRIS', 'Transfer Bank'][i % 2] : null,
       created + 15 * M, paid, pStat === 'refunded' ? cancelledAt : null);
     count[bStat] = (count[bStat] || 0) + 1;
+    if (sStat === 'Selesai') done.push({ sid: Number(sid), o, at, end: at + pk.dur * M, pc: pk.photo_count, pr: st.people_range_id });
   });
+  const photos = seedPhotos(done, run, get, all);
 
   // sesi studio contoh (dibuat admin): 09.00-17.50 (50 menit) untuk 7 hari ke depan di setiap studio yang belum dihapus.
   // Jam yang sudah lewat atau bertabrakan dengan sesi yang ada dilewati, jadi aman dijalankan berulang.
@@ -119,10 +133,50 @@ function seedData() {
   console.log(`Data demo: ${EXTRA.length} customer contoh${wantCust ? ` (password sama dengan ${cust.email})` : ' (tidak bisa login: DEMO_CUSTOMER_* kosong)'}, 3 item keuangan.`);
   console.log(`Booking : ${old} lama dihapus, dibuat ${Object.entries(count).map(([s, n]) => `${n} ${s}`).join(', ')}.`);
   console.log(`Sesi    : ${added} ditambahkan, ${linked} booking ditautkan.`);
+  console.log(`Foto    : ${photos.n} foto di ${photos.sess} sesi selesai ${PHOTO_DAYS} hari terakhir (customer demo: 1 sesi belum dipilih, ${Math.max(photos.mine - 1, 0)} sudah dikonfirmasi).`);
+  if (photos.missing.length) console.warn(`          Foto contoh tidak ada di ${path.relative(__dirname, ASSETS) || ASSETS}/photos/${photos.missing.join(', ')}/: sesinya tanpa foto.`);
+  const im = seedImages(run, get); console.log(`Gambar  : ${im.poses} pose ditambahkan (${im.placeholders} placeholder dihapus), ${im.props} properti diberi gambar${im.studio ? ', Studio Anggrek memakai studio-3.jpg' : ''}.`);
   console.log(`Properti: ${props} ditambahkan, ${DEMO_PROPS.length - props} diperbarui (Kalung Mutiara, Rompi Denim).`);
   if (count['Menunggu Pembayaran']) console.log('          Booking "Menunggu Pembayaran" otomatis batal 15 menit lagi (aturan pembayaran); jalankan ulang sebelum demo.');
   if (skipped.length) console.warn(`          Dilewati (semua jam sudah terisi): ${skipped.join('; ')}`);
 }
+// foto Galeri untuk sesi selesai (aturan sama dengan addPhoto di server.js): 1,5 × jumlah foto paket (kuota tablet 2 ×), satu salinan berkas per baris
+// (hapus foto memanggil rmFiles, berkas bersama akan rusak), taken_at di jendela sesi dalam rentetan 3 foto (Galeri mengelompokkan foto < 20 detik), kedaluwarsa 30 hari setelah diambil.
+// Customer demo: sesi selesai terbaru belum dipilih (demo pilih untuk dicetak), yang lebih lama sudah dipilih sesuai kuota + 3 favorit + dikonfirmasi.
+function seedPhotos(done, run, get, all) {
+  const pools = {}, pool = r => pools[r] ??= (() => { try { return fs.readdirSync(path.join(ASSETS, 'photos', r)).filter(f => /\.jpe?g$/i.test(f)).sort().map(f => path.join(ASSETS, 'photos', r, f)); } catch { return []; } })();
+  const shuffle = a => { a = [...a]; for (let i = a.length - 1; i > 0; i--) { const j = crypto.randomInt(i + 1); [a[i], a[j]] = [a[j], a[i]]; } return a; };
+  const res = { n: 0, sess: 0, mine: 0, missing: new Set() }; let other = 0;
+  const list = done.filter(s => s.at >= now - PHOTO_DAYS * D).sort((a, b) => b.at - a.at);
+  if (list.length) fs.mkdirSync(UP, { recursive: true });
+  for (const s of list) {
+    const r = PHOTO_RANGE[s.pr] || '1-2', src = pool(r); if (!src.length) { res.missing.add(r); continue; }
+    const cnt = Math.min(Math.round(1.5 * s.pc), 2 * s.pc), order = shuffle(src), pick = shuffle([...Array(cnt).keys()]);
+    // keadaan pilihan: customer demo terbaru 'open', lebih lama 'confirmed'; customer contoh bergantian
+    const mode = s.o === 0 ? (res.mine++ ? 'confirmed' : 'open') : ['confirmed', 'open', 'partial'][other++ % 3];
+    const nSel = mode === 'confirmed' ? s.pc : mode === 'partial' ? Math.ceil(s.pc / 2) : 0, nFav = mode === 'confirmed' ? (s.o === 0 ? 3 : 2) : mode === 'partial' ? 1 : 0;
+    const sel = new Set(pick.slice(0, nSel)), fav = new Set(pick.slice(0, Math.min(nFav, nSel)));
+    for (let k = 0; k < cnt; k++) { // beruntun 3 foto per pose (8 detik, satu foto contoh per rentetan = kelompok foto mirip), pose tersebar di sesi
+      const f = `${s.sid}-demo-${k + 1}.jpg`, t = Math.round(s.at + 5e3 + Math.floor(k / 3) / Math.ceil(cnt / 3) * (s.end - s.at)) + (k % 3) * 8e3; fs.copyFileSync(order[Math.floor(k / 3) % order.length], path.join(UP, f)); newFiles.push(f);
+      run(`INSERT INTO photo(session_id,img_url,expire_at,taken_at,fav,sel,drive) VALUES(?,?,?,?,?,?,'lokal')`, s.sid, f, t + 30 * D, t, fav.has(k) ? 1 : 0, sel.has(k) ? 1 : 0); res.n++;
+    }
+    run('UPDATE session SET confirmed=? WHERE id=?', mode === 'confirmed' ? 1 : 0, s.sid); res.sess++;
+  }
+  res.missing = [...res.missing]; return res;
+}
+// pose, gambar properti seed, dan Studio Anggrek (hanya data demo; seed.json dan db.js tetap memakai placeholder). Hanya berkas yang ada di frontend/img dipakai;
+// pilihan admin tidak ditimpa: pose unggahan admin dibiarkan, properti hanya yang belum bergambar, studio hanya yang masih memakai gambar bawaan.
+function seedImages(run, get) {
+  const has = f => fs.existsSync(path.join(IMG, f)), out = { poses: 0, placeholders: 0, props: 0, studio: false };
+  for (const r of [1, 2, 3]) { const files = [1, 2, 3, 4].map(k => `pose-${r}-0${k}.jpg`).filter(has); if (!files.length) continue;
+    out.placeholders += Number(run(`DELETE FROM pose WHERE people_range_id=? AND img_url='/img/pose-placeholder.jpg'`, r).changes);
+    for (const f of files) if (!get('SELECT 1 FROM pose WHERE img_url=?', '/img/' + f)) { run('INSERT INTO pose(img_url,people_range_id) VALUES(?,?)', '/img/' + f, r); out.poses++; } }
+  const slug = n => 'prop-' + n.toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '') + '.jpg';
+  for (const { name } of require('./seed.json').PROP) { const f = slug(name); if (has(f)) out.props += Number(run(`UPDATE property SET img=? WHERE name=? AND (img IS NULL OR img='')`, '/img/' + f, name).changes); }
+  if (has('studio-3.jpg')) out.studio = Number(run(`UPDATE studio SET img='/img/studio-3.jpg' WHERE name='Studio Anggrek' AND img='/img/studio-1.jpg'`).changes) > 0;
+  return out;
+}
+const unlinkAll = list => list.forEach(f => { try { fs.unlinkSync(path.join(UP, path.basename(f))); } catch {} });
 db.exec('BEGIN');
 try {
   const a = db.prepare('SELECT id FROM admin WHERE username=?').get(admin.user);
@@ -137,8 +191,8 @@ try {
     console.log(`Customer "${cust.email}" ${u ? 'diperbarui' : 'dibuat'}.`);
   }
   if (wantData) seedData(); else console.log('Data demo dilewati (DEMO_DATA kosong).');
-  db.exec('COMMIT');
-} catch (err) { db.exec('ROLLBACK'); console.error('Gagal: ' + err.message); process.exit(1); }
+  db.exec('COMMIT'); unlinkAll(oldFiles.filter(f => !newFiles.includes(f)));
+} catch (err) { db.exec('ROLLBACK'); unlinkAll(newFiles); console.error('Gagal: ' + err.message); process.exit(1); }
 
 // sesi yang bisa di-check-in: booking customer demo terbayar di slot jam ini (atau jam berikutnya), belum check-in, lewat seed-session.js.
 // Di luar jam sesi (08.00-20.50) atau bila semua studio terpakai: hanya peringatan, akun dan data demo di atas tetap tersimpan.

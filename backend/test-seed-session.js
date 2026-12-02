@@ -11,7 +11,7 @@ const ENVF = path.join(TMP, 'demo.env'), DBF = path.join(TMP, 't.db');
 const envText = extra => ['DB_FILE=' + DBF, 'DEMO_ADMIN_USER=admindemo', 'DEMO_ADMIN_PASS=Admin12345x', 'DEMO_CUSTOMER_NAME=Pelanggan Demo', 'DEMO_CUSTOMER_EMAIL=demo@selfiebox.test',
   'DEMO_CUSTOMER_PHONE=081200000000', 'DEMO_CUSTOMER_PASS=rahasia1', 'DEMO_DATA=', ...extra].join('\n');
 fs.writeFileSync(ENVF, envText(['DEMO_SESSION_STUDIO=1', 'DEMO_SESSION_PACKAGE=2']));
-const childEnv = offset => { const env = { ...process.env, TEST_CLOCK_OFFSET_MS: String(offset) }; delete env.DB_FILE; return env; }; // DB_FILE dari berkas env tes
+const childEnv = offset => { const env = { ...process.env, TEST_CLOCK_OFFSET_MS: String(offset), UPLOAD_DIR: path.join(TMP, 'up') }; delete env.DB_FILE; return env; }; // DB_FILE dari berkas env tes
 const node = (file, offset, ...flags) => spawnSync('node', ['--disable-warning=ExperimentalWarning', file, ...flags, ENVF], { cwd: __dirname, encoding: 'utf8', env: childEnv(offset) });
 const srv = spawn('node', ['--disable-warning=ExperimentalWarning', 'server.js'], { cwd: __dirname, env: { ...process.env, PORT, DB_FILE: DBF, UPLOAD_DIR: path.join(TMP, 'up'), MEDIA_DIR: path.join(TMP, 'media'), ADMIN_PASS: 'Admin#99999', AUTH_RATE_LIMIT: '100', TEST_CLOCK_OFFSET_MS: String(at('10:20')) } });
 srv.stderr.on('data', d => process.stderr.write(d));

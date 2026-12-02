@@ -132,7 +132,7 @@ const stop = () => { srv.kill(); srv2.kill(); smtp.close(); };
 
   // --- seeder demo: sesi contoh idempoten + booking demo ditautkan ke sesinya ---
   { const env = path.join(TMP, 'demo.env'), sdb = DB('seed'); fs.writeFileSync(env, 'DEMO_ADMIN_USER=demoadmin\nDEMO_ADMIN_PASS=Demo12345\nDEMO_CUSTOMER_NAME=Demo\nDEMO_CUSTOMER_EMAIL=demo@x.id\nDEMO_CUSTOMER_PHONE=0899999999\nDEMO_CUSTOMER_PASS=demo123\n');
-    const seed = () => execFileSync('node', ['--disable-warning=ExperimentalWarning', 'seed-demo.js', env], { cwd: __dirname, env: { ...process.env, DB_FILE: sdb, DEMO_DATA: '1' } }).toString(), num = o => (/Sesi\s*: (\d+) ditambahkan, (\d+) booking ditautkan/.exec(o) || []).slice(1).map(Number);
+    const seed = () => execFileSync('node', ['--disable-warning=ExperimentalWarning', 'seed-demo.js', env], { cwd: __dirname, env: { ...process.env, DB_FILE: sdb, DEMO_DATA: '1', UPLOAD_DIR: path.join(TMP, 'seed-up') } }).toString(), num = o => (/Sesi\s*: (\d+) ditambahkan, (\d+) booking ditautkan/.exec(o) || []).slice(1).map(Number);
     const [add1, link1] = num(seed()), out2 = seed(), [add2, link2] = num(out2), d = new DatabaseSync(sdb);
     const live = /Sesi demo (dibuat|sudah ada)/.test(out2) ? 1 : 0; // sesi yang bisa di-check-in (seed-session.js, hanya pada jam sesi): satu booking lagi yang tertaut
     const dup = d.prepare('SELECT COUNT(*) n FROM (SELECT studio_id,start_time FROM studio_session WHERE deleted_at IS NULL GROUP BY 1,2 HAVING COUNT(*)>1)').get().n, una = d.prepare(`SELECT COUNT(*) n FROM studio_session WHERE status='UNAVAILABLE'`).get().n;

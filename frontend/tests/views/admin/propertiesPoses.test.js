@@ -137,7 +137,7 @@ test("pose: panel Detail Pose = form kartu terbuka (foto unggah besar, Jumlah or
   const out = posePage({ editing: "pose-8" });
   assert.match(out, /data-id="8" aria-pressed="true"/);
   assert.match(out, /<aside class="card bdet pdet" aria-label="Detail pose 1-2 orang"><h3 class="h3">Detail Pose<\/h3><form id="pose-form-8" novalidate data-submit="admin:savePose" data-id="8">/);
-  assert.match(out, /<label class="pthumb big" style="background-image:url\('\/media\/c\.jpg'\)"><input type="file" accept="image\/\*" hidden data-change="admin:uploadPoseImage" data-key="8" aria-label="Foto pose 1-2 orang"/);
+  assert.match(out, /<label class="pthumb big ppose" style="background-image:url\('\/media\/c\.jpg'\)"><input type="file" accept="image\/\*" hidden data-change="admin:uploadPoseImage" data-key="8" aria-label="Foto pose 1-2 orang"/);
   assert.match(out, /<label class="sm m" for="po8r">Jumlah orang<\/label><select id="po8r" name="people_range_id" data-edit-focus>(?:(?!<\/select>)[^])*<option value="1" selected>1-2 orang<\/option>/);
   assert.match(out, /<div class="row pact"><button class="btn sm" type="submit"><svg[^]*?<\/svg> Simpan<\/button><button class="ibtn del" type="button" data-action="admin:deletePose" data-id="8" title="Hapus pose" aria-label="Hapus pose 1-2 orang">/);
   assert.ok(!out.includes("Foto wajib diunggah"));
@@ -156,7 +156,7 @@ test("pose: Pose Baru (editing pose-new atau tab kosong): kartu + menyala, ikon 
   assert.ok(!out.includes('aria-pressed="true"'));
   assert.match(out, /<button class="pcard add on" type="button" data-action="admin:startEdit" data-key="pose-new"/);
   assert.match(out, /<aside class="card bdet pdet" aria-label="Pose baru"><h3 class="h3">Pose Baru<\/h3><form id="pose-form-new" novalidate data-submit="admin:addPose">/);
-  assert.match(out, /<label class="pthumb big" style=""><svg[^]*?data-change="admin:uploadPoseImage" data-key="new" aria-label="Foto pose baru">/);
+  assert.match(out, /<label class="pthumb big ppose" style=""><svg[^]*?data-change="admin:uploadPoseImage" data-key="new" aria-label="Foto pose baru">/);
   assert.match(out, /id="ponewr"[^>]*>(?:(?!<\/select>)[^])*<option value="2" selected>/);
   assert.match(out, /<svg[^]*?<\/svg> Tambah<\/button><\/div><p class="sm m" style="margin-top:10px">Foto wajib diunggah saat menambah pose\.<\/p>/);
   assert.ok(!out.includes("admin:deletePose"));
