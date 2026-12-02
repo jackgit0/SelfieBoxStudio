@@ -102,9 +102,27 @@ test("CSS: kartu studio dan kartu Detail Studio putih bergaris abu, chip satu ba
   assert.match(rule(".chip"), /flex:none/);
   // tanpa min-width:0 lebar chip nowrap melebarkan kolom grid (dan kartu karusel seluler) alih-alih digeser
   assert.match(rule(".scard"), /min-width:0/);
-  // padding + margin negatif yang sama: cincin fokus chip tidak terpotong oleh overflow, posisi chip tidak bergeser
-  assert.match(chips, /padding:3px/);
-  assert.match(chips, /margin:5px -3px 0/);
-  assert.match(rule(".chip:focus-visible"), /outline:2px solid var\(--blue-dd\)/);
+  // padding chip dibatalkan margin negatif di kanan, kiri dan bawah (posisi chip dan tinggi kartu tetap), cincin fokus muat di padding
+  const pad = Number(chips.match(/padding:(\d+)px/)[1]);
+  const [, top, side, bottom] = chips.match(/margin:(\d+)px (-?\d+)px (-?\d+)px/).map(Number);
+  assert.equal(top + pad, 8, "jarak chip ke kartu tetap 8px");
+  assert.equal(side, -pad);
+  assert.equal(bottom, -pad);
+  const focus = rule(".chip:focus-visible");
+  const ring = Number(focus.match(/outline:(\d+)px solid var\(--blue-dd\)/)[1]) + Number(focus.match(/outline-offset:(\d+)px/)[1]);
+  assert.ok(ring <= pad, `cincin fokus ${ring}px muat di padding ${pad}px`);
   assert.doesNotMatch(css, /gradient/);
+});
+
+test("CSS: kotak kartu studio mengisi tinggi kartu (nama dua baris tidak menggeser chip kartu lain)", () => {
+  const css = fs.readFileSync(new URL("../../css/pages/booking.css", import.meta.url), "utf8");
+  assert.match(css, /\n\.scard\{[^}]*display:flex;flex-direction:column/);
+  assert.match(css, /\n\.scard \.box\{[^}]*flex:1/);
+});
+
+test("CSS seluler: karusel kartu studio memakai scroll-padding 16px (kartu tidak menempel tepi, cincin fokus chip pertama tidak terpotong)", () => {
+  const css = fs.readFileSync(new URL("../../css/pages/booking.css", import.meta.url), "utf8");
+  const mobile = css.match(/@media \(max-width:760px\)\{([^]*?)\n\}/);
+  assert.ok(mobile, "ada blok @media 760px");
+  assert.match(mobile[1], /\.grid3\{[^}]*scroll-padding-inline:16px/);
 });

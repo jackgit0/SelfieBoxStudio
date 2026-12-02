@@ -4,8 +4,9 @@
 .filter{position:sticky;top:84px}
 .trange{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:16px}
 .grid3{display:grid;grid-template-columns:repeat(3,1fr);gap:22px;margin-top:18px}
-.scard{min-width:0}
-.scard .box{background:#fff;border-radius:var(--r-lg);overflow:hidden;cursor:pointer;transition:.2s;border:1px solid var(--line-2)}
+/* kartu kolom flex, kotak mengisi sisa tinggi: nama dua baris tidak membuat chip kartu ini lebih rendah dari kartu di sebelahnya */
+.scard{min-width:0;display:flex;flex-direction:column}
+.scard .box{background:#fff;border-radius:var(--r-lg);overflow:hidden;cursor:pointer;transition:.2s;border:1px solid var(--line-2);flex:1}
 .scard .box:hover{box-shadow:var(--shadow);border-color:var(--blue-200)}
 .simg{height:170px;background:#ddd center/cover no-repeat}
 .sbody{padding:16px 18px 18px}.sbody h3{font-size:18px;font-weight:500}
@@ -15,7 +16,7 @@
 .star{width:34px;height:34px;border-radius:10px;border:0;background:#fff;color:#cbd5e1;display:flex;align-items:center;justify-content:center;flex:none}
 .star.on{color:var(--orange)}
 /* chip sesi: satu baris, digeser ke samping (trackpad, shift+roda, sentuh, Tab), scrollbar disembunyikan; padding + margin negatif agar cincin fokus tidak terpotong */
-.chips{display:flex;gap:6px;flex-wrap:nowrap;overflow-x:auto;overscroll-behavior-x:contain;scrollbar-width:none;padding:3px;margin:5px -3px 0;min-height:30px}
+.chips{display:flex;gap:6px;flex-wrap:nowrap;overflow-x:auto;overscroll-behavior-x:contain;scrollbar-width:none;padding:3px;margin:5px -3px -3px;min-height:30px}
 .chips::-webkit-scrollbar{display:none}
 .chip{flex:none;background:var(--blue);color:#fff;border:0;border-radius:999px;padding:3px 12px;font-size:11px;font-weight:600;white-space:nowrap}
 .chip:focus-visible{outline:2px solid var(--blue-dd);outline-offset:1px}
@@ -73,6 +74,6 @@
 @media (max-width:760px){
   .pkwrap{padding:24px 16px}.pkwrap .ctr{margin-bottom:24px}
   .home{display:flex;flex-direction:column;align-items:stretch}.home .filter{order:2}
-  .grid3{display:flex;overflow-x:auto;scroll-snap-type:x mandatory;gap:14px;margin:14px -16px 0;padding:0 16px 8px}.grid3>.scard{flex:0 0 84%;scroll-snap-align:start}
+  .grid3{display:flex;overflow-x:auto;scroll-snap-type:x mandatory;scroll-padding-inline:16px;gap:14px;margin:14px -16px 0;padding:0 16px 8px}.grid3>.scard{flex:0 0 84%;scroll-snap-align:start}
   .slots{grid-template-columns:repeat(3,1fr)}.slots .pill{font-size:11px;padding:8px 2px}
 }
