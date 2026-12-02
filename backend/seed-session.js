@@ -1,17 +1,23 @@
-// Lingkungan demo Session Assistant: buat booking customer demo yang sudah dibayar dan sudah check-in di slot jam ini
-// (atau jam berikutnya bila sisa slot < 15 menit), sehingga tablet studio langsung menampilkan "Halo, <nama>!" + Mulai Sesi.
-// Foto yang diambil masuk ke Galeri customer demo lewat alur biasa (masuk sebagai customer demo, menu Galeri).
-// Pakai:  npm run seed:session        (atau: node seed-session.js [berkas-env]); jalankan npm run seed:demo sekali sebelumnya.
+// Lingkungan demo Session Assistant: buat booking customer demo yang sudah dibayar di slot jam ini (atau jam berikutnya bila
+// sisa slot < 15 menit), belum check-in. Admin check-in sendiri (Admin → Booking → Detail → Check-in), lalu tablet studio
+// menampilkan "Halo, <nama>!" + Mulai Sesi. Foto yang diambil masuk ke Galeri customer demo lewat alur biasa.
+// Pakai:  npm run seed:session             booking terbayar, belum check-in
+//         npm run seed:session -- --checkin  booking langsung sudah check-in (tablet langsung siap)
+//         (atau: node seed-session.js [--checkin] [berkas-env]); jalankan npm run seed:demo sekali sebelumnya.
 // Studio dan paket: DEMO_SESSION_STUDIO dan DEMO_SESSION_PACKAGE (id) di backend/.env.demo; kosong = studio pertama, paket aktif pertama.
 // Aman dijalankan berulang: booking demo di slot yang sama dipakai lagi, tidak dibuat dobel.
 const fs = require('fs'), path = require('path'), { parseEnv } = require('util');
+const args = process.argv.slice(2), flags = args.filter(a => a.startsWith('--')), envArg = args.find(a => !a.startsWith('--'));
+const bad = flags.filter(f => f !== '--checkin');
+if (bad.length) { console.error(`Gagal: opsi tidak dikenal: ${bad.join(' ')}. Opsi yang ada: --checkin`); process.exit(1); }
+const checkin = flags.includes('--checkin');
 
 // Variabel shell menang, lalu .env.demo, lalu .env (agar DB_FILE sama dengan server); sama dengan seed-demo.js
 const load = (f, required) => {
   if (!fs.existsSync(f)) { if (!required) return; console.error(`Berkas ${path.basename(f)} tidak ada. Salin dulu: cp .env.demo.example .env.demo`); process.exit(1); }
   for (const [k, v] of Object.entries(parseEnv(fs.readFileSync(f, 'utf8')))) if (!(k in process.env)) process.env[k] = v;
 };
-load(path.resolve(__dirname, process.argv[2] || '.env.demo'), true);
+load(path.resolve(__dirname, envArg || '.env.demo'), true);
 load(path.join(__dirname, '.env'), false);
 if (process.env.DB_FILE && !path.isAbsolute(process.env.DB_FILE)) process.env.DB_FILE = path.join(__dirname, process.env.DB_FILE);
 
@@ -43,14 +49,14 @@ try {
   let bid, reused = false;
   if (cur && cur.user_id !== cust.id) throw new Error(`Slot ${label} di ${st.name} sudah dipakai booking lain. ${alt}`);
   if (cur && !['Menunggu Pembayaran', 'Terbayar', 'Sesi Berjalan'].includes(cur.status)) throw new Error(`Slot ${label} di ${st.name} sudah dipakai sesi demo yang sudah selesai. ${alt}`);
-  if (cur) { // booking demo yang sama: pastikan dibayar dan sudah check-in
+  if (cur) { // booking demo yang sama: pastikan dibayar; check-in hanya ditambahkan (--checkin), tidak pernah dibatalkan
     bid = cur.id; reused = true;
     if (cur.status === 'Menunggu Pembayaran') { run(`UPDATE payment SET status='paid',method='QRIS',paid_at=? WHERE booking_id=?`, t, bid); run(`UPDATE booking SET status='Terbayar' WHERE id=?`, bid); }
-    run('UPDATE booking SET checked_in_at=COALESCE(checked_in_at,?) WHERE id=?', t, bid);
-  } else { // booking baru seperti POST /api/bookings + /pay + check-in admin; harga seperti quote() di server.js
+    if (checkin) run('UPDATE booking SET checked_in_at=COALESCE(checked_in_at,?) WHERE id=?', t, bid);
+  } else { // booking baru seperti POST /api/bookings + /pay (+ check-in admin bila --checkin); harga seperti quote() di server.js
     const fee = st.price || 0, pct = +(one("SELECT value FROM setting WHERE key='main_discount_pct'") || {}).value || 0, mainDisc = Math.round(pk.price * pct / 100), total = pk.price - mainDisc + fee;
     bid = run(`INSERT INTO booking(user_id,package_id,status,amount,created_at,subtotal,main_disc,studio_fee,checked_in_at) VALUES(?,?,'Terbayar',?,?,?,?,?,?)`,
-      cust.id, pk.id, total, t, pk.price + fee, mainDisc, fee, t).lastInsertRowid;
+      cust.id, pk.id, total, t, pk.price + fee, mainDisc, fee, checkin ? t : null).lastInsertRowid;
     run(`INSERT INTO session(booking_id,studio_id,slot,status) VALUES(?,?,?,'Terjadwal')`, bid, st.id, slot);
     run(`INSERT INTO payment(booking_id,amount,status,method,expire_at,paid_at) VALUES(?,?,'paid','QRIS',?,?)`, bid, total, t + 15 * M, t);
   }
@@ -63,9 +69,12 @@ try {
     if (ss) { run('UPDATE booking SET studio_session_id=? WHERE id=?', ss.id, bid); run(`UPDATE studio_session SET status='UNAVAILABLE' WHERE id=?`, ss.id); }
   }
   db.exec('COMMIT');
-  const b = one('SELECT status FROM booking WHERE id=?', bid);
-  console.log(`Sesi demo ${reused ? 'sudah ada' : 'dibuat'}: ${st.name}, ${date} ${label}, paket ${pk.name}, customer ${email} (booking #${bid}, terbayar, sudah check-in).`);
-  console.log(b.status === 'Sesi Berjalan' ? `Tablet  : sesi sedang berjalan, buka Admin → Studio → ikon mata ${st.name}.`
-    : `Tablet  : Admin → Studio → ikon mata ${st.name} → ${at <= t ? 'Mulai Sesi sekarang' : `Mulai Sesi mulai pukul ${hm(at)}`} (selesai pukul ${hm(at + 50 * M)}).`);
+  const b = one('SELECT status,checked_in_at FROM booking WHERE id=?', bid), start = at <= t ? 'Mulai Sesi sekarang' : `Mulai Sesi mulai pukul ${hm(at)}`;
+  console.log(`Sesi demo ${reused ? 'sudah ada' : 'dibuat'}: ${st.name}, ${date} ${label}, paket ${pk.name}, customer ${email} (booking #${bid}, terbayar, ${b.checked_in_at ? 'sudah check-in' : 'belum check-in'}).`);
+  if (b.status === 'Sesi Berjalan') console.log(`Tablet  : sesi sedang berjalan, buka Admin → Studio → ikon mata ${st.name}.`);
+  else {
+    if (!b.checked_in_at) console.log(`Check-in: Admin → Booking → Detail booking #${bid} → Check-in (sampai pukul ${hm(at + 50 * M)}).`);
+    console.log(`Tablet  : Admin → Studio → ikon mata ${st.name} → ${start} (selesai pukul ${hm(at + 50 * M)}).`);
+  }
   console.log(`Galeri  : masuk sebagai ${email}, menu Galeri, untuk memilih, menandai favorit, menghapus, dan mengunduh foto.`);
 } catch (err) { db.exec('ROLLBACK'); fail(err.message); }

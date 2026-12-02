@@ -50,16 +50,17 @@ Dengan `DEMO_DATA=1` ikut dibuat: 4 customer contoh (`@selfiebox.test`, password
 Password di `.env.demo` yang berisi `#` harus diberi tanda kutip (`DEMO_ADMIN_PASS="..."`), karena `#` tanpa kutip dibaca sebagai awal komentar.
 
 #### Demo Session Assistant (lokal)
-Untuk mendemokan tablet studio tanpa membuat dan membayar booking dulu:
+Untuk mendemokan check-in dan tablet studio tanpa membuat dan membayar booking dulu:
 ```
 cd backend
 npm run seed:demo                # sekali: akun admin + customer demo
-npm run seed:session             # booking customer demo yang terbayar dan sudah check-in di slot jam ini
+npm run seed:session             # booking customer demo yang terbayar di slot jam ini, belum check-in
+npm run seed:session -- --checkin   # sama, tetapi langsung sudah check-in (tablet langsung siap)
 npm start
 ```
 `seed:session` memakai slot jam ini bila sisanya minimal 15 menit, selain itu slot jam berikutnya (Mulai Sesi aktif dari jam slot), dan berhenti dengan pesan di luar jam sesi 08.00-20.50. Studio dan paket diatur dengan `DEMO_SESSION_STUDIO` dan `DEMO_SESSION_PACKAGE` (id) di `.env.demo`; kosong = studio pertama dan paket aktif pertama. Bila slot sudah dipakai booking lain atau sesi demo yang sudah selesai, ganti `DEMO_SESSION_STUDIO` atau tunggu jam berikutnya. Boleh dijalankan berulang (booking di slot yang sama dipakai lagi).
 
-Alurnya sama dengan sesi customer sungguhan: Admin → Studio → ikon mata → **Mulai Sesi** → ambil foto → Akhiri Sesi (password admin). Fotonya masuk ke **Galeri** customer demo (masuk sebagai `DEMO_CUSTOMER_EMAIL`) untuk dipilih, ditandai favorit, dihapus, dan diunduh. Catatan: `seed:demo` dengan `DEMO_DATA=1` menghapus semua booking customer demo, termasuk sesi demo dan fotonya, jadi jalankan `seed:session` setelahnya.
+Alurnya sama dengan sesi customer sungguhan: Admin → Booking → **Detail** booking itu → **Check-in** (dilewati dengan `--checkin`) → Admin → Studio → ikon mata → **Mulai Sesi** → ambil foto → Akhiri Sesi (password admin). Fotonya masuk ke **Galeri** customer demo (masuk sebagai `DEMO_CUSTOMER_EMAIL`) untuk dipilih, ditandai favorit, dihapus, dan diunduh. Catatan: `seed:demo` dengan `DEMO_DATA=1` menghapus semua booking customer demo, termasuk sesi demo dan fotonya, jadi jalankan `seed:session` setelahnya.
 
 ### Reset database (lokal)
 ```
