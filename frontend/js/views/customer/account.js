@@ -72,6 +72,18 @@ function paymentTable(master, bookings, links) {
   </div>`;
 }
 
+// konfirmasi tombol Keluar (AuthController.confirmLogout); fokus awal di Batal, tombol pertama
+export function logoutModal() {
+  return {
+    title: "Keluar dari akun?",
+    body: html`<p>Kamu perlu masuk lagi untuk melihat booking dan Galeri.</p>`,
+    buttons: [
+      { label: "Batal", value: false, style: "ghost" },
+      { label: "Keluar", value: true, style: "danger" },
+    ],
+  };
+}
+
 // match.route.params.tab = "profile" | "pay"
 export function accountView(state, match, links) {
   const tab = match.route.params.tab || "profile";
@@ -85,7 +97,7 @@ export function accountView(state, match, links) {
     <div class="seg">${tabs}</div>
     ${body}
     <div style="margin-top:18px">
-      <button class="btn ghost" data-action="auth:logout">${icon("logout", 16)} Keluar</button>
+      <button class="btn ghost" data-action="auth:confirmLogout">${icon("logout", 16)} Keluar</button>
     </div>
   </div>`;
 }

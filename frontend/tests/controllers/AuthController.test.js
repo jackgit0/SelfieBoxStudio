@@ -175,6 +175,32 @@ test("restoreSession admin dengan /admin/me 403 \"Hanya admin\" → Akses Ditola
   assert.deepEqual(log, []);
 });
 
+test("confirmLogout: dialog Keluar dari akun?; Batal (false) atau ditutup (null) = tetap masuk, tidak ada yang dibuang", async () => {
+  for (const answer of [false, null]) {
+    const { store, api, ui, log, controller } = setup({ token: "jwt", persisted: { me: 5, user }, modalAnswers: answer === null ? [] : [answer] });
+    await controller.confirmLogout();
+    assert.equal(ui.modals.length, 1);
+    assert.equal(ui.modals[0].title, "Keluar dari akun?");
+    assert.equal(api.token, "jwt");
+    assert.deepEqual([store.get().persisted.user, store.get().persisted.me], [user, 5]);
+    assert.deepEqual(log, ["modal:Keluar dari akun?"]);
+  }
+});
+
+test("confirmLogout: Keluar (true) = logout biasa: token dibuang, user dikosongkan, ke /", async () => {
+  const { store, api, log, controller } = setup({ token: "jwt", persisted: { me: 5, user }, modalAnswers: [true] });
+  await controller.confirmLogout();
+  assert.equal(api.token, "");
+  assert.deepEqual([store.get().persisted.user, store.get().persisted.me], [null, null]);
+  assert.deepEqual(log, ["modal:Keluar dari akun?", "navigate:/"]);
+});
+
+test("logout sendiri tidak bertanya (dipakai setelah token tidak berlaku dan oleh admin)", () => {
+  const { ui, controller } = setup({ token: "jwt", persisted: { me: 5, user } });
+  controller.logout();
+  assert.equal(ui.modals.length, 0);
+});
+
 test("restoreSession: galat lain → logout; tanpa token → tidak masuk", async () => {
   const failed = setup({ token: "lama", persisted: { user }, responses: { "GET /bookings": { status: 401, body: { error: "Token tidak valid" } } } });
   assert.equal(await failed.controller.restoreSession(), false);

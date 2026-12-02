@@ -295,6 +295,7 @@ export function controllerActions({
     "auth:forgot": (dataset, event) => auth.forgot(formValues(event.target)),
     "auth:reset": (dataset, event) => auth.reset(formValues(event.target)),
     "auth:logout": auth.logout,
+    "auth:confirmLogout": auth.confirmLogout,
     "account:saveProfile": (dataset, event) => account.saveProfile(formValues(event.target)),
     "account:requestPasswordChange": account.requestPasswordChange,
     "payment:selectPackage": payment.selectPackage,
