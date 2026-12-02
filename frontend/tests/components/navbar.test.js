@@ -75,3 +75,13 @@ test("bilah bawah seluler: empat kolom untuk Beranda, Paket, Booking, Galeri", (
   const css = fs.readFileSync(new URL("../../css/components.css", import.meta.url), "utf8");
   assert.match(css, /\.bottom\{display:grid;grid-template-columns:repeat\(4,1fr\)/);
 });
+
+test("navbar 761-900px: empat tab muat satu baris (merek tidak terlipat, tab tanpa ikon, padding lebih kecil)", () => {
+  const css = fs.readFileSync(new URL("../../css/components.css", import.meta.url), "utf8");
+  assert.match(css, /\.brand\{[^}]*white-space:nowrap/);
+  const narrow = css.match(/@media \(min-width:761px\) and \(max-width:900px\)\{([^]*?)\n\}/);
+  assert.ok(narrow, "ada blok @media 761-900px");
+  assert.match(narrow[1], /\.tab svg\{display:none\}/);
+  assert.match(narrow[1], /\.tab\{padding:8px 14px\}/);
+  assert.match(narrow[1], /\.top\{padding:12px 20px\}/);
+});
