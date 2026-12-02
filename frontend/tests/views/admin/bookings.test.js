@@ -22,7 +22,7 @@ test("booking: Memuat… sampai daftar ada", () => {
 test("booking: saringan status (data-change), jumlah, baris tabel dengan tag status dan pembayaran, tombol Detail", () => {
   const out = render({ bookings: [row(), row({ id: 6, status: "Dibatalkan", cancel_reason: "Sakit", pay_status: "refunded", method: "" })], bookingFilter: "Dibatalkan" });
   assert.match(out, /<select style="width:auto" aria-label="Saring status" data-change="adminBooking:setFilter"><option value="">Semua status<\/option>/);
-  assert.match(out, /<option selected>Dibatalkan<\/option>/);
+  assert.match(out, /<option value="Dibatalkan" selected>Dibatalkan<\/option>/);
   assert.ok(out.includes("2 booking"));
   assert.ok(out.includes("Budi &lt;b&gt;<br><small class=\"m\">budi@x.id</small>"));
   assert.match(out, /<span class="tag warn">Menunggu Pembayaran<\/span>/);
@@ -64,7 +64,7 @@ test("booking: Ubah Booking → form (data-submit), status sekarang + tujuan ser
   const out = render({ bookings: [row()], bookingDetail: detail(), editing: "booking-5" });
   assert.match(out, /<form novalidate data-submit="adminBooking:save" data-id="5"><h4 class="bh">Ubah Booking<\/h4>/);
   assert.match(out, /<input type="radio" name="status" value="Menunggu Pembayaran" checked data-edit-focus> ?Menunggu Pembayaran \(sekarang\)/);
-  assert.match(out, /<input type="radio" name="status" value="Terbayar" ?> ?Terbayar<\/label>/);
+  assert.match(out, /<input type="radio" name="status" value="Terbayar" ?> ?Akan Datang<\/label>/);
   assert.match(out, /<select id="be-pkg" name="package_id" ><option value="1" selected>Basic · Rp50\.000<\/option><option value="2" >Standard · Rp90\.000<\/option>/);
   assert.ok(out.includes("Paket hanya dapat diubah sebelum booking dibayar; total dihitung ulang (paket + biaya studio − diskon)."));
   assert.match(out, /<button class="btn sm" type="submit">Simpan Perubahan<\/button><button class="btn sm ghost" type="button" data-action="admin:cancelEdit">Batal<\/button>/);
@@ -100,6 +100,6 @@ test("booking: Check-in di panel detail (Terbayar): tombol aktif, atau mati deng
   const done = render({ bookings: [row({ status: "Terbayar", checked_in_at: 1 })], bookingDetail: detail({ ...paid, checked_in_at: Date.UTC(2026, 10, 26, 2, 5), checkin_block: "Booking sudah check-in" }) });
   assert.match(done, /<div class="cibox ok"><svg[^]*?<\/svg><span>Sudah check-in [^<]+\. Sesi dimulai dari tablet Melati\.<\/span><\/div>/);
   assert.match(done, /<span class="tag ok">Sudah check-in<\/span>/);
-  assert.doesNotMatch(done.replace(/<aside[^]*$/, ""), /<span class="tag ok">Terbayar<\/span>/, "daftar: hanya label Sudah check-in, tanpa Terbayar");
+  assert.doesNotMatch(done.replace(/<aside[^]*$/, ""), /<span class="tag ok">Akan Datang<\/span>/, "daftar: hanya label Sudah check-in, tanpa Akan Datang");
   assert.doesNotMatch(render({ bookings: [row()], bookingDetail: detail() }), /adminBooking:checkIn|cibox/);
 });

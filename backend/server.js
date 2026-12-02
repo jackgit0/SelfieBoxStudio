@@ -321,6 +321,8 @@ route('GET', '/api/admin/bookings', 2, ({ query }) => { expireStale(); const st 
 route('POST', '/api/admin/bookings/:id/cancel', 2, ({ params, body }) => { const b = one('SELECT * FROM booking WHERE id=?', params.id) || bad('Booking tidak ditemukan', 404); if (!['Menunggu Pembayaran', 'Terbayar'].includes(b.status)) bad('Booking tidak dapat dibatalkan', 409);
   return cancelWithRefund(b, 'Dibatalkan admin', String(body.detail || '').slice(0, 300), true); }); // admin selalu me-refund
 // ---- booking oleh admin: detail (SR-14-04), hapus (US-16), ubah paket & status (US-15) ----
+// label di email mengikuti rancangan revisi (sama dengan statusLabel di frontend/js/models/booking.js); nilai yang disimpan tidak berubah
+const statusLabel = s => ({ Terbayar: 'Akan Datang', 'Sesi Berjalan': 'Berlangsung' })[s] || s;
 const BSTATUS = ['Menunggu Pembayaran', 'Terbayar', 'Sesi Berjalan', 'Selesai', 'Dibatalkan'], NEXT = { 'Menunggu Pembayaran': ['Dibatalkan'], 'Terbayar': ['Sesi Berjalan', 'Selesai', 'Dibatalkan'], 'Sesi Berjalan': ['Selesai'] }; // transisi status oleh admin: hanya maju, tidak memutar balik sesi foto
 const bookOr404 = id => { const s = one(`SELECT * FROM session WHERE booking_id=? AND status='Aktif'`, id); if (s) left(s); const b = one('SELECT * FROM booking WHERE id=?', id) || bad('Booking tidak ditemukan', 404); if (s && b.studio_session_id) syncSessStatus(b.studio_session_id); return b; }; // sesi foto yang waktunya habis -> Selesai dulu
 const delImpact = b => { const p = one('SELECT status,amount FROM payment WHERE booking_id=?', b.id); return { status: b.status, paid: p.status === 'paid', refund_amount: p.status === 'paid' ? p.amount : 0 }; };
@@ -360,7 +362,7 @@ route('PATCH', '/api/admin/bookings/:id', 2, ({ params, body }) => { expireStale
   if (to && b.studio_session_id) syncSessStatus(b.studio_session_id);
   const nb = one('SELECT * FROM booking WHERE id=?', b.id);
   if (refund) notifyCancel(nb, refund, 'dibatalkan oleh admin'); // pembatalan memakai email pembatalan (berisi refund)
-  else if (to) lines.push(`Status booking diubah dari <b>${esc(b.status)}</b> menjadi <b>${esc(to)}</b>.`);
+  else if (to) lines.push(`Status booking diubah dari <b>${esc(statusLabel(b.status))}</b> menjadi <b>${esc(statusLabel(to))}</b>.`);
   if (!refund && lines.length) { const w = bookWhere(nb); notifyCustomer(b.id, `Booking #${b.id} diperbarui`, `<p>Admin memperbarui booking #${b.id} di <b>${esc(w.name)}</b> pada <b>${esc(w.slot)} WIB</b>:</p><ul>${lines.map(l => `<li>${l}</li>`).join('')}</ul><p>Hubungi kami bila ada yang tidak sesuai.</p>`); }
   return { ...bookDetail(nb), notified: !!(refund || lines.length), refund }; });
 // ---- check-in (meja depan) dan sesi foto di tablet studio (Admin → Studio → ikon mata) ----

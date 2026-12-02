@@ -3,7 +3,7 @@
 import { html } from "../../core/html.js";
 import { formatRupiah, formatTime } from "../../core/format.js";
 import { packageOf, studioOf } from "../../models/master.js";
-import { PAYMENT_LABELS } from "../../models/booking.js";
+import { paymentLabel } from "../../models/booking.js";
 import { paymentHistory } from "../../models/account.js";
 import { icon } from "../../components/icon.js";
 
@@ -45,7 +45,9 @@ function paymentTable(master, bookings, links) {
         <td>${packageOf(master, booking.package_id).name}</td>
         <td>${formatRupiah(booking.amount)}</td>
         <td>
-          <span class="tag ${PAYMENT_TONES[booking.pay_status] ?? "no"}">${PAYMENT_LABELS[booking.pay_status]}</span>
+          <span class="tag ${PAYMENT_TONES[booking.pay_status] ?? "no"}"
+            >${paymentLabel(booking.pay_status, booking.cancel_reason)}</span
+          >
         </td>
         <td>
           ${booking.paid && booking.status !== "Dibatalkan" ? html`<a class="btn sm ghost" href="${links.invoiceUrl(booking.id, 0)}" target="_blank" rel="noopener">${icon("receipt", 14)} Kwitansi Digital</a>` : ""}

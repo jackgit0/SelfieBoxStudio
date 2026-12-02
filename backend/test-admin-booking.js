@@ -102,6 +102,8 @@ const { DatabaseSync } = require('node:sqlite');
   await wait(500); ok(mails.map(decode).some(m => /dibatalkan/.test(m.subject) && m.to.includes('budi@x.id') && m.text.includes('Rp' + m2.amount.toLocaleString('id-ID'))), 'email pembatalan lewat ubah status menyebut dana yang dikembalikan');
   const m4 = await book(call, A, 3, far + ' 12:00'); await pay(call, A, m4.id); const s4 = await be(m4.id, { status: 'Sesi Berjalan' }), rs = (await call('GET', '/sessions', null, A)).j.find(x => x.booking_id === m4.id);
   ok(s4.s === 200 && s4.j.status === 'Sesi Berjalan' && rs && rs.status === 'Aktif' && rs.left > 0, 'Terbayar -> Sesi Berjalan: sesi foto dimulai');
+  await wait(500); { const em = mails.map(decode).filter(m => /diperbarui/.test(m.subject) && m.subject.includes('#' + m4.id)).pop();
+    ok(em && /Akan Datang[^]*Berlangsung/.test(em.text) && !/Terbayar|Sesi Berjalan/.test(em.text), 'email perubahan status memakai label rancangan (Akan Datang -> Berlangsung)'); }
   ok((await be(m4.id, { status: 'Terbayar' })).s === 409 && (await be(m4.id, { status: 'Dibatalkan' })).s === 409, 'Sesi Berjalan tidak dapat kembali ke Terbayar atau dibatalkan');
   const f4 = await be(m4.id, { status: 'Selesai' }), rf = (await call('GET', '/sessions', null, A)).j.find(x => x.booking_id === m4.id); ok(f4.s === 200 && f4.j.status === 'Selesai' && rf.status === 'Selesai' && JSON.stringify(f4.j.allowed) === '[]', 'Sesi Berjalan -> Selesai: sesi foto diakhiri');
   ok((await be(m4.id, { status: 'Sesi Berjalan' })).s === 409 && (await be(m4.id, { status: 'Terbayar' })).s === 409, 'Selesai tidak dapat diubah kembali');

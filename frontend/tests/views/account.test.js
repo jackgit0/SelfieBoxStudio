@@ -42,8 +42,8 @@ test("account: Riwayat Pembayaran = tabel pembayaran terbaru dulu, Kwitansi Digi
   assert.match(text, /<tr><th>Waktu<\/th><th>Studio<\/th><th>Paket<\/th><th>Total<\/th><th>Status<\/th><th><\/th><\/tr>/);
   assert.equal([...text.matchAll(/<tr><td>/g)].length, 2);
   assert.ok(text.indexOf("<td>Mawar</td>") < text.indexOf("<td>Melati</td>"));
-  assert.match(text, /<span class="tag ">Refunded<\/span>/);
-  assert.match(text, /<span class="tag ok">Lunas<\/span><\/td>\n?<td><a class="btn sm ghost" href="\/api\/bookings\/1\/invoice\?t=tok" target="_blank" rel="noopener"><svg[^]*?<\/svg> Kwitansi Digital<\/a><\/td>/);
+  assert.match(text, /<span class="tag ">Dana Dikembalikan<\/span>/);
+  assert.match(text, /<span class="tag ok">Berhasil<\/span><\/td>\n?<td><a class="btn sm ghost" href="\/api\/bookings\/1\/invoice\?t=tok" target="_blank" rel="noopener"><svg[^]*?<\/svg> Kwitansi Digital<\/a><\/td>/);
   assert.equal([...text.matchAll(/Kwitansi Digital/g)].length, 1);
 });
 

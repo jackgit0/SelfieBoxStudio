@@ -55,7 +55,7 @@ test("sesi: chip terbuka → form ubah (data-submit studio:saveSession) dengan h
   assert.match(out, /class="schip full  on"/);
   assert.match(out, /<b>Sesi 2026-11-25 · 10:00 - 10:50<\/b>/);
   assert.match(out, /data-action="studio:deleteSession" data-studio="3" data-id="8"[^>]*aria-label="Hapus sesi 10:00"/);
-  assert.ok(out.includes("Booking #12 · Budi &lt;b&gt; · Terbayar"));
+  assert.ok(out.includes("Booking #12 · Budi &lt;b&gt; · Akan Datang"));
   assert.match(out, /<form class="sform" novalidate data-submit="studio:saveSession" data-studio="3" data-id="8">/);
   assert.match(out, /name="date" type="date" value="2026-11-25"/);
   assert.match(out, /name="start" type="time" value="10:00"/);

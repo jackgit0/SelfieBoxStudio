@@ -21,6 +21,6 @@ test("paymentDetail: Waktu (WIB), Status, Metode, lalu rincian pembayaran", () =
   const text = String(paymentDetail(sampleMaster(), booking));
   assert.deepEqual([...text.matchAll(/<span>([^<]*)<\/span>/g)].map(found => found[1]), ["Waktu", "Status", "Metode", "Studio", "Paket Standard", "Total"]);
   assert.match(text, /<span>Waktu<\/span><b>25\/11\/2026 - 10:04:05<\/b>/);
-  assert.match(text, /<span>Status<\/span><b>Lunas<\/b>/);
+  assert.match(text, /<span>Status<\/span><b>Berhasil<\/b>/);
   assert.match(text, /<div class="kv total"><span>Total<\/span><b>Rp90\.000<\/b><\/div>/);
 });

@@ -5,14 +5,22 @@ import { formatRupiah, parseSlot } from "../core/format.js";
 import { packageOf } from "./master.js";
 import { freeHours } from "./studio.js";
 
-// label status pembayaran (pay_status dari server)
+// Label yang tampil di layar mengikuti rancangan revisi (aps-d-k3.md 2.2, class-diagram.md); nilai yang disimpan server tidak berubah.
+// status booking: Terbayar → Akan Datang, Sesi Berjalan → Berlangsung; Menunggu Pembayaran, Selesai, Dibatalkan tetap
+const BOOKING_LABELS = { Terbayar: "Akan Datang", "Sesi Berjalan": "Berlangsung" };
+export const statusLabel = status => BOOKING_LABELS[status] || status;
+
+// status pembayaran (pay_status dari server)
 export const PAYMENT_LABELS = {
-  paid: "Lunas",
-  refunded: "Refunded",
-  refund_failed: "Refund gagal",
-  pending: "Menunggu pembayaran",
-  batal: "Batal",
+  paid: "Berhasil",
+  refunded: "Dana Dikembalikan",
+  refund_failed: "Pengembalian Dana Gagal",
+  pending: "Menunggu",
+  batal: "Kedaluwarsa",
 };
+// "batal" dipakai server untuk dua hal: batas waktu bayar terlewati (Kedaluwarsa) dan booking belum dibayar yang dibatalkan dengan alasan
+export const paymentLabel = (status, cancelReason) =>
+  status == "batal" && cancelReason ? "Dibatalkan" : PAYMENT_LABELS[status] || status;
 
 // rincian harga sebelum booking dibuat (boleh untuk tamu)
 export function quote(api, { packageId, studioId }) {

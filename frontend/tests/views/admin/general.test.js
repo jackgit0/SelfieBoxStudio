@@ -78,7 +78,7 @@ test("pengguna: detail pelanggan dengan riwayat pembelian, foto lewat tautan adm
   const customerDetail = { customer: { id: 3, name: "Dewi", email: "d@x.id", phone: "0812" }, bookings: [{ created_at: 0, package: "Basic", studio: "Melati", slot: "2026-11-27 8:00", subtotal: 50000, amount: 45000, main_disc: 5000, method: "qris", status: "Terbayar" }], photos: [{ id: 7, fav: 1, taken_at: 0 }] };
   const out = render(usersView(stateWith({ customers: [], customerDetail }), {}, links));
   for (const text of ["Riwayat pembelian", "Basic", "Melati", "2026-11-27 8:00", "-Rp5.000", "Rp45.000", "qris", "Foto (1)", "⭐"]) assert.ok(out.includes(text), text);
-  assert.match(out, /<span class="tag ok">Terbayar<\/span>/);
+  assert.match(out, /<span class="tag ok">Akan Datang<\/span>/);
   assert.match(out, /href="\/api\/admin\/photos\/7\/image\?t=tok"/);
   assert.match(out, /data-action="admin:closeCustomer"/);
   const empty = render(usersView(stateWith({ customers: [], customerDetail: { ...customerDetail, bookings: [], photos: [] } }), {}, links));
@@ -91,7 +91,7 @@ test("transaksi: memuat, total masuk/refund, baris dengan label status, pencaria
   const transactionsData = { paid: 150000, refunded: 50000, rows: [{ invoice: "INV-1", paid_at: 0, customer: "Dewi", email: "d@x.id", method: "qris", amount: 50000, status: "refunded", refunded_at: 0 }, { invoice: "INV-2", paid_at: 0, customer: "<Budi>", email: "b@x.id", method: null, amount: 100000, status: "paid", refunded_at: null }] };
   let out = render(transactionsView(stateWith({ transactions: transactionsData })));
   for (const text of ["Total pembayaran masuk", "Rp150.000", "Total refund", "Rp50.000", "INV-1", "&lt;Budi&gt;"]) assert.ok(out.includes(text), text);
-  assert.match(out, /<span class="tag ok">Lunas<\/span>/);
+  assert.match(out, /<span class="tag ok">Berhasil<\/span>/);
   out = render(transactionsView(stateWith({ transactions: transactionsData, query: "inv-2" })));
   assert.ok(!out.includes("INV-1"));
   out = render(transactionsView(stateWith({ transactions: { paid: 0, refunded: 0, rows: [] } })));

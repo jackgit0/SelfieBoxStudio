@@ -2,7 +2,7 @@
 // View murni (dulu V.atrx di admin.js).
 import { html } from "../../core/html.js";
 import { formatDateTimeWib, formatRupiah } from "../../core/format.js";
-import { PAYMENT_LABELS } from "../../models/booking.js";
+import { paymentLabel } from "../../models/booking.js";
 import { matchesQuery } from "../../models/admin/search.js";
 import { loadingCard } from "../../components/adminWidgets.js";
 
@@ -23,7 +23,7 @@ function paymentRows(rows, query) {
         <td>${row.customer}<br /><small class="m">${row.email}</small></td>
         <td>${row.method || "-"}</td>
         <td>${formatRupiah(row.amount)}</td>
-        <td><span class="tag ${statusTone(row.status)}">${PAYMENT_LABELS[row.status] || row.status}</span></td>
+        <td><span class="tag ${statusTone(row.status)}">${paymentLabel(row.status, row.cancel_reason)}</span></td>
         <td>${row.refunded_at ? formatDateTimeWib(row.refunded_at) : "-"}</td>
       </tr>`,
   );

@@ -3,7 +3,7 @@
 // (AdminBookingController.save); pilihan yang batal/gagal disimpan dibaca dari admin.drafts["booking-<id>"].
 import { html } from "../../core/html.js";
 import { formatRupiah, formatTime } from "../../core/format.js";
-import { PAYMENT_LABELS } from "../../models/booking.js";
+import { paymentLabel, statusLabel } from "../../models/booking.js";
 import {
   STATUSES,
   canChangePackage,
@@ -18,7 +18,7 @@ import { keyValueRows } from "../../components/keyValueRows.js";
 import { icon } from "../../components/icon.js";
 import { loadingCard } from "../../components/adminWidgets.js";
 
-const statusTag = status => html`<span class="tag ${statusTone(status)}">${status}</span>`;
+const statusTag = status => html`<span class="tag ${statusTone(status)}">${statusLabel(status)}</span>`;
 // daftar: booking terbayar yang sudah check-in di meja depan hanya diberi label "Sudah check-in" (sesi dimulai dari tablet studio)
 const listStatusTag = booking =>
   booking.status == "Terbayar" && booking.checked_in_at
@@ -70,7 +70,7 @@ function bookingRows(rows, openId) {
         }
       </td>
       <td class="bx">
-        ${PAYMENT_LABELS[booking.pay_status] || "-"}${booking.method ? html`<br /><small class="m">${booking.method}</small>` : ""}
+        ${booking.pay_status ? paymentLabel(booking.pay_status, booking.cancel_reason) : "-"}${booking.method ? html`<br /><small class="m">${booking.method}</small>` : ""}
       </td>
       <td>
         <button
@@ -114,7 +114,7 @@ function editForm(detail, draft) {
     status =>
       html`<label
         ><input type="radio" name="status" value="${status}" ${status == chosen ? "checked data-edit-focus" : ""} />
-        ${status}${status == detail.status ? " (sekarang)" : ""}</label
+        ${statusLabel(status)}${status == detail.status ? " (sekarang)" : ""}</label
       >`,
   );
   const packages = packageOptions(detail).map(
@@ -180,7 +180,7 @@ function detailPanel(detail, draft, editing) {
   const paymentInfo = keyValueRows([
     ["Invoice", detail.invoice],
     ["Waktu", formatTime(payment.paid_at)],
-    ["Status", PAYMENT_LABELS[payment.status] || payment.status],
+    ["Status", paymentLabel(payment.status, detail.cancel_reason)],
     ["Metode", payment.method || "-"],
     ...(payment.refunded_at ? [["Refund", formatTime(payment.refunded_at)]] : []),
     ...(payment.status == "pending" ? [["Batas bayar", formatTime(payment.expire_at)]] : []),
@@ -226,7 +226,10 @@ export function bookingsView(state) {
   );
   const filter = html`<select style="width:auto" aria-label="Saring status" data-change="adminBooking:setFilter">
     <option value="">Semua status</option>
-    ${STATUSES.map(status => html`<option ${bookingFilter == status ? "selected" : ""}>${status}</option>`)}
+    ${STATUSES.map(
+      status =>
+        html`<option value="${status}" ${bookingFilter == status ? "selected" : ""}>${statusLabel(status)}</option>`,
+    )}
   </select>`;
   return html`<div class="bgrid ${detail ? "open" : ""}">
     <div class="card">

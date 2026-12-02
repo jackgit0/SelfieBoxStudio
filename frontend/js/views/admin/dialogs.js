@@ -2,6 +2,7 @@
 // View murni; teks sama dengan kode lama (aDenied, aModal di admin.js).
 import { html } from "../../core/html.js";
 import { formatRupiah } from "../../core/format.js";
+import { statusLabel } from "../../models/booking.js";
 
 export const DEFAULT_DENIED = "Hanya admin yang dapat membuka halaman admin.";
 
@@ -90,7 +91,7 @@ export function cancelBookingBody(detail, slotHours) {
   </p>`;
 }
 
-// status Sesi Berjalan / Selesai (tidak dapat dikembalikan)
+// status Sesi Berjalan (Berlangsung) / Selesai (tidak dapat dikembalikan)
 export function statusChangeBody(status) {
   const effect =
     status == "Sesi Berjalan"
@@ -111,7 +112,7 @@ export function deleteBookingBody(detail, slotHours, impact) {
     ? " Pelanggan menerima email pemberitahuan."
     : "";
   return html`<p>
-    ${bookingLine(detail, slotHours)} atas nama ${detail.customer.name}. Status booking: ${impact.status}
+    ${bookingLine(detail, slotHours)} atas nama ${detail.customer.name}. Status booking: ${statusLabel(impact.status)}
     (${impact.paid ? "sudah dibayar" : "belum dibayar"}). ${effect}${mail} Tindakan ini tidak dapat dibatalkan.
   </p>`;
 }

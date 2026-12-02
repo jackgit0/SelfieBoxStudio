@@ -34,7 +34,7 @@ test("bookingDetail: Terbayar → Reschedule, Batalkan, petunjuk check-in di mej
   assert.match(text, /<span>Studio<\/span><b>Melati<\/b>/);
   assert.match(text, /<span>Metode<\/span><b>QRIS<\/b>/);
   assert.match(text, /<a class="btn sm ghost" href="\/api\/bookings\/12\/invoice\?t=tok&amp;dl=1" download><svg[^]*?<\/svg> Unduh invoice<\/a><button class="btn sm ghost" data-action="payment:emailInvoice" data-id="12">/);
-  assert.match(text, /<span class="tag ok">Terbayar<\/span>/);
+  assert.match(text, /<span class="tag ok">Akan Datang<\/span>/);
   assert.doesNotMatch(text, /onclick=/);
 });
 
@@ -58,7 +58,7 @@ test("bookingDetail: sudah check-in → tanpa Reschedule/Batalkan, sesi dimulai 
   assert.doesNotMatch(checkedIn, /booking:startReschedule|booking:openCancel/);
   assert.match(checkedIn, /Sudah check-in\. Sesi foto dimulai dari tablet di Melati\./);
   assert.match(checkedIn, /<span class="tag ok">Sudah check-in<\/span>/);
-  assert.doesNotMatch(checkedIn, /<span class="tag ok">Terbayar<\/span>/, "hanya label Sudah check-in, tanpa Terbayar");
+  assert.doesNotMatch(checkedIn, /<span class="tag ok">Akan Datang<\/span>/, "hanya label Sudah check-in, tanpa Akan Datang");
   const running = view({ status: "Sesi Berjalan" }, 12, [{ id: 41, booking_id: 12, status: "Aktif", left: 605, photos: [] }]);
   assert.match(running, /Sesi berjalan di Melati · sisa 10:05/);
   assert.doesNotMatch(running, /photo:open|Buka Sesi/);
