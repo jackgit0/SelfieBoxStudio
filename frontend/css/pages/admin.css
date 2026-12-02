@@ -39,3 +39,14 @@ input.inv{border-color:var(--red)}.thumb.inv{outline:2px dashed var(--red);outli
 /* Check-in di panel Detail Booking (pelanggan sudah datang; sesi dimulai dari tablet studio) */
 .cibox{display:flex;flex-wrap:wrap;align-items:center;gap:8px 12px;margin:10px 0 4px;padding:10px 12px;border-radius:12px;background:var(--blue-50)}.cibox.ok{flex-wrap:nowrap;align-items:flex-start;color:var(--green)}.cibox.ok svg{flex:none;margin-top:2px}.cibox .btn:disabled{opacity:.5;cursor:not-allowed}
 .tbl tr.click{cursor:pointer}.tbl tr.click:hover td{background:var(--blue-50)}.rowlink{border:0;background:none;padding:0;margin:0;font:inherit;color:inherit;text-align:left}.rowlink:focus-visible{outline:3px solid var(--blue-dd);outline-offset:2px;border-radius:4px}
+/* Daftar Properti (Figma "Admin - Properti"): tab kategori bergaris bawah + saringan studio, grid kartu, kartu "+", panel kanan (.bgrid.open + .bdet) */
+.ptop{align-items:flex-end;flex-wrap:wrap;gap:8px 12px;border-bottom:1px solid var(--line-2);margin-bottom:16px}.ptabs{display:flex;gap:2px;min-width:0;overflow-x:auto}
+.ptab{border:0;border-bottom:2px solid transparent;background:none;padding:10px 12px;font-size:14px;color:var(--muted-2);white-space:nowrap}.ptab:hover{color:var(--ink-2)}.ptab.on{color:var(--blue);border-bottom-color:var(--blue);font-weight:600}
+.pfilter{width:auto;min-height:36px;padding:5px 12px;margin-bottom:6px}
+.pgrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:14px;margin-bottom:14px}
+.pcard{display:flex;flex-direction:column;align-items:stretch;gap:4px;padding:10px;border:1px solid var(--line);border-radius:var(--r-md);background:var(--surface);color:var(--ink);font:inherit;text-align:left;cursor:pointer}
+.pcard:hover{background:var(--blue-50)}.pcard.on{border-color:var(--blue);box-shadow:0 0 0 3px var(--blue-100)}.pcard b{font-size:14px;font-weight:500;overflow-wrap:anywhere}.pcard small{font-size:12px}
+.pcimg{display:flex;align-items:center;justify-content:center;aspect-ratio:1;margin-bottom:4px;border-radius:12px;background:var(--blue-100) center/cover no-repeat;color:var(--muted)}
+.pcard.add{align-items:center;justify-content:center;min-height:180px;border-style:dashed;color:var(--blue)}
+.pcard:focus-visible,.ptab:focus-visible{outline:3px solid var(--blue-dd);outline-offset:2px}
+.pdet label.sm{display:block;margin:12px 0 4px}.pthumb.big{width:100%;height:auto;aspect-ratio:4/3;border-radius:18px}.pact{gap:8px;margin-top:16px}.pact .btn{flex:1}

@@ -17,7 +17,11 @@ export function adminSidebar(route, { side } = {}, routes = ROUTES) {
     .filter(item => item.menu)
     .map(
       item =>
-        html`<button class="${item.name === route.name ? "on" : ""}" data-route="${item.path}" data-tip="${item.menu.label}">
+        html`<button
+          class="${item.name === route.name ? "on" : ""}"
+          data-route="${item.path}"
+          data-tip="${item.menu.label}"
+        >
           ${icon(item.menu.icon, 20)} <span class="lbl">${item.menu.label}</span>
         </button>`,
     );
@@ -42,9 +46,10 @@ export function adminSidebar(route, { side } = {}, routes = ROUTES) {
   </aside>`;
 }
 
-// judul halaman; rute dengan count menambahkan jumlah isi slice admin itu bila sudah dimuat
+// judul halaman; rute dengan count menambahkan jumlah isi slice admin itu bila sudah dimuat. count berupa fungsi (admin) → daftar | null
+// bila jumlahnya mengikuti saringan halaman (Daftar Properti: saringan studio dan kotak cari)
 export function adminTitle(route, admin = {}) {
-  const list = route.count ? admin[route.count] : null;
+  const list = typeof route.count === "function" ? route.count(admin) : route.count ? admin[route.count] : null;
   return route.title + (list ? ` (${list.length})` : "");
 }
 

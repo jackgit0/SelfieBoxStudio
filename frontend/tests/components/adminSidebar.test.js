@@ -47,6 +47,15 @@ test("adminTitle: judul rute, Daftar Studio dengan jumlah studio bila sudah dimu
   assert.equal(adminTitle(routeOf("/admin/studios"), { studios: [{}, {}, {}] }), "Daftar Studio (3)");
 });
 
+test("adminTitle: Daftar Properti (n) mengikuti saringan studio dan kotak cari (Figma Admin - Properti); belum dimuat → tanpa jumlah", () => {
+  const props = [{ id: 1, name: "Topi", category: "Topi", studio_id: 1 }, { id: 2, name: "Kalung", category: "Kalung", studio_id: 2 }, { id: 3, name: "Topi Sport", category: "Topi", studio_id: 2 }];
+  assert.equal(adminTitle(routeOf("/admin/props"), { properties: null }), "Daftar Properti");
+  assert.equal(adminTitle(routeOf("/admin/props"), { properties: props, query: "", propertyStudio: "" }), "Daftar Properti (3)");
+  assert.equal(adminTitle(routeOf("/admin/props"), { properties: props, query: "", propertyStudio: "2" }), "Daftar Properti (2)");
+  assert.equal(adminTitle(routeOf("/admin/props"), { properties: props, query: "topi", propertyStudio: "2" }), "Daftar Properti (1)");
+  assert.equal(adminTitle(routeOf("/admin/props"), { properties: [], query: "" }), "Daftar Properti (0)");
+});
+
 test("tombol buka/ciutkan sidebar: aria mengikuti pilihan tersimpan (tanpa pilihan = terbuka, diselaraskan setelah dipasang)", () => {
   const route = routeOf("/admin");
   const toggle = side => flat(adminSidebar(route, { side })).match(/<button class="side-tg"[^>]*>/)[0];

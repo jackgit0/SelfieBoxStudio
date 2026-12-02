@@ -241,6 +241,9 @@ export function controllerActions({
     "admin:uploadPoseImage": (dataset, event) =>
       admin.uploadPoseImage(dataset, event.target.files[0], formValues(event.target.form)),
     "admin:deleteProperty": admin.deleteProperty,
+    "admin:openProperty": admin.openProperty,
+    "admin:setPropertyTab": admin.setPropertyTab,
+    "admin:setPropertyStudio": admin.setPropertyStudio,
     "admin:savePose": (dataset, event) => admin.savePose(dataset, formValues(event.target)),
     "admin:addPose": (dataset, event) => admin.addPose(formValues(event.target)),
     "admin:deletePose": admin.deletePose,

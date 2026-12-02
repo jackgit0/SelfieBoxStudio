@@ -1,85 +1,118 @@
-// Daftar Properti admin (/admin/props): foto, nama, kategori, qty per baris, lalu tombol + Tambah properti. View murni (dulu pthumb, propRow, V.aprop di admin.js).
-// Baris tampil hanya-baca dengan Ubah dan Hapus; hanya baris admin.editing ("property-<id|new>") yang menjadi form dengan Simpan/Tambah dan Batal
-// (dev/admin-edit-mode-plan.md). Form baris memakai <form> sendiri (input terikat lewat atribut form=, form tidak boleh membungkus <tr>); foto diunggah lewat
-// data-change="admin:uploadPropertyImage". Gambar baru di admin.images["property-<id|new>"], isian yang gagal/sedang diisi di admin.drafts.
+// Daftar Properti admin (/admin/props, Figma "Admin - Properti"): tab kategori dengan jumlah, saringan studio, kartu (foto, nama, Qty., studio),
+// kartu "+" dan tombol + Tambah, lalu panel kanan yang selalu tampil (rencana studio-properti fase 3, decisions 14-20). View murni.
+// Isi halaman dihitung models/admin/properties.js propertyPage (tab aktif, kartu, kartu terbuka); judul "Daftar Properti (n)" ada di header (router count).
+// Panel = form properti yang terbuka (admin.editing "property-<id|new>", tanpa pilihan = kartu pertama tab aktif, tab kosong = properti baru):
+// foto (data-change="admin:uploadPropertyImage"), Nama, Kategori, Jumlah, Studio, Simpan + hapus. Gambar baru di admin.images["property-<id|new>"],
+// isian yang gagal disimpan di admin.drafts, galat Simpan di admin.propertyError ({ key, message }).
 import { html } from "../../core/html.js";
-import { CATEGORIES } from "../../models/admin/properties.js";
-import { matchesQuery } from "../../models/admin/search.js";
+import { CATEGORIES, propertyPage } from "../../models/admin/properties.js";
 import { backgroundImage } from "../../components/propertyVisual.js";
 import { icon } from "../../components/icon.js";
 import { loadingCard, selectField } from "../../components/adminWidgets.js";
 
-// baris hanya-baca: foto, nama, kategori, qty (tag Habis bila 0), Ubah dan Hapus
-function propertyView(property) {
-  const image = property.img;
-  return html`<tr>
-    <td>
-      <span class="pthumb ro" style="${image ? backgroundImage(image) : ""}" role="img" aria-label="Foto ${property.name}"
-        >${image ? "" : icon("images", 20)}</span
-      >
-    </td>
-    <td>${property.name}</td>
-    <td>${property.category}</td>
-    <td>${property.qty}${Number(property.qty) === 0 ? html` <span class="tag no">Habis</span>` : ""}</td>
-    <td style="white-space:nowrap">
-      <button class="btn sm ghost" type="button" data-action="admin:startEdit" data-key="property-${property.id}" aria-label="Ubah ${property.name}">
-        Ubah</button
-      > <button class="btn sm ghost" type="button" data-action="admin:deleteProperty" data-id="${property.id}">Hapus</button>
-    </td>
-  </tr>`;
+// satu tab per kategori (Figma), label "Kategori (n)"; kartu ada di #prop-cards
+function categoryTabs(tabs, active) {
+  return html`<div class="ptabs" role="tablist" aria-label="Kategori properti">
+    ${tabs.map(
+      tab =>
+        html`<button
+          class="${tab.category == active ? "ptab on" : "ptab"}"
+          type="button"
+          role="tab"
+          aria-selected="${tab.category == active ? "true" : "false"}"
+          aria-controls="prop-cards"
+          data-action="admin:setPropertyTab"
+          data-tab="${tab.category}"
+        >
+          ${tab.category} (${tab.count})
+        </button>`,
+    )}
+  </div>`;
 }
 
-// baris form (record yang diubah, atau baris tambah bila property kosong)
-function propertyForm(property, admin) {
-  const key = property.id || "new";
-  const formId = "property-form-" + key;
-  const values = admin.drafts["property-" + key] || property;
-  const image = admin.images["property-" + key] || property.img;
-  const submit = property.id
-    ? html`<form id="${formId}" novalidate data-submit="admin:saveProperty" data-id="${property.id}"></form>`
-    : html`<form id="${formId}" novalidate data-submit="admin:addProperty"></form>`;
-  return html`<tr>
-    <td>
-      <label class="pthumb" style="${image ? backgroundImage(image) : ""}"
-        >${image ? "" : icon("upload", 20)}<input
-          type="file"
-          accept="image/*"
-          hidden
-          form="${formId}"
-          data-change="admin:uploadPropertyImage"
-          data-key="${key}"
-          aria-label="Foto ${values.name || "properti baru"}"
-      /></label>
-    </td>
-    <td>
-      <input
-        form="${formId}"
-        name="name"
-        data-edit-focus
-        value="${values.name || ""}"
-        placeholder="Nama properti"
-        aria-label="Nama properti"
-      />
-    </td>
-    <td>
-      ${selectField({ id: `pr${key}c`, name: "category", options: CATEGORIES.map(category => [category, category]), current: values.category || "Topi", attributes: html`form="${formId}" aria-label="Kategori"` })}
-    </td>
-    <td>
-      <input
-        form="${formId}"
-        name="qty"
-        type="number"
-        min="0"
-        value="${values.qty ?? 1}"
-        style="width:80px"
-        aria-label="Qty"
-      />
-    </td>
-    <td style="white-space:nowrap">
-      ${submit}<button class="btn sm" type="submit" form="${formId}">${property.id ? "Simpan" : "Tambah"}</button
-      > <button class="btn sm ghost" type="button" data-action="admin:cancelEdit">Batal</button>
-    </td>
-  </tr>`;
+// saringan studio: Semua studio + studio yang belum dihapus (decision 15)
+function studioFilter(studios, current) {
+  return html`<select class="pfilter" aria-label="Saring studio" data-change="admin:setPropertyStudio">
+    <option value="" ${current ? "" : "selected"}>Semua studio</option>
+    ${studios.map(studio => html`<option value="${studio.id}" ${studio.id == current ? "selected" : ""}>${studio.name}</option>`)}
+  </select>`;
+}
+
+// kartu properti (tombol): foto atau ikon, nama, Qty. n (tag Habis bila 0), nama studio
+function propertyCard(property, open) {
+  const image = property.img;
+  return html`<button
+    class="${open ? "pcard on" : "pcard"}"
+    type="button"
+    data-action="admin:openProperty"
+    data-id="${property.id}"
+    aria-pressed="${open ? "true" : "false"}"
+  >
+    <span class="pcimg" style="${image ? backgroundImage(image) : ""}" aria-hidden="true"
+      >${image ? "" : icon("images", 28)}</span
+    ><b>${property.name}</b
+    ><span class="sm"
+      >Qty. ${property.qty}${Number(property.qty) === 0 ? html` <span class="tag no">Habis</span>` : ""}</span
+    ><small class="m">${property.studio_name}</small>
+  </button>`;
+}
+
+// panel kanan: form properti terbuka (property null = baru dengan isian fresh)
+function propertyPanel(property, fresh, admin) {
+  const key = property ? property.id : "new";
+  const values = admin.drafts["property-" + key] || property || fresh;
+  const image = admin.images["property-" + key] || (property && property.img);
+  const error = admin.propertyError && admin.propertyError.key == "property-" + key ? admin.propertyError.message : "";
+  const studios = admin.studios
+    ? admin.studios.map(studio => [studio.id, studio.name])
+    : property
+      ? [[property.studio_id, property.studio_name]]
+      : [];
+  const fields = html`<label class="pthumb big" style="${image ? backgroundImage(image) : ""}"
+      >${image ? "" : icon("upload", 28)}<input
+        type="file"
+        accept="image/*"
+        hidden
+        data-change="admin:uploadPropertyImage"
+        data-key="${key}"
+        aria-label="Foto ${values.name || "properti baru"}"
+    /></label>
+    <label class="sm m" for="pr${key}n">Nama</label
+    ><input id="pr${key}n" name="name" data-edit-focus value="${values.name || ""}" placeholder="Nama properti" />
+    <label class="sm m" for="pr${key}c">Kategori</label
+    >${selectField({ id: `pr${key}c`, name: "category", options: CATEGORIES.map(category => [category, category]), current: values.category })}
+    <label class="sm m" for="pr${key}q">Jumlah</label
+    ><input id="pr${key}q" name="qty" type="number" min="0" value="${values.qty ?? 1}" />
+    <label class="sm m" for="pr${key}s">Studio</label
+    >${selectField({ id: `pr${key}s`, name: "studio_id", options: [["", "Pilih studio"], ...studios], current: values.studio_id ?? "" })}
+    <div class="row pact">
+      <button class="btn sm" type="submit">${icon("check", 16)} ${property ? "Simpan" : "Tambah"}</button>${
+        property
+          ? html`<button
+              class="ibtn del"
+              type="button"
+              data-action="admin:deleteProperty"
+              data-id="${property.id}"
+              title="Hapus properti"
+              aria-label="Hapus properti ${property.name}"
+            >
+              ${icon("trash", 18)}
+            </button>`
+          : ""
+      }
+    </div>`;
+  const form = property
+    ? html`<form id="property-form-${key}" novalidate data-submit="admin:saveProperty" data-id="${property.id}">
+        ${fields}
+      </form>`
+    : html`<form id="property-form-new" novalidate data-submit="admin:addProperty">${fields}</form>`;
+  return html`<aside
+    class="card bdet pdet"
+    aria-label="${property ? "Detail properti " + property.name : "Properti baru"}"
+  >
+    <h3 class="h3">${property ? "Detail Properti" : "Properti Baru"}</h3>
+    ${error ? html`<div class="ferr-top" role="alert">${error}</div>` : ""}${form}
+  </aside>`;
 }
 
 export function propertiesView(state) {
@@ -87,33 +120,27 @@ export function propertiesView(state) {
   if (!admin.properties) {
     return loadingCard();
   }
-  const rows = admin.properties
-    .filter(property => matchesQuery(admin.query, property.name, property.category))
-    .map(property =>
-      admin.editing == "property-" + property.id ? propertyForm(property, admin) : propertyView(property),
-    );
-  const adding = admin.editing == "property-new";
-  return html`<div class="card">
-    <div class="tbl">
-      <table>
-        <tr>
-          <th>Foto</th>
-          <th>Nama</th>
-          <th>Kategori</th>
-          <th>Qty</th>
-          <th></th>
-        </tr>
-        ${rows}${adding ? propertyForm({}, admin) : ""}
-      </table>
+  const view = propertyPage(admin);
+  return html`<div class="bgrid open">
+    <div class="card">
+      <div class="row sp ptop">
+        ${categoryTabs(view.tabs, view.tab)}${studioFilter(admin.studios || [], admin.propertyStudio)}
+      </div>
+      <div class="pgrid" id="prop-cards" role="tabpanel">
+        ${view.cards.map(property => propertyCard(property, view.openKey == "property-" + property.id))}<button
+          class="pcard add"
+          type="button"
+          data-action="admin:startEdit"
+          data-key="property-new"
+          aria-label="Tambah properti"
+        >
+          ${icon("plus", 28)}
+        </button>
+      </div>
+      <button class="btn sm" type="button" data-action="admin:startEdit" data-key="property-new">
+        ${icon("plus", 16)} Tambah
+      </button>
     </div>
-    ${adding
-      ? ""
-      : html`<button class="btn sm" type="button" style="margin-top:12px" data-action="admin:startEdit" data-key="property-new">
-          ${icon("plus", 16)} Tambah properti
-        </button>`}
-    <p class="sm m" style="margin-top:8px">
-      Qty 0 = properti ditampilkan "Habis" di halaman studio. Kategori "Background" menjadi background, selain itu
-      aksesori.
-    </p>
+    ${propertyPanel(view.open, view.fresh, admin)}
   </div>`;
 }
