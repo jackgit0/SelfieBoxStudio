@@ -68,7 +68,10 @@ test("bilah bawah: empat tab, yang menyala dari rute, tamu ke /login kecuali Ber
   assert.deepEqual([...text.matchAll(/data-route="([^"]+)"/g)].map(found => found[1]), ["/browse", "/packages", "/bookings", "/gallery"]);
   assert.match(text, /<button class="on" data-route="\/gallery">/);
   assert.deepEqual([...flat(bottomBar({ tab: "home" }, guest)).matchAll(/data-route="([^"]+)"/g)].map(found => found[1]), ["/browse", "/packages", "/login", "/login"]);
-  assert.match(flat(bottomBar({ tab: "packages" }, guest)), /<button class="on" data-route="\/packages">/);
+  const onPackages = flat(bottomBar({ tab: "packages" }, guest));
+  assert.match(onPackages, /<button class="on" data-route="\/packages">/);
+  assert.match(onPackages, /<button class="" data-route="\/browse">/);
+  assert.equal((onPackages.match(/class="on"/g) || []).length, 1);
 });
 
 test("bilah bawah seluler: empat kolom untuk Beranda, Paket, Booking, Galeri", () => {
