@@ -4,7 +4,8 @@
 .filter{position:sticky;top:84px}
 .trange{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:16px}
 .grid3{display:grid;grid-template-columns:repeat(3,1fr);gap:22px;margin-top:18px}
-.scard .box{background:var(--soft);border-radius:var(--r-lg);overflow:hidden;cursor:pointer;transition:.2s;border:1px solid transparent}
+.scard{min-width:0}
+.scard .box{background:#fff;border-radius:var(--r-lg);overflow:hidden;cursor:pointer;transition:.2s;border:1px solid var(--line-2)}
 .scard .box:hover{box-shadow:var(--shadow);border-color:var(--blue-200)}
 .simg{height:170px;background:#ddd center/cover no-repeat}
 .sbody{padding:16px 18px 18px}.sbody h3{font-size:18px;font-weight:500}
@@ -13,8 +14,11 @@
 .meta span{display:inline-flex;align-items:center;gap:6px}
 .star{width:34px;height:34px;border-radius:10px;border:0;background:#fff;color:#cbd5e1;display:flex;align-items:center;justify-content:center;flex:none}
 .star.on{color:var(--orange)}
-.chips{display:flex;gap:6px;flex-wrap:wrap;margin-top:8px;min-height:24px}
-.chip{background:var(--blue);color:#fff;border:0;border-radius:999px;padding:3px 12px;font-size:11px;font-weight:600;white-space:nowrap}
+/* chip sesi: satu baris, digeser ke samping (trackpad, shift+roda, sentuh, Tab), scrollbar disembunyikan; padding + margin negatif agar cincin fokus tidak terpotong */
+.chips{display:flex;gap:6px;flex-wrap:nowrap;overflow-x:auto;overscroll-behavior-x:contain;scrollbar-width:none;padding:3px;margin:5px -3px 0;min-height:30px}
+.chips::-webkit-scrollbar{display:none}
+.chip{flex:none;background:var(--blue);color:#fff;border:0;border-radius:999px;padding:3px 12px;font-size:11px;font-weight:600;white-space:nowrap}
+.chip:focus-visible{outline:2px solid var(--blue-dd);outline-offset:1px}
 .chip:hover{background:var(--blue-h)}.chip.none{background:transparent;color:var(--muted);font-weight:400;padding-left:0}
 .pk-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(210px,1fr));gap:16px;margin-top:14px}
 .pk{background:#fff;border:1px solid var(--line-2);border-radius:var(--r-lg);padding:18px}
@@ -30,7 +34,7 @@
 /* ---------- studio detail ---------- */
 .sdet{display:grid;grid-template-columns:minmax(300px,420px) 1fr;gap:32px;align-items:start}
 .sdet .left{position:sticky;top:84px}
-.bigcard{background:var(--soft);border-radius:var(--r-lg);overflow:hidden}.bigcard .simg{height:230px}
+.bigcard{background:#fff;border:1px solid var(--line-2);border-radius:var(--r-lg);overflow:hidden}.bigcard .simg{height:230px}
 .tabsx{display:flex;gap:8px;flex-wrap:wrap;margin:14px 0}
 .tabx{border:1px solid transparent;background:transparent;border-radius:999px;padding:5px 14px;font-size:13px;color:var(--blue-d);font-weight:500}
 .tabx.on{background:var(--blue-dd);color:#fff}
