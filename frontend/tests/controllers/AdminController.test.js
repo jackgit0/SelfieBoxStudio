@@ -652,3 +652,16 @@ test("properti dan pose: simpan properti berhasil → panel tetap di properti it
   await setup.controller.savePose({ id: "6" }, { people_range_id: "2" });
   assert.equal(setup.admin().editing, null);
 });
+
+test("properti dari Detail Studio: + (kunci new@<studio>) → POST dengan studio itu dan gambar kunci itu, form pindah ke properti baru; gagal → galat dan draf di kunci itu", async () => {
+  const { controller, api, admin } = setupCatalog({ admin: { properties: [], editing: "property-new@3", images: { "property-new@3": "/media/b.jpg" }, drafts: { "property-new@3": { name: "lama" } } }, responses: { "POST /admin/properties": { body: { id: 40 } } } });
+  await controller.addProperty({ name: "Kalung", category: "Kalung", qty: "2", studio_id: "3" }, { key: "new@3" });
+  assert.deepEqual(api.calls[0].body, { name: "Kalung", category: "Kalung", qty: 2, studio_id: 3, img: "/media/b.jpg" });
+  assert.deepEqual([admin().editing, admin().images, admin().drafts, admin().propertyError], ["property-40", {}, {}, null]);
+  const failed = setupCatalog({ admin: { properties: [], editing: "property-new@3" }, responses: { "POST /admin/properties": { status: 409, body: { error: "Properti dengan nama ini sudah ada di studio ini" } } } });
+  await failed.controller.addProperty({ name: "Kalung", category: "Kalung", qty: "2", studio_id: "3" }, { key: "new@3" });
+  assert.deepEqual(failed.admin().propertyError, { key: "property-new@3", message: "Properti dengan nama ini sudah ada di studio ini" });
+  assert.equal(failed.admin().editing, "property-new@3");
+  assert.deepEqual(failed.admin().drafts["property-new@3"], { name: "Kalung", category: "Kalung", qty: "2", studio_id: "3" });
+  assert.equal(failed.toast().error, "");
+});

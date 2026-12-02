@@ -235,7 +235,7 @@ export function controllerActions({
     "studio:openRangeDelete": studio.openRangeDelete,
     "studio:deleteSessionRange": (dataset, event) => studio.deleteSessionRange(dataset, formValues(event.target)),
     "admin:saveProperty": (dataset, event) => admin.saveProperty(dataset, formValues(event.target)),
-    "admin:addProperty": (dataset, event) => admin.addProperty(formValues(event.target)),
+    "admin:addProperty": (dataset, event) => admin.addProperty(formValues(event.target), dataset),
     "admin:uploadPropertyImage": (dataset, event) =>
       admin.uploadPropertyImage(dataset, event.target.files[0], formValues(event.target.form)),
     "admin:uploadPoseImage": (dataset, event) =>

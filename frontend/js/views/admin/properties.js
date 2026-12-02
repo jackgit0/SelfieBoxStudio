@@ -8,6 +8,7 @@ import { html } from "../../core/html.js";
 import { CATEGORIES, propertyPage } from "../../models/admin/properties.js";
 import { backgroundImage } from "../../components/propertyVisual.js";
 import { icon } from "../../components/icon.js";
+import { propertyCard } from "../../components/propertyCard.js";
 import { loadingCard, selectField } from "../../components/adminWidgets.js";
 
 // satu tab per kategori (Figma), label "Kategori (n)"; kartu ada di #prop-cards
@@ -38,36 +39,27 @@ function studioFilter(studios, current) {
   </select>`;
 }
 
-// kartu properti (tombol): foto atau ikon, nama, Qty. n (tag Habis bila 0), nama studio
-function propertyCard(property, open) {
-  const image = property.img;
-  return html`<button
-    class="${open ? "pcard on" : "pcard"}"
-    type="button"
-    data-action="admin:openProperty"
-    data-id="${property.id}"
-    aria-pressed="${open ? "true" : "false"}"
-  >
-    <span class="pcimg" style="${image ? backgroundImage(image) : ""}" aria-hidden="true"
-      >${image ? "" : icon("images", 28)}</span
-    ><b>${property.name}</b
-    ><span class="sm"
-      >Qty. ${property.qty}${Number(property.qty) === 0 ? html` <span class="tag no">Habis</span>` : ""}</span
-    ><small class="m">${property.studio_name}</small>
-  </button>`;
+// isian awal / draf / gambar / galat Simpan satu form properti; key = kunci tanpa "property-" ("4", "new", "new@3")
+export function propertyFormState(admin, key, property, fresh) {
+  const full = "property-" + key;
+  return {
+    values: admin.drafts[full] || property || fresh,
+    image: admin.images[full] || (property && property.img),
+    error: admin.propertyError && admin.propertyError.key == full ? admin.propertyError.message : "",
+  };
 }
 
-// panel kanan: form properti terbuka (property null = baru dengan isian fresh)
-function propertyPanel(property, fresh, admin) {
-  const key = property ? property.id : "new";
-  const values = admin.drafts["property-" + key] || property || fresh;
-  const image = admin.images["property-" + key] || (property && property.img);
-  const error = admin.propertyError && admin.propertyError.key == "property-" + key ? admin.propertyError.message : "";
-  const studios = admin.studios
-    ? admin.studios.map(studio => [studio.id, studio.name])
-    : property
-      ? [[property.studio_id, property.studio_name]]
-      : [];
+// form properti (panel halaman Properti dan bagian Properti di Detail Studio): foto, Nama, Kategori, Jumlah, Studio, Simpan/Tambah (+ Batal) + hapus.
+// property null = properti baru; key = kunci gambar/draf tanpa "property-"; studios = pilihan Studio ([id, nama]);
+// studio = studio tetap (teks + input hidden, bagian Properti di Detail Studio) menggantikan pilihan; cancel = tombol Batal (admin:cancelEdit)
+export function propertyForm({ property, key, values, image, studios = [], studio = null, cancel = false }) {
+  const id = "pr" + String(key).replace("@", "-");
+  const studioField = studio
+    ? html`<span class="sm m plab" id="${id}s">Studio</span>
+        <p class="pfix" aria-labelledby="${id}s">${studio.name}</p>
+        <input type="hidden" name="studio_id" value="${studio.id}" />`
+    : html`<label class="sm m" for="${id}s">Studio</label
+        >${selectField({ id: `${id}s`, name: "studio_id", options: [["", "Pilih studio"], ...studios], current: values.studio_id ?? "" })}`;
   const fields = html`<label class="pthumb big" style="${image ? backgroundImage(image) : ""}"
       >${image ? "" : icon("upload", 28)}<input
         type="file"
@@ -77,16 +69,17 @@ function propertyPanel(property, fresh, admin) {
         data-key="${key}"
         aria-label="Foto ${values.name || "properti baru"}"
     /></label>
-    <label class="sm m" for="pr${key}n">Nama</label
-    ><input id="pr${key}n" name="name" data-edit-focus value="${values.name || ""}" placeholder="Nama properti" />
-    <label class="sm m" for="pr${key}c">Kategori</label
-    >${selectField({ id: `pr${key}c`, name: "category", options: CATEGORIES.map(category => [category, category]), current: values.category })}
-    <label class="sm m" for="pr${key}q">Jumlah</label
-    ><input id="pr${key}q" name="qty" type="number" min="0" value="${values.qty ?? 1}" />
-    <label class="sm m" for="pr${key}s">Studio</label
-    >${selectField({ id: `pr${key}s`, name: "studio_id", options: [["", "Pilih studio"], ...studios], current: values.studio_id ?? "" })}
+    <label class="sm m" for="${id}n">Nama</label
+    ><input id="${id}n" name="name" data-edit-focus value="${values.name || ""}" placeholder="Nama properti" />
+    <label class="sm m" for="${id}c">Kategori</label
+    >${selectField({ id: `${id}c`, name: "category", options: CATEGORIES.map(category => [category, category]), current: values.category })}
+    <label class="sm m" for="${id}q">Jumlah</label
+    ><input id="${id}q" name="qty" type="number" min="0" value="${values.qty ?? 1}" />
+    ${studioField}
     <div class="row pact">
       <button class="btn sm" type="submit">${icon("check", 16)} ${property ? "Simpan" : "Tambah"}</button>${
+        cancel ? html`<button class="btn sm ghost" type="button" data-action="admin:cancelEdit">Batal</button>` : ""
+      }${
         property
           ? html`<button
               class="ibtn del"
@@ -101,17 +94,33 @@ function propertyPanel(property, fresh, admin) {
           : ""
       }
     </div>`;
-  const form = property
-    ? html`<form id="property-form-${key}" novalidate data-submit="admin:saveProperty" data-id="${property.id}">
+  if (property) {
+    return html`<form id="property-form-${key}" novalidate data-submit="admin:saveProperty" data-id="${property.id}">
+      ${fields}
+    </form>`;
+  }
+  return key == "new"
+    ? html`<form id="property-form-new" novalidate data-submit="admin:addProperty">${fields}</form>`
+    : html`<form id="property-form-${key}" novalidate data-submit="admin:addProperty" data-key="${key}">
         ${fields}
-      </form>`
-    : html`<form id="property-form-new" novalidate data-submit="admin:addProperty">${fields}</form>`;
+      </form>`;
+}
+
+// panel kanan: form properti terbuka (property null = baru dengan isian fresh)
+function propertyPanel(property, fresh, admin) {
+  const key = property ? String(property.id) : "new";
+  const { values, image, error } = propertyFormState(admin, key, property, fresh);
+  const studios = admin.studios
+    ? admin.studios.map(studio => [studio.id, studio.name])
+    : property
+      ? [[property.studio_id, property.studio_name]]
+      : [];
   return html`<aside
     class="card bdet pdet"
     aria-label="${property ? "Detail properti " + property.name : "Properti baru"}"
   >
     <h3 class="h3">${property ? "Detail Properti" : "Properti Baru"}</h3>
-    ${error ? html`<div class="ferr-top" role="alert">${error}</div>` : ""}${form}
+    ${error ? html`<div class="ferr-top" role="alert">${error}</div>` : ""}${propertyForm({ property, key, values, image, studios })}
   </aside>`;
 }
 
@@ -127,7 +136,9 @@ export function propertiesView(state) {
         ${categoryTabs(view.tabs, view.tab)}${studioFilter(admin.studios || [], admin.propertyStudio)}
       </div>
       <div class="pgrid" id="prop-cards" role="tabpanel">
-        ${view.cards.map(property => propertyCard(property, view.openKey == "property-" + property.id))}<button
+        ${view.cards.map(property =>
+          propertyCard(property, { open: view.openKey == "property-" + property.id, note: property.studio_name }),
+        )}<button
           class="pcard add"
           type="button"
           data-action="admin:startEdit"

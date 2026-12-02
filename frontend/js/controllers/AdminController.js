@@ -452,8 +452,9 @@ export function createAdminController({ api, store, ui, router, models, logout, 
       return savePropertyForm(id, values);
     },
 
-    addProperty(values) {
-      return savePropertyForm(null, values);
+    // dataset.key = kunci form properti baru: "new" (halaman Properti) atau "new@<studio>" (bagian Properti di Detail Studio)
+    addProperty(values, { key = "new" } = {}) {
+      return savePropertyForm(null, values, key);
     },
 
     // foto baris properti (data-change pada input file berform=): isian baris saat itu disimpan sebagai draf agar tidak hilang saat dirender ulang
@@ -588,8 +589,8 @@ export function createAdminController({ api, store, ui, router, models, logout, 
   // simpan properti dari panel (id null = baru). Berhasil → panel tetap di properti itu (properti baru menjadi kartu terbuka, decision 17):
   // tab mengikuti kategorinya, saringan studio pindah ke studionya bila saringan menyembunyikannya.
   // Galat (mis. 400 "Studio wajib dipilih", 409 nama ganda di studio itu) → isian jadi draf, pesan tampil di panel (admin.propertyError), bukan toast
-  async function savePropertyForm(id, values) {
-    const key = "property-" + (id || "new");
+  async function savePropertyForm(id, values, newKey = "new") {
+    const key = "property-" + (id || newKey);
     const saved = await controller.run(
       async () => {
         const answer = await pages.properties.saveProperty(

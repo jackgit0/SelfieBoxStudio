@@ -10,6 +10,8 @@ import { backgroundImage } from "../../components/propertyVisual.js";
 import { icon } from "../../components/icon.js";
 import { loadingCard, selectField } from "../../components/adminWidgets.js";
 import { sessionPanel } from "./sessions.js";
+import { propertyForm, propertyFormState } from "./properties.js";
+import { propertyCard } from "../../components/propertyCard.js";
 
 // status tidak diisi admin: server menurunkannya dari slot kosong 14 hari ke depan (status + free_slots di baris daftar)
 const isAvailable = studio => studio.status != "UNAVAILABLE";
@@ -182,6 +184,52 @@ function summaryCard(values, image, master) {
   </div>`;
 }
 
+// bagian Properti di Detail Studio (rencana studio-properti decisions 21-23): grid kartu properti studio ini (kategori di kartu) + kartu "+",
+// lalu form properti yang terbuka di bawah grid (admin.editing "property-<id>" milik studio ini, atau "property-new@<studio>"):
+// Studio tetap studio ini (teks), Kategori awal properti baru Topi, Simpan + Batal + hapus. Simpan dan hapus lewat AdminController (admin:*)
+function propertySection(studio, admin) {
+  if (!admin.properties) {
+    return html`<div class="spanel sprops">
+      <h4>Properti</h4>
+      <p class="sm m">Memuat properti…</p>
+    </div>`;
+  }
+  const own = admin.properties.filter(property => property.studio_id == studio.id);
+  const editing = String(admin.editing || "");
+  const newKey = "new@" + studio.id;
+  const open = own.find(property => editing == "property-" + property.id) || null;
+  const adding = editing == "property-" + newKey;
+  let form = "";
+  if (open || adding) {
+    const key = open ? String(open.id) : newKey;
+    const fresh = { name: "", category: "Topi", qty: 1, studio_id: studio.id };
+    const { values, image, error } = propertyFormState(admin, key, open, fresh);
+    form = html`<section
+      class="pdet pform"
+      aria-label="${open ? "Detail properti " + open.name : "Properti baru di " + studio.name}"
+    >
+      <h5>${open ? "Detail Properti" : "Properti Baru"}</h5>
+      ${error ? html`<div class="ferr-top" role="alert">${error}</div>` : ""}${propertyForm({ property: open, key, values, image, studio, cancel: true })}
+    </section>`;
+  }
+  return html`<div class="spanel sprops">
+    <h4>Properti</h4>
+    ${own.length ? "" : html`<p class="sm m">Belum ada properti di studio ini.</p>`}
+    <div class="pgrid">
+      ${own.map(property => propertyCard(property, { open: property == open, note: property.category }))}<button
+        class="${adding ? "pcard add on" : "pcard add"}"
+        type="button"
+        data-action="admin:startEdit"
+        data-key="property-${newKey}"
+        aria-label="Tambah properti di ${studio.name}"
+      >
+        ${icon("plus", 28)}
+      </button>
+    </div>
+    ${form}
+  </div>`;
+}
+
 function studioRow(studio, admin, master, today) {
   const open = Boolean(admin.openStudios[studio.id]);
   const free = Number.isInteger(studio.free_slots) ? ` · ${studio.free_slots} slot kosong (14 hari)` : "";
@@ -196,7 +244,9 @@ function studioRow(studio, admin, master, today) {
         master,
       })
     : studioDetail(studio, master);
-  const body = open ? html`<div class="body one">${detail}${sessionPanel(admin, studio, today)}</div>` : "";
+  const body = open
+    ? html`<div class="body one">${detail}${propertySection(studio, admin)}${sessionPanel(admin, studio, today)}</div>`
+    : "";
   return html`<div class="acc">
     <div class="acc-h">
       <button class="acc-t" data-action="studio:toggleStudio" data-id="${studio.id}" aria-expanded="${String(open)}">

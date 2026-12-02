@@ -129,3 +129,84 @@ test("studios: baris judul Detail Studio (Hapus, Ubah) berjarak 14px dari isi di
   assert.match(css, /\.spanel>\.row\.sp\{margin-bottom:14px\}/);
   assert.match(css, /\.spanel>\.row>h4\{margin-bottom:0\}/);
 });
+
+// bagian Properti di Detail Studio (rencana studio-properti fase 4, decisions 21-23)
+const props = () => [
+  { id: 4, name: "Topi <b>", category: "Topi", qty: 2, img: "/media/t.jpg", studio_id: 3, studio_name: "Melati <b>" },
+  { id: 5, name: "Rompi Denim", category: "Rompi", qty: 0, img: "", studio_id: 3, studio_name: "Melati <b>" },
+  { id: 6, name: "Kacamata Lain", category: "Kacamata", qty: 1, img: "", studio_id: 9, studio_name: "Mawar" },
+];
+const opened = (admin = {}) => render({ studios: [studio()], openStudios: { 3: true }, properties: props(), ...admin });
+const section = out => out.slice(out.indexOf('<div class="spanel sprops"'), out.indexOf("Detail Sesi"));
+
+test("studios: Properti di Detail Studio → hanya properti studio ini (kategori di kartu, tanpa nama studio), kartu + dengan kunci property-new@<studio>, tanpa form", () => {
+  const out = opened();
+  assert.ok(out.indexOf("<h4>Detail Studio</h4>") < out.indexOf("<h4>Properti</h4>") && out.indexOf("<h4>Properti</h4>") < out.indexOf("Detail Sesi"));
+  const part = section(out);
+  assert.match(part, /^<div class="spanel sprops"><h4>Properti<\/h4><div class="pgrid">/);
+  assert.match(part, /<button class="pcard" type="button" data-action="admin:openProperty" data-id="4" aria-pressed="false"><span class="pcimg" style="background-image:url\('\/media\/t\.jpg'\)" aria-hidden="true"><\/span><b>Topi &lt;b&gt;<\/b><span class="sm">Qty\. 2<\/span><small class="m">Topi<\/small><\/button>/);
+  assert.match(part, /data-id="5" aria-pressed="false">.*<b>Rompi Denim<\/b><span class="sm">Qty\. 0 <span class="tag no">Habis<\/span><\/span><small class="m">Rompi<\/small>/s);
+  assert.ok(!part.includes("Kacamata Lain"));
+  assert.ok(!part.includes("Melati &lt;b&gt;</small>"));
+  assert.match(part, /<button class="pcard add" type="button" data-action="admin:startEdit" data-key="property-new@3" aria-label="Tambah properti di Melati &lt;b&gt;"><svg/);
+  assert.ok(!part.includes("<form"));
+  assert.doesNotMatch(part, /role="tablist"/); // tanpa tab (decision 21)
+  // juga di mode Ubah studio; tidak di Tambah Studio
+  assert.ok(render({ studios: [studio()], openStudios: { 3: true }, editing: "studio-3", properties: props() }).includes("<h4>Properti</h4>"));
+  assert.ok(!render({ studios: [], openStudios: { new: true }, properties: props() }).includes("<h4>Properti</h4>"));
+  assert.ok(!render({ studios: [studio()], properties: props() }).includes("<h4>Properti</h4>")); // studio tertutup
+});
+
+test("studios: Properti belum dimuat → Memuat properti…; studio tanpa properti → catatan kosong dan kartu +", () => {
+  assert.match(section(render({ studios: [studio()], openStudios: { 3: true } })), /<h4>Properti<\/h4><p class="sm m">Memuat properti…<\/p><\/div>/);
+  const empty = section(opened({ properties: [] }));
+  assert.match(empty, /<p class="sm m">Belum ada properti di studio ini\.<\/p><div class="pgrid"><button class="pcard add"/);
+});
+
+test("studios: kartu terbuka (admin.editing property-<id>) disorot, form di bawah grid: foto, Nama, Kategori, Jumlah, Studio teks tetap, Simpan + Batal + hapus", () => {
+  const part = section(opened({ editing: "property-4" }));
+  assert.match(part, /data-id="4" aria-pressed="true"/);
+  assert.ok(part.indexOf('class="pcard add"') < part.indexOf("<form"));
+  assert.match(part, /<section class="pdet pform" aria-label="Detail properti Topi &lt;b&gt;"><h5>Detail Properti<\/h5><form id="property-form-4" novalidate data-submit="admin:saveProperty" data-id="4">/);
+  assert.match(part, /<label class="pthumb big" style="background-image:url\('\/media\/t\.jpg'\)"><input type="file" accept="image\/\*" hidden data-change="admin:uploadPropertyImage" data-key="4" aria-label="Foto Topi &lt;b&gt;"><\/label>/);
+  assert.match(part, /<label class="sm m" for="pr4n">Nama<\/label><input id="pr4n" name="name" data-edit-focus value="Topi &lt;b&gt;" placeholder="Nama properti">/);
+  assert.match(part, /<option value="Topi" selected>Topi<\/option>/);
+  assert.match(part, /id="pr4q" name="qty" type="number" min="0" value="2"/);
+  assert.match(part, /<span class="sm m plab" id="pr4s">Studio<\/span><p class="pfix" aria-labelledby="pr4s">Melati &lt;b&gt;<\/p><input type="hidden" name="studio_id" value="3">/);
+  assert.ok(!part.includes('name="studio_id" >')); // bukan pilihan studio
+  assert.match(part, /<div class="row pact"><button class="btn sm" type="submit"><svg[^]*?<\/svg> Simpan<\/button><button class="btn sm ghost" type="button" data-action="admin:cancelEdit">Batal<\/button><button class="ibtn del" type="button" data-action="admin:deleteProperty" data-id="4" title="Hapus properti" aria-label="Hapus properti Topi &lt;b&gt;">/);
+  // draf, gambar baru dan galat Simpan milik form ini
+  const failed = section(opened({ editing: "property-4", drafts: { "property-4": { name: "Ketikan", category: "Rompi", qty: "5", studio_id: "3" } }, images: { "property-4": "/media/n.jpg" }, propertyError: { key: "property-4", message: "Properti dengan nama ini sudah ada di studio ini" } }));
+  assert.match(failed, /<h5>Detail Properti<\/h5><div class="ferr-top" role="alert">Properti dengan nama ini sudah ada di studio ini<\/div><form/);
+  assert.match(failed, /value="Ketikan"/);
+  assert.match(failed, /<option value="Rompi" selected>/);
+  assert.match(failed, /background-image:url\('\/media\/n\.jpg'\)"><input/);
+  // properti studio lain yang terbuka tidak membuka form di studio ini
+  assert.ok(!section(opened({ editing: "property-6" })).includes("<form"));
+});
+
+test("studios: kartu + (property-new@3) → form Properti Baru: Kategori Topi, Jumlah 1, Studio tetap studio ini, Tambah + Batal tanpa hapus", () => {
+  const part = section(opened({ editing: "property-new@3" }));
+  assert.match(part, /<button class="pcard add on" type="button" data-action="admin:startEdit" data-key="property-new@3"/);
+  assert.ok(!part.includes('aria-pressed="true"'));
+  assert.match(part, /<section class="pdet pform" aria-label="Properti baru di Melati &lt;b&gt;"><h5>Properti Baru<\/h5><form id="property-form-new@3" novalidate data-submit="admin:addProperty" data-key="new@3">/);
+  assert.match(part, /data-change="admin:uploadPropertyImage" data-key="new@3" aria-label="Foto properti baru"/);
+  assert.match(part, /id="prnew-3n" name="name" data-edit-focus value=""/);
+  assert.match(part, /<option value="Topi" selected>Topi<\/option>/);
+  assert.match(part, /id="prnew-3q" name="qty" type="number" min="0" value="1"/);
+  assert.match(part, /<p class="pfix" aria-labelledby="prnew-3s">Melati &lt;b&gt;<\/p><input type="hidden" name="studio_id" value="3">/);
+  assert.match(part, /<button class="btn sm" type="submit"><svg[^]*?<\/svg> Tambah<\/button><button class="btn sm ghost" type="button" data-action="admin:cancelEdit">Batal<\/button><\/div>/);
+  assert.ok(!part.includes("admin:deleteProperty"));
+  // + studio lain tidak membuka form di sini; + halaman Properti (property-new) juga tidak
+  assert.ok(!section(opened({ editing: "property-new@9" })).includes("<form"));
+  assert.ok(!section(opened({ editing: "property-new" })).includes("<form"));
+});
+
+test("studios: CSS bagian Properti (form di bawah grid dibatasi lebarnya, teks Studio tetap), tanpa gradien", () => {
+  const css = fs.readFileSync(new URL("../../../css/pages/admin.css", import.meta.url), "utf8");
+  assert.match(css, /\.pform\{[^}]*max-width:/);
+  assert.match(css, /\.pdet \.plab\{display:block/);
+  assert.match(css, /\.pfix\{/);
+  assert.match(css, /\.pcard\.add\.on\{/);
+  assert.doesNotMatch(css, /gradient/);
+});
