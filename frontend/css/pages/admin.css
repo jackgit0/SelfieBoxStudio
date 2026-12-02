@@ -51,7 +51,7 @@ input.inv{border-color:var(--red)}.thumb.inv{outline:2px dashed var(--red);outli
 .pcimg{display:flex;align-items:center;justify-content:center;aspect-ratio:1;margin-bottom:4px;border-radius:12px;background:var(--blue-100) center/cover no-repeat;color:var(--muted)}
 .pcard.add{align-items:center;justify-content:center;min-height:180px;border-style:dashed;color:var(--blue)}
 .pcard:focus-visible,.ptab:focus-visible{outline:3px solid var(--blue-dd);outline-offset:2px}
-.pdet label.sm{display:block;margin:12px 0 4px}.pthumb.big{width:100%;height:auto;aspect-ratio:4/3;border-radius:18px}.pact{gap:8px;margin-top:16px}.pact .btn{flex:1}
+.pdet label.sm{display:block;margin:12px 0 4px}.pthumb.big{width:100%;height:auto;aspect-ratio:4/3;border-radius:18px}.pthumb.big.ppose{aspect-ratio:3/4;max-width:300px;margin:0 auto}.pact{gap:8px;margin-top:16px}.pact .btn{flex:1}
 /* Properti di Detail Studio (rencana studio-properti fase 4): grid kartu studio ini, kartu "+" terbuka, form di bawah grid, Studio sebagai teks tetap */
 .sprops .pgrid{grid-template-columns:repeat(auto-fill,minmax(130px,1fr))}.sprops .pcard.add{min-height:150px}.pcard.add.on{border-style:solid;border-color:var(--blue);box-shadow:0 0 0 3px var(--blue-100)}
 .pform{max-width:460px;padding:14px 16px;border:1px solid var(--line-2);border-radius:var(--r-md);background:var(--bg)}.pform h5{font-size:15px;font-weight:500;margin:0 0 4px}.pform .pthumb.big{max-width:220px}

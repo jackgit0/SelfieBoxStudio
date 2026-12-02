@@ -41,7 +41,7 @@
 .kio-shot{height:56px;font-size:17px}
 .kio-shot:disabled{opacity:.55;cursor:not-allowed}
 .kio-pose{background:var(--surface);border:1px solid var(--line-2);border-radius:var(--r-md);padding:14px}
-.kio-pose .pose-img{max-width:100%;aspect-ratio:auto;height:clamp(80px,16vh,150px);margin:8px 0}
+.kio-pose .pose-img{max-width:100%;aspect-ratio:auto;height:clamp(80px,16vh,150px);margin:8px 0;object-fit:contain} /* foto pose 3:4 utuh di kotak pendek (layar tablet 1024x768) */
 .kio-wait-card{max-width:620px;margin:8vh auto 0;padding:40px 32px}
 .kio-kicker{font-size:13px;font-weight:600;letter-spacing:.06em;text-transform:uppercase;color:var(--blue)}
 .kio-h{font-size:32px;font-weight:600;color:var(--blue-dd);margin:6px 0 8px}

@@ -56,7 +56,7 @@ function posePanel(pose, fresh, admin, peopleRanges) {
   const range = peopleRanges.find(item => item.id == (pose || values).people_range_id);
   const label = range ? range.range + " orang" : "";
   const id = "po" + key;
-  const fields = html`<label class="pthumb big" style="${image ? backgroundImage(image) : ""}"
+  const fields = html`<label class="pthumb big ppose" style="${image ? backgroundImage(image) : ""}"
       >${image ? "" : icon("upload", 28)}<input
         type="file"
         accept="image/*"
