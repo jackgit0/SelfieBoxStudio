@@ -1,13 +1,15 @@
 // Router dengan path History API (decisions.md 7): tabel rute, match(), guard(), navigate(), back/forward dan tautan #reset=.
 // Modul ini tidak menyentuh window/document saat diimpor: history, location dan target event diberikan oleh main.js lewat createRouter().
 // "name" = nama halaman (sama dengan kunci view lama), dibaca layoutOf() dan runtime.route.name.
+import { propertyPage } from "../models/admin/properties.js";
 
 // access: public = tamu dan customer (admin dialihkan ke /admin); guest = hanya tamu (yang sudah masuk ke berandanya);
 //         customer = harus masuk sebagai customer; admin = hanya admin.
 // params = parameter tetap milik rute (mis. mode form masuk); title dan tab = judul navbar dan tab yang menyala (dulu TITLES/TABGROUP).
 // after (opsional) = fungsi yang dijalankan setelah outlet dirender (core/render.js); leave (opsional) = saat halaman rute ini ditinggalkan (resolve()).
 // Rute admin: menu = { label, icon } di sidebar (dulu AMENU), searchable = kotak cari di header (dulu SEARCHABLE),
-//             count = slice admin yang jumlahnya ditambahkan ke judul, mis. "Daftar Studio (4)" (components/adminSidebar.js).
+//             count = slice admin yang jumlahnya ditambahkan ke judul, mis. "Daftar Studio (4)" (components/adminSidebar.js), atau fungsi
+//             (admin) → daftar bila jumlahnya mengikuti saringan halaman (Daftar Properti).
 export const ROUTES = [
   { path: "/", name: "landing", access: "public", title: "", tab: null },
   { path: "/login", name: "auth", access: "guest", title: "", tab: null, params: { mode: "login" } },
@@ -73,6 +75,7 @@ export const ROUTES = [
     access: "admin",
     title: "Daftar Properti",
     tab: null,
+    count: admin => (admin.properties ? propertyPage(admin).list : null),
     menu: { label: "Properti", icon: "glasses" },
     searchable: true,
   },

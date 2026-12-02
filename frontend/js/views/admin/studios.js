@@ -10,9 +10,10 @@ import { backgroundImage } from "../../components/propertyVisual.js";
 import { icon } from "../../components/icon.js";
 import { loadingCard, selectField } from "../../components/adminWidgets.js";
 import { sessionPanel } from "./sessions.js";
+import { propertyForm, propertyFormState } from "./properties.js";
+import { propertyCard } from "../../components/propertyCard.js";
 
 // status tidak diisi admin: server menurunkannya dari slot kosong 14 hari ke depan (status + free_slots di baris daftar)
-const STATUS_RULE = "Status dihitung otomatis: Tersedia bila masih ada slot kosong dalam 14 hari ke depan.";
 const isAvailable = studio => studio.status != "UNAVAILABLE";
 
 const fieldError = (errors, field) =>
@@ -30,13 +31,6 @@ function errorBanner(errors) {
   </div>`;
 }
 
-function bookingNote(studio) {
-  return html`<p class="sm m" style="margin-top:8px">
-    ${studio.active_bookings} booking aktif dari ${studio.bookings} booking (tanpa yang batal) · ${STATUS_RULE}
-    Studio tanpa slot kosong disembunyikan dari customer.
-  </p>`;
-}
-
 // baris <dl> data studio (Ringkasan Studio dan Detail Studio hanya-baca); status = teks baris Status
 function studioFacts(values, master, status) {
   const capacity = master.peopleRanges.find(range => range.id == values.people_range_id);
@@ -49,7 +43,7 @@ function studioFacts(values, master, status) {
   </dl>`;
 }
 
-// Detail Studio hanya-baca (studio yang dibuka, belum diubah): data, gambar, catatan booking, tombol Hapus dan Ubah
+// Detail Studio hanya-baca (studio yang dibuka, belum diubah): data, gambar, tombol Hapus dan Ubah
 // (hapus studio hanya dari sini, tidak di baris accordion: buka studionya dulu)
 function studioDetail(studio, master) {
   const image = studio.img || "";
@@ -84,7 +78,6 @@ function studioDetail(studio, master) {
         <div class="thumb" style="${backgroundImage(image)}" role="img" aria-label="Gambar ${studio.name}">
           ${image ? "" : "Belum ada gambar"}
         </div>
-        ${bookingNote(studio)}
       </div>
     </div>
   </div>`;
@@ -108,7 +101,6 @@ function studioForm({ studio, values, image, errors, master }) {
         ><button class="btn" type="submit">Lihat Ringkasan</button>`
     : html`<button class="btn ghost" type="button" data-action="admin:cancelEdit">Batal</button
         ><button class="btn" type="submit">Simpan</button>`;
-  const note = isNew ? "" : bookingNote(studio);
   const submit = isNew ? html`data-submit="studio:review"` : html`data-submit="studio:edit" data-id="${studio.id}"`;
   return html`<form class="spanel" novalidate ${submit}>
     <h4>${isNew ? "Detail Studio Baru" : "Detail Studio"}</h4>
@@ -167,7 +159,6 @@ function studioForm({ studio, values, image, errors, master }) {
           /></label>
         </div>
         <div class="row" style="margin-top:18px">${buttons}</div>
-        ${note}
       </div>
     </div>
   </form>`;
@@ -193,16 +184,68 @@ function summaryCard(values, image, master) {
   </div>`;
 }
 
+// bagian Properti di Detail Studio (rencana studio-properti decisions 21-23): grid kartu properti studio ini (kategori di kartu) + kartu "+",
+// lalu form properti yang terbuka di bawah grid (admin.editing "property-<id>" milik studio ini, atau "property-new@<studio>"):
+// Studio tetap studio ini (teks), Kategori awal properti baru Topi, Simpan + Batal + hapus. Simpan dan hapus lewat AdminController (admin:*)
+function propertySection(studio, admin) {
+  if (!admin.properties) {
+    return html`<div class="spanel sprops">
+      <h4>Properti</h4>
+      <p class="sm m">Memuat properti…</p>
+    </div>`;
+  }
+  const own = admin.properties.filter(property => property.studio_id == studio.id);
+  const editing = String(admin.editing || "");
+  const newKey = "new@" + studio.id;
+  const open = own.find(property => editing == "property-" + property.id) || null;
+  const adding = editing == "property-" + newKey;
+  let form = "";
+  if (open || adding) {
+    const key = open ? String(open.id) : newKey;
+    const fresh = { name: "", category: "Topi", qty: 1, studio_id: studio.id };
+    const { values, image, error } = propertyFormState(admin, key, open, fresh);
+    form = html`<section
+      class="pdet pform"
+      aria-label="${open ? "Detail properti " + open.name : "Properti baru di " + studio.name}"
+    >
+      <h5>${open ? "Detail Properti" : "Properti Baru"}</h5>
+      ${error ? html`<div class="ferr-top" role="alert">${error}</div>` : ""}${propertyForm({ property: open, key, values, image, studio, cancel: true })}
+    </section>`;
+  }
+  return html`<div class="spanel sprops">
+    <h4>Properti</h4>
+    ${own.length ? "" : html`<p class="sm m">Belum ada properti di studio ini.</p>`}
+    <div class="pgrid">
+      ${own.map(property => propertyCard(property, { open: property == open, note: property.category }))}<button
+        class="${adding ? "pcard add on" : "pcard add"}"
+        type="button"
+        data-action="admin:startEdit"
+        data-key="property-${newKey}"
+        aria-label="Tambah properti di ${studio.name}"
+      >
+        ${icon("plus", 28)}
+      </button>
+    </div>
+    ${form}
+  </div>`;
+}
+
 function studioRow(studio, admin, master, today) {
   const open = Boolean(admin.openStudios[studio.id]);
   const free = Number.isInteger(studio.free_slots) ? ` · ${studio.free_slots} slot kosong (14 hari)` : "";
   const meta = formatRupiah(studio.price || 0) + ` · ${studio.sessions} sesi` + free;
   const editing = admin.editing == "studio-" + studio.id;
   const detail = editing
-    ? studioForm({ studio, values: admin.drafts["studio-" + studio.id] || studio, image: admin.images[studio.id] || studio.img || "", errors: null, master })
+    ? studioForm({
+        studio,
+        values: admin.drafts["studio-" + studio.id] || studio,
+        image: admin.images[studio.id] || studio.img || "",
+        errors: null,
+        master,
+      })
     : studioDetail(studio, master);
   const body = open
-    ? html`<div class="body one">${detail}${sessionPanel(admin, studio, today)}</div>`
+    ? html`<div class="body one">${detail}${propertySection(studio, admin)}${sessionPanel(admin, studio, today)}</div>`
     : "";
   return html`<div class="acc">
     <div class="acc-h">

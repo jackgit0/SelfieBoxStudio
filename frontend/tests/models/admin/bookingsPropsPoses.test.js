@@ -65,3 +65,62 @@ test("poses: body dari isian, path API", async () => {
   await poses.deletePose(api, 6);
   assert.deepEqual(api.calls.map(call => `${call.method} ${call.path}`), ["GET /admin/poses", "POST /admin/poses", "PATCH /admin/poses/6", "DELETE /admin/poses/6"]);
 });
+
+// ---------- halaman Properti mengikuti Figma "Admin - Properti" (rencana studio-properti fase 3) ----------
+const prop = (id, category, studio_id = 1, overrides = {}) => ({ id, name: `${category} ${id}`, category, qty: 1, img: "", studio_id, studio_name: `Studio ${studio_id}`, ...overrides });
+const catalog = [prop(1, "Background"), prop(2, "Topi"), prop(3, "Topi", 2), prop(4, "Kalung", 2), prop(5, "Topi")];
+const page = (admin = {}) => properties.propertyPage({ properties: catalog, studios: [{ id: 1, name: "Mawar" }, { id: 2, name: "Melati" }], propertyStudio: "", propertyTab: null, query: "", editing: null, ...admin });
+
+test("propertyBody: studio_id dikirim sebagai angka bila ada di isian, kosong → null (server: Studio wajib dipilih); tanpa kunci → tidak dikirim", () => {
+  assert.equal(properties.propertyBody({ name: "A", category: "Topi", qty: "1", studio_id: "2" }).studio_id, 2);
+  assert.equal(properties.propertyBody({ name: "A", category: "Topi", qty: "1", studio_id: "" }).studio_id, null);
+  assert.ok(!("studio_id" in properties.propertyBody({ name: "A", category: "Topi", qty: "1" })));
+});
+
+test("propertyPage: tab per kategori dengan jumlah (Lainnya hanya bila ada), tab pertama yang berisi terpilih, kartu tab itu, kartu pertama terbuka", () => {
+  const view = page();
+  assert.equal(view.list.length, 5);
+  assert.deepEqual(view.tabs, [{ category: "Background", count: 1 }, { category: "Topi", count: 3 }, { category: "Rompi", count: 0 }, { category: "Kalung", count: 1 }, { category: "Kacamata", count: 0 }]);
+  assert.equal(view.tab, "Background");
+  assert.deepEqual(view.cards.map(card => card.id), [1]);
+  assert.equal(view.openKey, "property-1");
+  assert.equal(view.open.id, 1);
+  const withOther = properties.propertyPage({ ...page(), properties: [...catalog, prop(6, "Lainnya"), prop(7, "Aneh")] });
+  assert.deepEqual(withOther.tabs.at(-1), { category: "Lainnya", count: 2 });
+  assert.equal(page({ properties: [prop(2, "Topi")] }).tab, "Topi");
+});
+
+test("propertyPage: tab pilihan admin, saringan studio dan pencarian (nama, kategori, studio) mengubah daftar, jumlah tab dan kartu", () => {
+  const topi = page({ propertyTab: "Topi" });
+  assert.deepEqual(topi.cards.map(card => card.id), [2, 3, 5]);
+  assert.equal(topi.openKey, "property-2");
+  const melati = page({ propertyTab: "Topi", propertyStudio: "2" });
+  assert.deepEqual(melati.list.map(card => card.id), [3, 4]);
+  assert.deepEqual(melati.cards.map(card => card.id), [3]);
+  assert.equal(melati.tabs.find(tab => tab.category == "Topi").count, 1);
+  const searched = page({ query: "studio 2" });
+  assert.deepEqual(searched.list.map(card => card.id), [3, 4]);
+  assert.equal(searched.tab, "Topi");
+  assert.deepEqual(page({ query: "kalung" }).list.map(card => card.id), [4]);
+  // Lainnya kosong dan tersembunyi → kembali ke tab pertama yang berisi
+  assert.equal(page({ propertyTab: "Lainnya" }).tab, "Background");
+});
+
+test("propertyPage: kartu yang sedang diubah tetap terbuka; editing di luar tab → kartu pertama; tab kosong → form baru (kategori tab, studio saringan)", () => {
+  assert.equal(page({ propertyTab: "Topi", editing: "property-5" }).openKey, "property-5");
+  assert.equal(page({ propertyTab: "Topi", editing: "property-5" }).open.id, 5);
+  assert.equal(page({ propertyTab: "Topi", editing: "property-4" }).openKey, "property-2");
+  assert.equal(page({ editing: "pose-3" }).openKey, "property-1");
+  const adding = page({ propertyTab: "Topi", editing: "property-new" });
+  assert.equal(adding.openKey, "property-new");
+  assert.equal(adding.open, null);
+  assert.deepEqual(adding.fresh, { name: "", category: "Topi", qty: 1, studio_id: "" });
+  const empty = page({ propertyTab: "Rompi", propertyStudio: "2" });
+  assert.equal(empty.tab, "Rompi");
+  assert.deepEqual(empty.cards, []);
+  assert.equal(empty.openKey, "property-new");
+  assert.deepEqual(empty.fresh, { name: "", category: "Rompi", qty: 1, studio_id: "2" });
+  const none = properties.propertyPage({ ...page(), properties: [] });
+  assert.equal(none.tab, "Background");
+  assert.equal(none.openKey, "property-new");
+});

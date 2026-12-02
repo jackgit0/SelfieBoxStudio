@@ -1,5 +1,6 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
+import fs from "node:fs";
 import { Safe } from "../../js/core/html.js";
 import { landingView, currentSection, LANDING_SECTIONS } from "../../js/views/landing.js";
 import { sampleState } from "../helpers/fixtures.js";
@@ -54,6 +55,15 @@ test("statistik dan fasilitas dari data master; tahun di footer", () => {
   assert.match(text, /Refund otomatis jika pembatalan minimal 2 jam sebelum sesi\./);
 });
 
+test("properti disalin per studio: jumlah dari nama berbeda, galeri 4 foto dengan gambar berbeda", () => {
+  const prop = (id, name, img, studio_id) => ({ id, name, category: "Topi", qty: 1, img, studio_id });
+  const properties = [prop(1, "Topi", "/a.jpg", 1), prop(2, "Topi", "/a.jpg", 2), prop(3, "Tirai", "", 1), prop(4, "Kacamata", "/b.jpg", 1), prop(5, "Kacamata", "/b.jpg", 2), prop(6, "Kalung", "/c.jpg", 1), prop(7, "Rompi", "/d.jpg", 1), prop(8, "Syal", "/e.jpg", 1)];
+  const text = view(sampleState({ master: { properties }, runtime: { contact: { n: "", e: "", m: "", ok: "", err: "", busy: false } } }));
+  assert.match(text, /<div><b>6\+<\/b><span>Properti<\/span><\/div>/);
+  assert.match(text, /6\+ background dan aksesori siap pakai/);
+  assert.deepEqual([...text.matchAll(/<figcaption>([^<]*)<\/figcaption>/g)].map(found => found[1]), ["Topi", "Kacamata", "Kalung", "Rompi"]);
+});
+
 test("kontak: WhatsApp dan email bila diatur, selain itu kalimat formulir", () => {
   assert.match(view(), /Hubungi kami lewat formulir\./);
   const text = view(undefined, { wa: "62812", email: "cs@x.id" });
@@ -79,4 +89,17 @@ test("currentSection: bagian terakhir yang atasnya ≤ 200, join dihitung Ketera
   assert.equal(currentSection({ tops: { ...tops, join: 100 }, innerHeight: 900, scrollY: 1000, scrollHeight: 5000 }), "keterangan");
   assert.equal(currentSection({ tops: {}, innerHeight: 900, scrollY: 0, scrollHeight: 5000 }), "home");
   assert.equal(currentSection({ tops, innerHeight: 900, scrollY: 4096, scrollHeight: 5000 }), "kontak");
+});
+
+test("CSS ≤760px: Fasilitas, Cara kerja, Informasi penting dan galeri properti tetap dua kolom, ringkas, tanpa gradient (fase 5b)", () => {
+  const css = fs.readFileSync(new URL("../../css/pages/landing.css", import.meta.url), "utf8");
+  const mobile = css.slice(css.indexOf("@media (max-width:760px)"));
+  assert.ok(mobile.length < css.length, "ada blok ≤760px");
+  assert.match(mobile, /\.fgrid,\.steps4,\.info\{grid-template-columns:repeat\(2,1fr\);gap:10px\}/);
+  assert.doesNotMatch(mobile, /\.fgrid,\.steps4,\.info\{grid-template-columns:1fr\}/);
+  assert.match(mobile, /\.pgal\{grid-template-columns:repeat\(2,1fr\);gap:10px\}/);
+  assert.match(mobile, /\.pgal \.simg\{height:120px/);
+  assert.match(mobile, /\.fcard,\.stp,\.info \.card\{padding:14px\}/);
+  assert.match(mobile, /\.fic\{width:36px;height:36px;border-radius:10px/);
+  assert.doesNotMatch(css, /gradient/);
 });

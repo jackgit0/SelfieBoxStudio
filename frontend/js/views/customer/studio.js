@@ -31,9 +31,18 @@ function propertyCard(property) {
   </div>`;
 }
 
-function propertySection(master, selected) {
-  const categories = [ALL_CATEGORIES, ...new Set(master.properties.map(categoryOf))];
-  const shown = master.properties.filter(property => selected === ALL_CATEGORIES || categoryOf(property) === selected);
+// hanya properti milik studio ini (satu properti = satu studio, Jumlah sendiri); tanpa properti → pesan, tanpa tab
+function propertySection(master, studio, selected) {
+  const own = master.properties.filter(property => property.studio_id == studio.id);
+  if (!own.length) {
+    return html`<div>
+      <h2 class="h2">Properti</h2>
+      <p class="sub">Background dan aksesori yang tersedia di studio ini.</p>
+      <div class="props"><p class="m">Belum ada properti untuk studio ini.</p></div>
+    </div>`;
+  }
+  const categories = [ALL_CATEGORIES, ...new Set(own.map(categoryOf))];
+  const shown = own.filter(property => selected === ALL_CATEGORIES || categoryOf(property) === selected);
   const tabs = categories.map(
     category =>
       html`<button
@@ -87,6 +96,6 @@ export function studioView(state, match) {
           </div>
         </div>
       </div>
-      ${propertySection(master, persisted.pCat || ALL_CATEGORIES)}
+      ${propertySection(master, studio, persisted.pCat || ALL_CATEGORIES)}
     </div>`;
 }

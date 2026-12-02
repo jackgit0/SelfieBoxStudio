@@ -67,7 +67,7 @@ export function backgroundModal(backgrounds, selectedId) {
     className: "bgmodal",
     body: backgrounds.length
       ? html`<div class="bggrid" role="radiogroup" aria-label="Background">${swatches}</div>`
-      : html`<p class="m">Belum ada background. Tambahkan di Admin → Properti (kategori Background).</p>`,
+      : html`<p class="m">Studio ini belum punya background. Tambahkan di Admin → Properti (kategori Background).</p>`,
     buttons: [
       { label: "Batal", value: null, style: "ghost" },
       { label: "PILIH", value: "ok", style: "bgpick" },
@@ -186,7 +186,7 @@ function poseCard(master) {
 
 function runningScreen(state, live) {
   const session = live.data.session;
-  const backgrounds = backgroundsOf(state.master);
+  const backgrounds = backgroundsOf(state.master, live.studioId);
   const chosen = backgrounds.find(item => item.id == (live.backgrounds || {})[session.id]);
   const timerPills = SELF_TIMERS.map(
     seconds =>

@@ -95,10 +95,19 @@ export function createStudioController({
   }
 
   function bulkSummary(answer) {
-    const skipped = answer.skipped_running
-      ? ` ${answer.skipped_running} sesi yang sedang berlangsung dilewati.`
-      : "";
+    const skipped = answer.skipped_running ? ` ${answer.skipped_running} sesi yang sedang berlangsung dilewati.` : "";
     return `${answer.deleted} sesi dihapus.${skipped}` + adminModels().studios.cancelledSummary(answer);
+  }
+
+  // form yang terbuka milik studio ini: Detail Studio, properti studio ini (property-<id>) atau properti baru di sini (property-new@<id>)
+  function editsInStudio(id) {
+    const editing = String(adminState().editing || "");
+    const own = (adminState().properties || []).filter(property => property.studio_id == id);
+    return (
+      editing == "studio-" + id ||
+      editing == "property-new@" + id ||
+      own.some(property => editing == "property-" + property.id)
+    );
   }
 
   const controller = {
@@ -177,20 +186,23 @@ export function createStudioController({
 
     // ---------- admin: Daftar Studio (/admin/studios) ----------
     // kait after halaman: daftar studio sekali, lalu sesi bulan yang tampil untuk setiap studio yang terbuka
+    // properti (bagian Properti di Detail Studio) dimuat sekali begitu ada studio yang terbuka
     loadStudios() {
       const loading = adminCore.load("studios", () => adminModels().studios.loadStudios(api), []);
-      for (const studio of adminState().studios || []) {
-        if (adminState().openStudios[studio.id]) {
-          controller.loadSessions(studio.id);
-        }
+      const opened = (adminState().studios || []).filter(studio => adminState().openStudios[studio.id]);
+      for (const studio of opened) {
+        controller.loadSessions(studio.id);
+      }
+      if (opened.length) {
+        adminCore.load("properties", () => adminModels().properties.loadProperties(api), []);
       }
       return loading;
     },
 
-    // menutup studio yang sedang diubah = Batal (isian dan gambar yang belum disimpan dibuang)
+    // menutup studio yang sedang diubah = Batal (isian dan gambar yang belum disimpan dibuang); juga properti studio itu yang sedang diubah
     toggleStudio({ id }) {
       const open = adminState().openStudios;
-      if (open[id] && adminState().editing == "studio-" + id) {
+      if (open[id] && editsInStudio(id)) {
         adminCore.stopEditing();
       }
       updateAdmin({ openStudios: { ...open, [id]: !open[id] } }, { silent: false });
@@ -317,6 +329,7 @@ export function createStudioController({
             images: without(adminState().images, id),
             drafts: without(adminState().drafts, key),
             studios: null,
+            properties: null, // nama studio di daftar properti ikut berubah
           });
           adminCore.stopEditing();
           await reloadMaster();
@@ -349,6 +362,7 @@ export function createStudioController({
         }
         updateAdmin({
           studios: null,
+          properties: null, // properti studio yang dihapus disembunyikan server
           bookings: null,
           transactions: null,
           revenue: null,
@@ -554,7 +568,12 @@ export function createStudioController({
           addingSessionFor: null,
           drafts: {
             ...adminState().drafts,
-            [key]: { date: source.date || day, start: source.start || "09:00", end: source.end || "09:50", repeat: "1" },
+            [key]: {
+              date: source.date || day,
+              start: source.start || "09:00",
+              end: source.end || "09:50",
+              repeat: "1",
+            },
           },
         },
         { silent: false },

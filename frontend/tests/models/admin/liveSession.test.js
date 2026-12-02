@@ -40,9 +40,12 @@ test("photoLimit = 2 × kuota paket; timer foto 3/5 detik (Figma)", () => {
   assert.deepEqual(live.SELF_TIMERS, [3, 5]);
 });
 
-test("backgroundsOf: properti kategori/tipe Background; backgroundFill: warna pertama, null tanpa warna", () => {
-  const master = sampleMaster({ properties: [{ id: 1, category: "Background", bg: "#c33,#a22" }, { id: 2, category: "Topi" }, { id: 3, type: "background", img: "/media/x.jpg" }] });
-  assert.deepEqual(live.backgroundsOf(master).map(item => item.id), [1, 3]);
+test("backgroundsOf: properti kategori/tipe Background milik studio sesi saja; backgroundFill: warna pertama, null tanpa warna", () => {
+  const master = sampleMaster({ properties: [{ id: 1, category: "Background", bg: "#c33,#a22", studio_id: 2 }, { id: 2, category: "Topi", studio_id: 2 }, { id: 3, type: "background", img: "/media/x.jpg", studio_id: 2 }, { id: 4, category: "Background", bg: "#000", studio_id: 1 }] });
+  assert.deepEqual(live.backgroundsOf(master, 2).map(item => item.id), [1, 3]);
+  assert.deepEqual(live.backgroundsOf(master, "1").map(item => item.id), [4]);
+  assert.deepEqual(live.backgroundsOf(master, 3), []); // tanpa jatuh ke studio lain
+  assert.deepEqual(live.backgroundsOf(master), []);
   assert.equal(live.backgroundFill(master.properties[0]), "#c33");
   assert.equal(live.backgroundFill(master.properties[2]), null);
   assert.equal(live.backgroundFill(null), null);

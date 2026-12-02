@@ -67,10 +67,23 @@ if (!flag('drop_addons_promo_v1')) { // lingkup IMK: properti hanya tampilan (ta
   const has = (t, c) => db.prepare(`PRAGMA table_info(${t})`).all().some(x => x.name === c);
   db.exec('PRAGMA foreign_keys=OFF'); db.exec('BEGIN'); // property.vibe_id ada di foreign key: kolom itu tidak bisa DROP COLUMN, tabel dibangun ulang (id tetap)
   try { for (const c of ['setup_json', 'promo_disc', 'promo_code']) if (has('booking', c)) db.exec(`ALTER TABLE booking DROP COLUMN ${c}`);
-    if (['price', 'vibe_id', 'used_count'].some(c => has('property', c))) db.exec(`CREATE TABLE property_new(id INTEGER PRIMARY KEY,name TEXT,type TEXT,img_url TEXT,extra TEXT,category TEXT,qty INTEGER DEFAULT 1,img TEXT);
-INSERT INTO property_new(id,name,type,img_url,extra,category,qty,img) SELECT id,name,type,img_url,extra,category,qty,img FROM property; DROP TABLE property; ALTER TABLE property_new RENAME TO property;`);
+    const sc = has('property', 'studio_id') ? ',studio_id' : ''; // studio_id (migrasi property_studio_v1 di bawah) ikut disalin bila sudah ada
+    if (['price', 'vibe_id', 'used_count'].some(c => has('property', c))) db.exec(`CREATE TABLE property_new(id INTEGER PRIMARY KEY,name TEXT,type TEXT,img_url TEXT,extra TEXT,category TEXT,qty INTEGER DEFAULT 1,img TEXT${sc && ',studio_id INTEGER REFERENCES studio(id)'});
+INSERT INTO property_new(id,name,type,img_url,extra,category,qty,img${sc}) SELECT id,name,type,img_url,extra,category,qty,img${sc} FROM property; DROP TABLE property; ALTER TABLE property_new RENAME TO property;`);
     db.exec('DROP TABLE IF EXISTS promo; DROP TABLE IF EXISTS vibe;');
     setFlag('drop_addons_promo_v1'); db.exec('COMMIT'); } catch (e) { db.exec('ROLLBACK'); throw e; } finally { db.exec('PRAGMA foreign_keys=ON'); } }
+// ---- properti milik satu studio (setelah drop_addons_promo_v1: blok itu membangun ulang tabel property dengan daftar kolom tetap) ----
+addCol('property', 'studio_id', 'INTEGER REFERENCES studio(id)');
+if (fresh) { // seed: tema per studio (seed.json studio_id); properti desain dibagi, nama yang sama di Studio Anggrek jadi baris sendiri dengan jumlahnya sendiri
+  seed.PROP.forEach(p => db.prepare('UPDATE property SET studio_id=? WHERE id=?').run(p.studio_id, p.id));
+  [['Tirai Merah', 1], ['Topi Klasik', 1], ['Topi Sport', 2], ['Kacamata Aviator', 2]].forEach(([n, sid]) => db.prepare('UPDATE property SET studio_id=? WHERE name=? AND studio_id IS NULL').run(sid, n));
+  const cp = db.prepare('INSERT INTO property(name,type,img_url,extra,category,qty,img,studio_id) SELECT name,type,img_url,extra,category,?,img,3 FROM property WHERE name=? AND studio_id!=3 ORDER BY id LIMIT 1');
+  [['Tirai Hitam', 1], ['Putih Polos', 1], ['Topi Klasik', 3], ['Kacamata Aviator', 1]].forEach(([n, qty]) => cp.run(qty, n)); }
+if (!flag('property_studio_v1')) { // properti lama tanpa studio: milik studio hidup pertama, disalin (nama, kategori, jumlah, gambar, extra) ke setiap studio hidup lainnya; tanpa studio hidup dilewati, dicoba lagi saat start berikutnya
+  const live = db.prepare('SELECT id FROM studio WHERE deleted_at IS NULL ORDER BY id').all().map(r => r.id);
+  if (live.length) { db.exec('BEGIN'); try { const cp = db.prepare('INSERT INTO property(name,type,img_url,extra,category,qty,img,studio_id) SELECT name,type,img_url,extra,category,qty,img,? FROM property WHERE id=?');
+    for (const { id } of db.prepare('SELECT id FROM property WHERE studio_id IS NULL ORDER BY id').all()) { db.prepare('UPDATE property SET studio_id=? WHERE id=?').run(live[0], id); live.slice(1).forEach(sid => cp.run(sid, id)); }
+    setFlag('property_studio_v1'); db.exec('COMMIT'); } catch (e) { db.exec('ROLLBACK'); throw e; } } }
 const hasCol = (t, c) => db.prepare(`PRAGMA table_info(${t})`).all().some(x => x.name === c);
 if (!flag('drop_studio_address_v1')) { // studio tanpa alamat (satu lokasi usaha, ditampilkan dari config.js di frontend)
   db.exec('BEGIN'); try { if (hasCol('studio', 'address')) db.exec('ALTER TABLE studio DROP COLUMN address'); setFlag('drop_studio_address_v1'); db.exec('COMMIT'); } catch (e) { db.exec('ROLLBACK'); throw e; } }

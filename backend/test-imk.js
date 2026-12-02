@@ -83,7 +83,7 @@ CREATE TABLE IF NOT EXISTS setup_preference(user_id INTEGER PRIMARY KEY REFERENC
     for (const m of ['GET', 'POST']) { const r = await call(m, '/admin/promos', m === 'POST' ? { code: 'HEMAT', kind: 'nominal', value: 5000 } : null, AD); ok(r.s === 404 && r.j.error === 'Endpoint tidak ada', `${m} /api/admin/promos sudah tidak ada (404)`); }
     ok((await call('DELETE', '/admin/promos/1', null, AD)).s === 404, 'DELETE /api/admin/promos/:id sudah tidak ada (404)');
     const m = (await call('GET', '/master')).j; ok(!('VIBES' in m) && m.PROP.length > 0 && m.PROP.every(p => !('price' in p) && !('vibe_id' in p) && 'qty' in p && 'category' in p), '/api/master tanpa VIBES; properti tanpa price/vibe_id');
-    const np = await call('POST', '/admin/properties', { name: 'Kalung Mutiara', category: 'Kalung', qty: 3, price: 7000 }, AD); ok(np.s === 200 && np.j.id, 'admin menambah properti tanpa harga (field price diabaikan)');
+    const np = await call('POST', '/admin/properties', { name: 'Kalung Mutiara', category: 'Kalung', qty: 3, price: 7000, studio_id: 1 }, AD); ok(np.s === 200 && np.j.id, 'admin menambah properti tanpa harga (field price diabaikan)');
     const ap = (await call('GET', '/admin/properties', null, AD)).j; ok(ap.some(p => p.id === np.j.id && p.qty === 3) && ap.every(p => !('price' in p) && !('used_count' in p) && !('vibe_id' in p)), '/api/admin/properties tanpa price/used_count/vibe_id');
     ok((await call('PATCH', `/admin/properties/${np.j.id}`, { qty: 0 }, AD)).s === 200 && (await call('GET', '/master')).j.PROP.find(p => p.id === np.j.id).qty === 0, 'admin mengubah qty properti (0 = habis)');
     // 5. frontend
@@ -355,6 +355,57 @@ ALTER TABLE booking ADD COLUMN setup_json TEXT; ALTER TABLE booking ADD COLUMN p
     { const r = await get('/js/main.js'); ok(r.s === 200 && r.t.startsWith('text/javascript'), 'berkas yang ada tetap disajikan apa adanya (/js/main.js)'); }
   }
   await down(srv);
+
+  // ===== Properti milik satu studio (imk/dev/studio-properti-plan fase 2, keputusan 1, 2, 7, 9, asumsi C dan F) =====
+  srv = start('ps'); await up();
+  { const rows = (k, s) => { const D = new DatabaseSync(DB(k)); const r = D.prepare(s).all(); D.close(); return r; };
+    const AD = (await call('POST', '/admin/login', { username: 'adminstudio', password: 'Admin#12345' })).j.token;
+    // database baru: setiap properti punya studio yang belum dihapus, sebaran sesuai tema (keputusan 7)
+    const all = rows('ps', 'SELECT p.name,p.qty,p.studio_id,s.deleted_at FROM property p LEFT JOIN studio s ON s.id=p.studio_id ORDER BY p.id');
+    ok(all.length === 28 && all.every(p => p.studio_id && p.deleted_at === null), 'database baru: 28 properti, semuanya milik studio yang belum dihapus');
+    const at = (name, sid) => all.filter(p => p.name === name && p.studio_id === sid);
+    ok(at('Tirai Hitam', 1).length === 1 && at('Putih Polos', 1).length === 1 && at('Tirai Merah', 1).length === 1 && at('Diner 70s', 2).length === 1 && at('Holografik', 2).length === 1 && at('Taman Hijau', 3).length === 1, 'database baru: tema Classic/Minimalis di Mawar, Retro/Y2K di Melati, Taman di Anggrek');
+    ok(at('Topi Klasik', 1)[0]?.qty === 2 && at('Topi Klasik', 3)[0]?.qty === 3 && at('Kacamata Aviator', 2)[0]?.qty === 2 && at('Kacamata Aviator', 3)[0]?.qty === 1 && at('Topi Sport', 2).length === 1 && at('Tirai Hitam', 3).length === 1 && at('Putih Polos', 3).length === 1, 'database baru: nama bersama di Anggrek jadi baris sendiri dengan jumlahnya sendiri');
+    ok(rows('ps', "SELECT 1 FROM setting WHERE key='property_studio_v1'").length === 1, 'database baru: flag property_studio_v1 tercatat');
+    // rute admin: studio wajib dan harus studio yang belum dihapus
+    for (const [b, why] of [[{}, 'tanpa studio'], [{ studio_id: 999 }, 'studio tidak ada'], [{ studio_id: 'x' }, 'studio bukan angka']]) { const r = await call('POST', '/admin/properties', { name: 'Rompi Uji', category: 'Rompi', qty: 1, ...b }, AD); ok(r.s === 400 && r.j.error === 'Studio wajib dipilih', `tambah properti ${why}: 400 "Studio wajib dipilih"`); }
+    const np = await call('POST', '/admin/properties', { name: 'Rompi Uji', category: 'Rompi', qty: 2, studio_id: 2 }, AD); ok(np.s === 200 && np.j.id, 'tambah properti dengan studio_id');
+    const lp = (await call('GET', '/admin/properties', null, AD)).j.find(p => p.id === np.j.id); ok(lp && lp.studio_id === 2 && lp.studio_name === 'Studio Melati', 'daftar admin memuat studio_id dan studio_name');
+    const dup = await call('POST', '/admin/properties', { name: '  rompi uji ', category: 'Rompi', qty: 1, studio_id: 2 }, AD); ok(dup.s === 409 && dup.j.error === 'Properti dengan nama ini sudah ada di studio ini', 'nama sama di studio yang sama: 409 (tanpa beda huruf besar/spasi)');
+    const other = await call('POST', '/admin/properties', { name: 'Rompi Uji', category: 'Rompi', qty: 5, studio_id: 3 }, AD); ok(other.s === 200, 'nama sama di studio lain boleh');
+    ok((await call('PATCH', `/admin/properties/${other.j.id}`, { studio_id: 2 }, AD)).s === 409, 'pindah ke studio yang sudah punya nama itu: 409');
+    ok((await call('PATCH', `/admin/properties/${np.j.id}`, { qty: 4 }, AD)).s === 200, 'ubah properti tanpa mengirim studio_id: studio lama dipakai');
+    ok((await call('PATCH', `/admin/properties/${np.j.id}`, { studio_id: 0 }, AD)).s === 400, 'ubah ke studio kosong ditolak');
+    const mv = await call('PATCH', `/admin/properties/${np.j.id}`, { studio_id: 1 }, AD); ok(mv.s === 200 && (await call('GET', '/admin/properties', null, AD)).j.find(p => p.id === np.j.id).studio_name === 'Studio Mawar', 'properti dipindah ke studio lain');
+    const mp = (await call('GET', '/master')).j.PROP; ok(mp.length && mp.every(p => Number.isInteger(p.studio_id)) && mp.find(p => p.id === np.j.id).studio_id === 1, '/api/master: PROP memuat studio_id');
+    // studio dihapus (soft delete): propertinya disembunyikan di admin dan /api/master, baris tetap ada (asumsi C)
+    const del = await call('DELETE', '/admin/studios/3?confirm=1', null, AD); ok(del.s === 200, 'fixture: Studio Anggrek dihapus');
+    ok(!(await call('GET', '/admin/properties', null, AD)).j.some(p => p.studio_id === 3) && !(await call('GET', '/master')).j.PROP.some(p => p.studio_id === 3), 'properti studio yang dihapus tidak tampil di admin maupun /api/master');
+    ok(rows('ps', 'SELECT 1 FROM property WHERE studio_id=3').length > 0, 'baris properti studio yang dihapus tetap ada di database');
+    ok((await call('POST', '/admin/properties', { name: 'Rompi Lagi', category: 'Rompi', studio_id: 3 }, AD)).j.error === 'Studio wajib dipilih', 'studio yang dihapus tidak bisa dipilih');
+  }
+  await down(srv);
+  // database sebelum rencana: 3 studio hidup + 1 terhapus, 4 properti tanpa studio_id, flag dihapus → disalin ke setiap studio hidup
+  { const D = new DatabaseSync(DB('ps')); D.exec('PRAGMA foreign_keys=OFF');
+    D.exec(`UPDATE studio SET deleted_at=NULL WHERE id=3; INSERT INTO studio(id,name,description,deleted_at) VALUES(9,'Studio Lama','x',1);
+CREATE TABLE property_old(id INTEGER PRIMARY KEY,name TEXT,type TEXT,img_url TEXT,extra TEXT,category TEXT,qty INTEGER DEFAULT 1,img TEXT);
+INSERT INTO property_old(id,name,type,extra,category,qty,img) VALUES(101,'Tirai Hitam','background','#222,#666','Background',1,NULL),(102,'Topi Klasik','accessory',NULL,'Topi',2,'/img/prop-topi-klasik.jpg'),(103,'Kalung Mutiara','accessory',NULL,'Kalung',0,NULL),(104,'Kacamata Bulat','accessory','🕶️','Kacamata',3,NULL);
+DROP TABLE property; ALTER TABLE property_old RENAME TO property; DELETE FROM setting WHERE key='property_studio_v1';`); D.close(); }
+  const KEY = 'SELECT name,type,img_url,extra,category,qty,img FROM property';
+  const orig = rows => JSON.stringify(rows.map(({ studio_id, id, ...r }) => r));
+  const propsBefore = (() => { const D = new DatabaseSync(DB('ps')); const r = D.prepare(KEY + ' ORDER BY id').all(); D.close(); return r; })();
+  for (const round of [1, 2]) {
+    srv = start('ps'); await up(); await down(srv);
+    const D = new DatabaseSync(DB('ps')), all = D.prepare('SELECT id,studio_id,' + KEY.slice(7) + ' ORDER BY id').all(), f = D.prepare("SELECT 1 FROM setting WHERE key='property_studio_v1'").get(); D.close();
+    ok(all.length === 12 && f, `migrasi (start ke-${round}): 4 properti x 3 studio hidup = 12 baris, flag tercatat`);
+    ok(orig(all.filter(p => p.id >= 101 && p.id <= 104)) === orig(propsBefore) && all.filter(p => p.id >= 101 && p.id <= 104).every(p => p.studio_id === 1), `migrasi (start ke-${round}): properti asli tetap dengan id dan isi sama, milik studio hidup pertama`);
+    ok([2, 3].every(s => orig(all.filter(p => p.studio_id === s)) === orig(propsBefore)) && !all.some(p => p.studio_id === 9), `migrasi (start ke-${round}): salinan lengkap di studio 2 dan 3, tidak ada di studio yang dihapus`);
+  }
+  // tanpa studio hidup: migrasi dilewati, flag tidak dicatat (asumsi F)
+  { const D = new DatabaseSync(DB('ps')); D.exec(`UPDATE studio SET deleted_at=1; UPDATE property SET studio_id=NULL; DELETE FROM setting WHERE key='property_studio_v1';`); D.close(); }
+  srv = start('ps'); await up(); await down(srv);
+  { const D = new DatabaseSync(DB('ps')); const c = D.prepare('SELECT COUNT(*) c FROM property').get().c, nul = D.prepare('SELECT COUNT(*) c FROM property WHERE studio_id IS NULL').get().c, f = D.prepare("SELECT 1 FROM setting WHERE key='property_studio_v1'").get(); D.close();
+    ok(c === 12 && nul === 12 && !f, 'tanpa studio hidup: migrasi dilewati dan flag tidak dicatat (berjalan lagi di start berikutnya)'); }
 
   console.log(`\n${n} tes lulus`); fs.rmSync(TMP, { recursive: true, force: true }); process.exit(0);
 })().catch(async e => { console.error('✘ GAGAL:', e.message); if (srv) await down(srv); process.exit(1); });

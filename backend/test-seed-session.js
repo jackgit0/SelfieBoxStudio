@@ -83,7 +83,14 @@ const JPG = 'data:image/jpeg;base64,/9j/4AAQSkZJRgABAQEASABIAAD/2wBDAP//////////
     ok(r.status === 0 && /Sesi demo dibuat: .* 15:00-15:50/.test(r.stdout) && /Admin → Booking/.test(r.stdout), 'seed:demo DEMO_DATA=1 pukul 15.20: sesi demo 15.00-15.50 dibuat, langkah check-in dicetak');
     ok(b4 && b4.status === 'Terbayar' && !b4.checked_in_at, 'booking sesi demo: Terbayar, belum check-in');
     const d = (await call('GET', `/admin/bookings/${b4.id}`, null, AD2)).j; ok(!d.checkin_block, 'Detail booking: tombol Check-in aktif setelah seed:demo'); }
+  // properti demo per studio (imk/dev/studio-properti-plan keputusan 8): upsert menurut (nama, studio), dijalankan ulang tidak menggandakan
+  const demoProps = async () => { const t = (await call('POST', '/admin/login', { username: 'admindemo', password: 'Admin12345x' })).j.token; return (await call('GET', '/admin/properties', null, t)).j.filter(p => ['Kalung Mutiara', 'Rompi Denim'].includes(p.name)).map(p => `${p.name}@${p.studio_id}:${p.category}:${p.qty}`).sort().join(' '); };
+  const WANT = 'Kalung Mutiara@1:Kalung:2 Kalung Mutiara@2:Kalung:4 Rompi Denim@2:Rompi:0 Rompi Denim@3:Rompi:3';
+  ok(await demoProps() === WANT, 'seed:demo DEMO_DATA=1: Kalung Mutiara di studio 1 dan 2 (2, 4), Rompi Denim di studio 3 dan 2 (3, 0)');
+  { const t = (await call('POST', '/admin/login', { username: 'admindemo', password: 'Admin12345x' })).j.token, k = (await call('GET', '/admin/properties', null, t)).j.find(p => p.name === 'Kalung Mutiara' && p.studio_id === 1);
+    ok((await call('PATCH', `/admin/properties/${k.id}`, { qty: 9 }, t)).s === 200, 'fixture: jumlah Kalung Mutiara di studio 1 diubah admin'); }
   { const r = node('seed-demo.js', at('21:10')); ok(r.status === 0 && /Sesi demo dilewati/.test(r.stderr) && /08\.00-20\.50/.test(r.stderr) && /seed:session/.test(r.stderr), 'seed:demo di luar jam sesi: tetap berhasil, sesi demo dilewati dengan peringatan'); }
+  ok(await demoProps() === WANT, 'seed:demo dijalankan ulang: properti demo tidak berganda, jumlahnya kembali ke nilai demo');
   fs.writeFileSync(ENVF, envText([]));
   { const r = node('seed-demo.js', at('15:25')); ok(r.status === 0 && !/Sesi demo/.test(r.stdout + r.stderr), 'seed:demo tanpa DEMO_DATA: tidak membuat sesi demo'); }
 

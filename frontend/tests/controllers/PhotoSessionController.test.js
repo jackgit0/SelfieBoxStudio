@@ -9,6 +9,7 @@ import { createFakeApi } from "../helpers/fakeApi.js";
 import { createFakeUi } from "../helpers/fakeUi.js";
 import { createFakeStorage } from "../helpers/fakeStorage.js";
 import { sampleState } from "../helpers/fixtures.js";
+import { flat } from "../helpers/markup.js";
 
 // timer palsu: interval dijalankan manual lewat fire(delay), timeout lewat runTimeouts()
 function fakeTimers() {
@@ -219,7 +220,7 @@ test("setTimer: 3 atau 5 detik", () => {
 });
 
 test("shoot: hitung mundur timer foto dengan detak tiap detik, lalu foto (warna background pilihan) diunggah dan masuk strip", async () => {
-  const { store, api, log, timers, screen, controller } = setup({ live: { data: liveAnswer("running"), backgrounds: { 41: 1 } }, responses: { "POST /admin/photo-sessions/41/photos": { body: { id: 90, t: 1000 } } } });
+  const { store, api, log, timers, screen, controller } = setup({ live: { data: liveAnswer("running"), backgrounds: { 41: 4 } }, responses: { "POST /admin/photo-sessions/41/photos": { body: { id: 90, t: 1000 } } } });
   controller.enter(routeMatch(2));
   await settle();
   controller.shoot();
@@ -276,10 +277,12 @@ test("deletePhoto: DELETE /admin/photos/:id, strip diperbarui; galat → toast",
 });
 
 test("pickBackground: modal Pilih Background; PILIH → disimpan per sesi + toast; Batal → tidak berubah", async () => {
-  const picked = setup({ live: { data: liveAnswer("running") }, modalAnswers: [{ value: "ok", data: 1 }] });
+  const picked = setup({ live: { data: liveAnswer("running") }, modalAnswers: [{ value: "ok", data: 4 }] });
   await picked.controller.pickBackground();
   assert.equal(picked.ui.modals[0].title, "Pilih Background");
-  assert.deepEqual(live(picked.store).backgrounds, { 41: 1 });
+  // hanya background studio sesi (Mawar, id 2): salinan Latar Merah id 4, bukan id 1 milik Melati
+  assert.deepEqual([...flat(picked.ui.modals[0].body).matchAll(/name="bg" value="(\d+)"/g)].map(found => found[1]), ["4"]);
+  assert.deepEqual(live(picked.store).backgrounds, { 41: 4 });
   assert.equal(picked.store.get().runtime.toast.message, "Background diganti ke Latar Merah.");
   const cancelled = setup({ live: { data: liveAnswer("running") }, modalAnswers: [{ value: null, data: 1 }] });
   await cancelled.controller.pickBackground();

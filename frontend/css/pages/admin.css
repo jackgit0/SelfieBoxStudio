@@ -18,7 +18,7 @@
 .schip{position:relative}.schip.sel{border-color:var(--blue);background:var(--blue-50);color:var(--blue-d)}.schip:disabled{opacity:.45;cursor:not-allowed}.schip:disabled:hover{background:#fff}
 .schk{position:absolute;top:6px;left:6px;display:flex;align-items:center;justify-content:center;width:16px;height:16px;border:1.5px solid var(--line);border-radius:4px;background:#fff;color:#fff}.schip.sel .schk{border-color:var(--blue);background:var(--blue)}
 .sform{margin-top:14px;padding:14px 16px;border:1px solid var(--line-2);border-radius:var(--r-md);background:var(--bg)}.srow{display:grid;grid-template-columns:repeat(auto-fit,minmax(120px,1fr));gap:10px;margin-top:6px}
-.spanel{border:1px solid var(--line);border-radius:var(--r-md);padding:16px 20px}.spanel>h4,.spanel>.row>h4{font-size:17px;font-weight:500;margin-bottom:6px}.sgrid{display:grid;grid-template-columns:1fr 1fr;gap:28px}
+.spanel{border:1px solid var(--line);border-radius:var(--r-md);padding:16px 20px}.spanel>h4,.spanel>.row>h4{font-size:17px;font-weight:500;margin-bottom:6px}.spanel>.row.sp{margin-bottom:14px}.spanel>.row>h4{margin-bottom:0}.sgrid{display:grid;grid-template-columns:1fr 1fr;gap:28px}
 .thumb{width:100%;aspect-ratio:16/9;border-radius:18px;background:var(--blue-100) center/cover no-repeat;display:flex;align-items:center;justify-content:center;color:var(--muted)}
 /* Tambah Studio: galat isian (Figma 592:5056, 592:5140), Ringkasan Studio (592:4329), toast Berhasil (592:4689) */
 .ferr{color:#a73333;font-size:12px;margin-top:4px}.ferr-top{display:flex;align-items:center;gap:8px;background:#fdeeee;border:1px solid #e9a3a3;color:#a73333;border-radius:12px;padding:10px 14px;margin-bottom:12px;font-size:13px;font-weight:500}
@@ -39,3 +39,18 @@ input.inv{border-color:var(--red)}.thumb.inv{outline:2px dashed var(--red);outli
 /* Check-in di panel Detail Booking (pelanggan sudah datang; sesi dimulai dari tablet studio) */
 .cibox{display:flex;flex-wrap:wrap;align-items:center;gap:8px 12px;margin:10px 0 4px;padding:10px 12px;border-radius:12px;background:var(--blue-50)}.cibox.ok{flex-wrap:nowrap;align-items:flex-start;color:var(--green)}.cibox.ok svg{flex:none;margin-top:2px}.cibox .btn:disabled{opacity:.5;cursor:not-allowed}
 .tbl tr.click{cursor:pointer}.tbl tr.click:hover td{background:var(--blue-50)}.rowlink{border:0;background:none;padding:0;margin:0;font:inherit;color:inherit;text-align:left}.rowlink:focus-visible{outline:3px solid var(--blue-dd);outline-offset:2px;border-radius:4px}
+/* Daftar Properti (Figma "Admin - Properti"): tab kategori bergaris bawah + saringan studio, grid kartu, kartu "+", panel kanan (.bgrid.open + .bdet) */
+.ptop{align-items:flex-end;flex-wrap:wrap;gap:8px 12px;border-bottom:1px solid var(--line-2);margin-bottom:16px}.ptabs{display:flex;gap:2px;min-width:0;overflow-x:auto}
+.ptab{border:0;border-bottom:2px solid transparent;background:none;padding:10px 12px;font-size:14px;color:var(--muted-2);white-space:nowrap}.ptab:hover{color:var(--ink-2)}.ptab.on{color:var(--blue);border-bottom-color:var(--blue);font-weight:600}
+.pfilter{width:auto;min-height:36px;padding:5px 12px;margin-bottom:6px}
+.pgrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:14px;margin-bottom:14px}
+.pcard{display:flex;flex-direction:column;align-items:stretch;gap:4px;padding:10px;border:1px solid var(--line);border-radius:var(--r-md);background:var(--surface);color:var(--ink);font:inherit;text-align:left;cursor:pointer}
+.pcard:hover{background:var(--blue-50)}.pcard.on{border-color:var(--blue);box-shadow:0 0 0 3px var(--blue-100)}.pcard b{font-size:14px;font-weight:500;overflow-wrap:anywhere}.pcard small{font-size:12px}
+.pcimg{display:flex;align-items:center;justify-content:center;aspect-ratio:1;margin-bottom:4px;border-radius:12px;background:var(--blue-100) center/cover no-repeat;color:var(--muted)}
+.pcard.add{align-items:center;justify-content:center;min-height:180px;border-style:dashed;color:var(--blue)}
+.pcard:focus-visible,.ptab:focus-visible{outline:3px solid var(--blue-dd);outline-offset:2px}
+.pdet label.sm{display:block;margin:12px 0 4px}.pthumb.big{width:100%;height:auto;aspect-ratio:4/3;border-radius:18px}.pact{gap:8px;margin-top:16px}.pact .btn{flex:1}
+/* Properti di Detail Studio (rencana studio-properti fase 4): grid kartu studio ini, kartu "+" terbuka, form di bawah grid, Studio sebagai teks tetap */
+.sprops .pgrid{grid-template-columns:repeat(auto-fill,minmax(130px,1fr))}.sprops .pcard.add{min-height:150px}.pcard.add.on{border-style:solid;border-color:var(--blue);box-shadow:0 0 0 3px var(--blue-100)}
+.pform{max-width:460px;padding:14px 16px;border:1px solid var(--line-2);border-radius:var(--r-md);background:var(--bg)}.pform h5{font-size:15px;font-weight:500;margin:0 0 4px}.pform .pthumb.big{max-width:220px}
+.pdet .plab{display:block;margin:12px 0 4px}.pfix{margin:0;padding:10px 14px;border:1px solid var(--line-2);border-radius:12px;background:var(--surface);color:var(--ink-2);overflow-wrap:anywhere}

@@ -62,8 +62,12 @@ export function createAdminState() {
     bookings: null,
     bookingFilter: "",
     bookingDetail: null,
-    // Properti dan Pose
+    // Properti (Figma "Admin - Properti"): saringan studio ("" = semua), tab kategori (null = tab pertama yang berisi), galat Simpan di panel
+    // ({ key, message }); daftar studio untuk pilihan Studio memakai admin.studios. Lalu Pose
     properties: null,
+    propertyStudio: "",
+    propertyTab: null,
+    propertyError: null,
     poses: null,
   };
 }
@@ -92,10 +96,10 @@ export function createAdminController({ api, store, ui, router, models, logout, 
   function closedEditPatch() {
     const key = admin().editing;
     if (!key) {
-      return { editing: null, editingOperation: null };
+      return { editing: null, editingOperation: null, propertyError: null };
     }
     const { [imageKeyFor(key)]: droppedImage, ...images } = admin().images;
-    return { editing: null, editingOperation: null, drafts: withoutDraft(key), images };
+    return { editing: null, editingOperation: null, propertyError: null, drafts: withoutDraft(key), images };
   }
 
   function setLoading(key, flag) {
@@ -279,7 +283,11 @@ export function createAdminController({ api, store, ui, router, models, logout, 
       }
       await controller.run(async () => {
         await pages.dashboard.deleteOperation(api, id);
-        store.update("admin", { operations: null, ...(admin().editingOperation ? closedEditPatch() : {}) }, { silent: true });
+        store.update(
+          "admin",
+          { operations: null, ...(admin().editingOperation ? closedEditPatch() : {}) },
+          { silent: true },
+        );
       }, "Item dihapus.");
     },
 
@@ -416,22 +424,45 @@ export function createAdminController({ api, store, ui, router, models, logout, 
       );
     },
 
-    // ---------- Properti (/admin/props) ----------
+    // ---------- Properti (/admin/props, Figma "Admin - Properti") ----------
+    // daftar studio (yang belum dihapus) dimuat juga: pilihan Studio di panel dan saringan studio
     loadProperties() {
-      return controller.load("properties", () => pages.properties.loadProperties(api), []);
+      return Promise.all([
+        controller.load("properties", () => pages.properties.loadProperties(api), []),
+        controller.load("studios", () => pages.studios.loadStudios(api), []),
+      ]);
     },
 
-    // values = isian baris (form property-form-<id>); gambar baru dari admin.images["property-<id>"]
+    // klik kartu: panel kanan menampilkan properti itu; isian/gambar kartu lain yang belum disimpan dibuang
+    openProperty({ id }) {
+      store.update("admin", { ...closedEditPatch(), editing: "property-" + id });
+    },
+
+    // tab kategori / saringan studio: panel kembali ke kartu pertama (decision 18), isian yang belum disimpan dibuang
+    setPropertyTab({ tab }) {
+      store.update("admin", { ...closedEditPatch(), propertyTab: tab });
+    },
+
+    setPropertyStudio(dataset, event) {
+      store.update("admin", { ...closedEditPatch(), propertyStudio: event.target.value });
+    },
+
+    // values = isian panel (form property-form-<id>); gambar baru dari admin.images["property-<id>"]
     saveProperty({ id }, values) {
       return savePropertyForm(id, values);
     },
 
-    addProperty(values) {
-      return savePropertyForm(null, values);
+    // dataset.key = kunci form properti baru: "new" (halaman Properti) atau "new@<studio>" (bagian Properti di Detail Studio)
+    addProperty(values, { key = "new" } = {}) {
+      return savePropertyForm(null, values, key);
     },
 
     // foto baris properti (data-change pada input file berform=): isian baris saat itu disimpan sebagai draf agar tidak hilang saat dirender ulang
+    // kartu yang fotonya diunggah menjadi kartu yang diubah, jadi gambar kartu lain yang belum disimpan dibuang
     uploadPropertyImage({ key }, file, values = {}) {
+      if (file && admin().editing != "property-" + key) {
+        store.update("admin", { ...closedEditPatch(), editing: "property-" + key }, { silent: true });
+      }
       return uploadRowImage("property-" + key, file, values);
     },
 
@@ -447,6 +478,9 @@ export function createAdminController({ api, store, ui, router, models, logout, 
       }
       await controller.run(async () => {
         await pages.properties.deleteProperty(api, id);
+        if (admin().editing == "property-" + id) {
+          store.update("admin", closedEditPatch(), { silent: true });
+        }
         await reloadProperties();
       }, "Properti dihapus.");
     },
@@ -552,20 +586,45 @@ export function createAdminController({ api, store, ui, router, models, logout, 
     store.update("master", await models.master.loadMaster(api), { silent: true });
   }
 
-  // simpan satu baris properti (id null = baru); galat → isian baris itu disimpan sebagai draf
-  function savePropertyForm(id, values) {
-    const key = "property-" + (id || "new");
-    return controller.run(
+  // simpan properti dari panel (id null = baru). Berhasil → panel tetap di properti itu (properti baru menjadi kartu terbuka, decision 17):
+  // tab mengikuti kategorinya, saringan studio pindah ke studionya bila saringan menyembunyikannya.
+  // Galat (mis. 400 "Studio wajib dipilih", 409 nama ganda di studio itu) → isian jadi draf, pesan tampil di panel (admin.propertyError), bukan toast
+  async function savePropertyForm(id, values, newKey = "new") {
+    const key = "property-" + (id || newKey);
+    const saved = await controller.run(
       async () => {
-        await pages.properties.saveProperty(api, id, pages.properties.propertyBody(values, admin().images[key]));
+        const answer = await pages.properties.saveProperty(
+          api,
+          id,
+          pages.properties.propertyBody(values, admin().images[key]),
+        );
         const { [key]: droppedImage, ...images } = admin().images;
-        store.update("admin", { images, drafts: withoutDraft(key), editing: null }, { silent: true });
+        const filter = admin().propertyStudio;
+        store.update(
+          "admin",
+          {
+            images,
+            drafts: withoutDraft(key),
+            editing: "property-" + (id || answer.id),
+            propertyError: null,
+            propertyTab: values.category || admin().propertyTab,
+            propertyStudio:
+              filter && values.studio_id && filter != values.studio_id ? String(values.studio_id) : filter,
+          },
+          { silent: true },
+        );
         await reloadProperties();
       },
       "Properti disimpan.",
       undefined,
       { draft: { key, values } },
     );
+    const message = state().runtime.toast.error;
+    if (!saved && message) {
+      setToast({});
+      store.update("admin", { editing: key, propertyError: { key, message } });
+    }
+    return saved;
   }
 
   // simpan satu baris pose (id null = baru); galat → isian baris itu disimpan sebagai draf, foto yang diunggah tetap di admin.images

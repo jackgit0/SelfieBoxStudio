@@ -337,7 +337,7 @@ test("admin delete studio: Kembali → tidak ada permintaan", async () => {
 test("admin loadStudios: daftar lewat AdminController.load, lalu sesi setiap studio yang terbuka", async () => {
   const { controller, requests, admin } = setupStudioAdmin({ admin: { studios: [studioRow(), studioRow({ id: 4 })], openStudios: { 4: true } }, responses: { "GET /admin/studios/4/sessions?month=2026-11": { body: [{ id: 1 }] } } });
   await controller.loadStudios();
-  assert.deepEqual(requests(), ["GET /admin/studios/4/sessions?month=2026-11"]);
+  assert.deepEqual(requests(), ["GET /admin/studios/4/sessions?month=2026-11", "GET /admin/properties"]); // properti untuk bagian Properti di studio terbuka
   await new Promise(resolve => setImmediate(resolve));
   assert.deepEqual(admin().sessions["4|2026-11"], [{ id: 1 }]);
   const empty = setupStudioAdmin({ responses: { "GET /admin/studios": { body: [studioRow()] } } });
@@ -604,4 +604,44 @@ test("admin deleteSessionRange: POST rentang + jumlah hari, konfirmasi → form 
   assert.equal(empty.toast().error, "Tidak ada sesi pada rentang tanggal dan jam itu");
   assert.equal(empty.admin().deletingRangeFor, 3);
   assert.deepEqual(empty.admin().drafts["session-del-3"], values);
+});
+
+// bagian Properti di Detail Studio (rencana studio-properti fase 4)
+test("admin loadStudios: properti dimuat sekali bila ada studio terbuka (bagian Properti); tanpa studio terbuka tidak", async () => {
+  const opened = setupStudioAdmin({ admin: { studios: [studioRow()], openStudios: { 3: true }, sessions: { "3|2026-11": [] } }, responses: { "GET /admin/properties": { body: [{ id: 4, studio_id: 3 }] } } });
+  await opened.controller.loadStudios();
+  await new Promise(resolve => setImmediate(resolve));
+  await opened.controller.loadStudios();
+  assert.deepEqual(opened.requests(), ["GET /admin/properties"]);
+  assert.deepEqual(opened.admin().properties, [{ id: 4, studio_id: 3 }]);
+  const closed = setupStudioAdmin({ admin: { studios: [studioRow()] } });
+  await closed.controller.loadStudios();
+  assert.deepEqual(closed.requests(), []);
+  assert.equal(closed.admin().properties, null);
+});
+
+test("admin toggleStudio: menutup studio membuang properti yang sedang diubah di studio itu (kartu atau +); studio lain dan membuka tidak", () => {
+  const properties = [{ id: 4, studio_id: 3 }, { id: 6, studio_id: 9 }];
+  for (const editing of ["property-4", "property-new@3"]) {
+    const { controller, admin } = setupStudioAdmin({ admin: { studios: [studioRow()], properties, openStudios: { 3: true }, editing, drafts: { [editing]: { name: "x" } }, images: { [editing]: "/media/x.jpg" } } });
+    controller.toggleStudio({ id: "3" });
+    assert.deepEqual([admin().editing, admin().drafts, admin().images], [null, {}, {}], editing);
+  }
+  for (const editing of ["property-6", "property-new@9", "property-new"]) {
+    const { controller, admin } = setupStudioAdmin({ admin: { studios: [studioRow()], properties, openStudios: { 3: true }, editing } });
+    controller.toggleStudio({ id: "3" });
+    assert.equal(admin().editing, editing);
+  }
+  const opening = setupStudioAdmin({ admin: { studios: [studioRow()], properties, openStudios: {}, editing: "property-4" } });
+  opening.controller.toggleStudio({ id: "3" });
+  assert.equal(opening.admin().editing, "property-4");
+});
+
+test("admin edit / delete studio berhasil → daftar properti dimuat ulang (nama studio di kartu, properti studio terhapus disembunyikan)", async () => {
+  const edited = setupStudioAdmin({ admin: { studios: [studioRow()], properties: [{ id: 4 }] }, responses: { "PATCH /admin/studios/3": { body: {} } } });
+  await edited.controller.edit({ id: "3" }, newForm({ name: "Melati Baru" }));
+  assert.equal(edited.admin().properties, null);
+  const deleted = setupStudioAdmin({ modalAnswers: [true], admin: { studios: [studioRow()], properties: [{ id: 4 }] }, responses: { "DELETE /admin/studios/3": { body: { ok: true, cancelled: 0, refunded: 0, refund_failed: 0 } } } });
+  await deleted.controller.delete({ id: "3" });
+  assert.equal(deleted.admin().properties, null);
 });

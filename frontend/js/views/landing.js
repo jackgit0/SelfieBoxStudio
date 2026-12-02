@@ -37,6 +37,13 @@ export function currentSection({ tops, innerHeight, scrollY, scrollHeight }) {
 
 const uniqueJoined = values => [...new Set(values.filter(Boolean))].join(" / ");
 
+// properti disalin per studio (nama dan gambar sama): hitung nama berbeda, galeri pakai gambar berbeda
+const propertyCount = master => new Set(master.properties.map(property => property.name.trim().toLowerCase())).size;
+function distinctImages(properties) {
+  const seen = new Set();
+  return properties.filter(property => property.img && !seen.has(property.img) && seen.add(property.img));
+}
+
 // [ikon, judul, kalimat dari data master]
 const FACILITIES = [
   [
@@ -47,8 +54,7 @@ const FACILITIES = [
   [
     "glasses",
     "Properti & Background",
-    master =>
-      `${master.properties.length}+ background dan aksesori siap pakai: topi, kacamata, tirai, dan banyak lagi.`,
+    master => `${propertyCount(master)}+ background dan aksesori siap pakai: topi, kacamata, tirai, dan banyak lagi.`,
   ],
   [
     "camera",
@@ -150,7 +156,7 @@ export function landingView(state, match, { brand = BRAND, wa = CS_WA, email = C
   const last = padTwo(SESSION_HOURS[SESSION_HOURS.length - 1]);
   const heroImage = (master.studios[0] || {}).img || "/img/studio-1.jpg";
   const aboutImage = (master.studios[1] || master.studios[0] || {}).img || "/img/studio-2.jpg";
-  const propertyImages = master.properties.filter(property => property.img).slice(0, 4);
+  const propertyImages = distinctImages(master.properties).slice(0, 4);
   const discount = master.discount;
   return html`<div class="lp">
     <header class="lnav">
@@ -192,7 +198,7 @@ export function landingView(state, match, { brand = BRAND, wa = CS_WA, email = C
           </div>
           <div class="hero-stats">
             <div><b>${master.studios.length}</b><span>Studio</span></div>
-            <div><b>${master.properties.length}+</b><span>Properti</span></div>
+            <div><b>${propertyCount(master)}+</b><span>Properti</span></div>
             <div><b>50 mnt</b><span>Per sesi</span></div>
             <div><b>${formatRupiahShort(lowest)}</b><span>Mulai dari</span></div>
           </div>
