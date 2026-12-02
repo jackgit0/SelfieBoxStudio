@@ -78,7 +78,7 @@ export function createPhotoSessionController({
 
   function backgroundOf(session) {
     const id = (live().backgrounds || {})[session.id];
-    return liveModel.backgroundsOf(state().master).find(item => item.id == id) || null;
+    return liveModel.backgroundsOf(state().master, live().studioId).find(item => item.id == id) || null;
   }
 
   function refreshScreen(session) {
@@ -389,7 +389,7 @@ export function createPhotoSessionController({
       if (!session) {
         return;
       }
-      const backgrounds = liveModel.backgroundsOf(state().master);
+      const backgrounds = liveModel.backgroundsOf(state().master, live().studioId);
       const current = (live().backgrounds || {})[session.id] || null;
       const answer = await ui.modal(backgroundModal(backgrounds, current));
       if (!answer || answer.value != "ok" || !answer.data) {

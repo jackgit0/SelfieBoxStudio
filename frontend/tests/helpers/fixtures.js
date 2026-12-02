@@ -26,9 +26,12 @@ export function sampleMaster(overrides = {}) {
       { id: 9, name: "Anggrek", description: "Disembunyikan admin", img: "", price: 0, people_range_id: 1 },
     ],
     properties: [
-      { id: 1, name: "Latar Merah", category: "Background", qty: 2, img: "", bg: "#c33,#a22" },
-      { id: 2, name: "Topi", category: "Aksesori", qty: 0, img: "/img/prop-topi-klasik.jpg" },
-      { id: 3, name: "Bingkai", category: "", qty: 1, img: "", e: "🖼️" },
+      { id: 1, name: "Latar Merah", category: "Background", qty: 2, img: "", bg: "#c33,#a22", studio_id: 1 },
+      { id: 2, name: "Topi", category: "Aksesori", qty: 0, img: "/img/prop-topi-klasik.jpg", studio_id: 1 },
+      { id: 3, name: "Bingkai", category: "", qty: 1, img: "", e: "🖼️", studio_id: 1 },
+      // salinan per studio (migrasi property_studio_v1): nama dan gambar sama, Jumlah sendiri
+      { id: 4, name: "Latar Merah", category: "Background", qty: 1, img: "", bg: "#c33,#a22", studio_id: 2 },
+      { id: 5, name: "Topi", category: "Aksesori", qty: 3, img: "/img/prop-topi-klasik.jpg", studio_id: 2 },
     ],
     poses: {},
     policy: { refund_hours: 2 },

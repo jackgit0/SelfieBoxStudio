@@ -54,6 +54,15 @@ test("statistik dan fasilitas dari data master; tahun di footer", () => {
   assert.match(text, /Refund otomatis jika pembatalan minimal 2 jam sebelum sesi\./);
 });
 
+test("properti disalin per studio: jumlah dari nama berbeda, galeri 4 foto dengan gambar berbeda", () => {
+  const prop = (id, name, img, studio_id) => ({ id, name, category: "Topi", qty: 1, img, studio_id });
+  const properties = [prop(1, "Topi", "/a.jpg", 1), prop(2, "Topi", "/a.jpg", 2), prop(3, "Tirai", "", 1), prop(4, "Kacamata", "/b.jpg", 1), prop(5, "Kacamata", "/b.jpg", 2), prop(6, "Kalung", "/c.jpg", 1), prop(7, "Rompi", "/d.jpg", 1), prop(8, "Syal", "/e.jpg", 1)];
+  const text = view(sampleState({ master: { properties }, runtime: { contact: { n: "", e: "", m: "", ok: "", err: "", busy: false } } }));
+  assert.match(text, /<div><b>6\+<\/b><span>Properti<\/span><\/div>/);
+  assert.match(text, /6\+ background dan aksesori siap pakai/);
+  assert.deepEqual([...text.matchAll(/<figcaption>([^<]*)<\/figcaption>/g)].map(found => found[1]), ["Topi", "Kacamata", "Kalung", "Rompi"]);
+});
+
 test("kontak: WhatsApp dan email bila diatur, selain itu kalimat formulir", () => {
   assert.match(view(), /Hubungi kami lewat formulir\./);
   const text = view(undefined, { wa: "62812", email: "cs@x.id" });

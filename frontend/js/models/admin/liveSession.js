@@ -48,9 +48,12 @@ export function photoLimit(pkg) {
 // pilihan timer foto di kartu TIMER (Figma "camera preview"): 3 atau 5 detik
 export const SELF_TIMERS = [3, 5];
 
-// background dari properti admin (kategori Background), urut seperti data master
-export function backgroundsOf(master) {
-  return (master.properties || []).filter(item => item.type == "background" || item.category == "Background");
+// background dari properti admin (kategori Background) milik studio sesi saja, urut seperti data master; tanpa jatuh ke studio lain
+export function backgroundsOf(master, studioId) {
+  return (master.properties || []).filter(
+    item =>
+      item.studio_id == studioId && studioId != null && (item.type == "background" || item.category == "Background"),
+  );
 }
 
 // warna datar sebuah background untuk foto simulasi (tanpa kamera): warna pertama dari "warna1,warna2"; null bila hanya gambar

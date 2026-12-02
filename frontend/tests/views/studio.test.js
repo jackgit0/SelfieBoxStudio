@@ -32,6 +32,16 @@ test("properti: tab kategori menyaring daftar", () => {
   assert.match(flat(studioView(sampleState({ persisted: { pCat: "Hilang" } }), matchFor(1))), /<p class="m">Belum ada properti.<\/p>/);
 });
 
+test("properti: hanya milik studio ini (Jumlah per studio); studio tanpa properti → pesan tanpa tab", () => {
+  const text = flat(studioView(sampleState(), matchFor(2)));
+  assert.deepEqual(propNames(text), ["Latar Merah", "Topi"]);
+  assert.match(text, /<b>Topi<\/b><small>Qty\. 3<\/small>/);
+  assert.deepEqual([...text.matchAll(/data-category="([^"]*)"/g)].map(found => found[1]), ["Semua", "Background", "Aksesori"]);
+  const empty = flat(studioView(sampleState({ master: { properties: [{ id: 1, name: "Topi", category: "Topi", qty: 1, studio_id: 1 }] } }), matchFor(2)));
+  assert.match(empty, /<div class="props"><p class="m">Belum ada properti untuk studio ini\.<\/p><\/div>/);
+  assert.doesNotMatch(empty, /studio:setPropertyCategory/);
+});
+
 test("properti: stok habis ditandai, gambar/warna/emoji sebagai visual", () => {
   const text = flat(studioView(sampleState(), matchFor(1)));
   assert.match(text, /<div class="prop off"><div class="pimg" style="background-image:url\('\/img\/prop-topi-klasik.jpg'\)"><\/div><div class="pinfo"><b>Topi<\/b><small>Habis<\/small>/);
@@ -54,7 +64,7 @@ test("studioUnavailable saat reschedule: kembali ke detail booking", () => {
 
 test("nama, deskripsi, kategori dan nama properti di-escape", () => {
   const studio = { id: 1, name: "<i>M</i>", description: "a & b", img: "", price: 0 };
-  const state = sampleState({ master: { studios: [studio], allStudios: [studio], properties: [{ id: 1, name: "<b>x</b>", category: "\"Q\"", qty: 1 }] } });
+  const state = sampleState({ master: { studios: [studio], allStudios: [studio], properties: [{ id: 1, name: "<b>x</b>", category: "\"Q\"", qty: 1, studio_id: 1 }] } });
   const text = flat(studioView(state, matchFor(1)));
   assert.match(text, /&lt;i&gt;M&lt;\/i&gt;/);
   assert.match(text, /a &amp; b/);

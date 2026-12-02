@@ -50,7 +50,7 @@ test("pilihan kamera: tampil bila ada lebih dari satu kamera, kamera tersimpan p
 });
 
 test("sesi berjalan (Figma camera preview): pill studio dan timer di atas kamera, kartu TIMER 3/5 detik, kendali di samping", () => {
-  const text = view({ data: { studio: { id: 2, name: "Mawar" }, state: "running", session: session() }, selfTimer: 5, backgrounds: { 41: 1 } });
+  const text = view({ data: { studio: { id: 2, name: "Mawar" }, state: "running", session: session() }, selfTimer: 5, backgrounds: { 41: 4 } });
   assert.match(text, /<video id="v" autoplay playsinline muted><\/video><canvas id="cv" hidden><\/canvas><span class="kio-pill kio-live"><i class="kio-dot" aria-hidden="true"><\/i>Mawar<\/span><span id="tm" class="kio-pill kio-timer" role="timer" aria-label="Sisa waktu sesi"><\/span>/);
   assert.match(text, /<span class="kio-chip">Background: Latar Merah<\/span>/);
   assert.match(text, /<div id="cd" class="kio-count" aria-live="assertive" hidden><\/div>/);
@@ -89,6 +89,11 @@ test("photoStrip: gambar lokal atau URL admin, tombol hapus lewat photo:deletePh
   assert.match(text, /<img src="data:image\/jpeg;base64,AA" alt="Foto 91">/);
 });
 
+test("sesi berjalan: background pilihan dari studio lain tidak ditampilkan", () => {
+  const text = view({ data: { studio: { id: 2, name: "Mawar" }, state: "running", session: session() }, backgrounds: { 41: 1 } });
+  assert.doesNotMatch(text, /kio-chip/);
+});
+
 test("backgroundModal (Figma background): kisi pilihan, PILIH, pilihan sekarang tercentang; read = id terpilih", () => {
   const options = backgroundModal([{ id: 1, name: "Latar Merah", bg: "#c33" }, { id: 5, name: "Diner", bg: "#e9a23b" }], 5);
   assert.equal(options.title, "Pilih Background");
@@ -97,7 +102,7 @@ test("backgroundModal (Figma background): kisi pilihan, PILIH, pilihan sekarang 
   assert.deepEqual(options.buttons, [{ label: "Batal", value: null, style: "ghost" }, { label: "PILIH", value: "ok", style: "bgpick" }]);
   assert.equal(options.read({ querySelector: () => ({ value: "5" }) }), 5);
   assert.equal(options.read({ querySelector: () => null }), null);
-  assert.match(flat(backgroundModal([], null).body), /Belum ada background/);
+  assert.match(flat(backgroundModal([], null).body), /<p class="m">Studio ini belum punya background\. Tambahkan di Admin → Properti \(kategori Background\)\.<\/p>/);
 });
 
 test("passwordModal: isian password admin, Enter = konfirmasi, tombol bahaya untuk Akhiri Sesi", () => {
