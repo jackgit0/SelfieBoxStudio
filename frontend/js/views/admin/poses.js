@@ -1,67 +1,96 @@
-// Daftar Pose admin (/admin/poses): foto contoh pose dan jumlah orang per baris (tanpa nama), lalu tombol + Tambah pose. View murni (dulu poseRow, V.apose di admin.js).
-// Baris tampil hanya-baca dengan Ubah dan Hapus; hanya baris admin.editing ("pose-<id|new>") yang menjadi form dengan Simpan/Tambah dan Batal
-// (dev/admin-edit-mode-plan.md). Form baris memakai <form> sendiri (atribut form=); foto diunggah lewat data-change="admin:uploadPoseImage" seperti Properti.
-// Foto baru di admin.images["pose-<id|new>"], isian yang gagal/sedang diisi di admin.drafts["pose-<id|new>"].
+// Daftar Pose admin (/admin/poses), tampilan seperti Daftar Properti (dev/pose-detail-plan.md): tab per rentang jumlah orang dengan jumlah,
+// kartu pose (foto, jumlah orang), kartu "+" dan tombol + Tambah, lalu panel kanan Detail Pose yang selalu tampil. View murni.
+// Isi halaman dihitung models/admin/poses.js posePage (tab aktif, kartu, kartu terbuka); judul "Daftar Pose (n)" ada di header (router count).
+// Panel = form pose yang terbuka (admin.editing "pose-<id|new>", tanpa pilihan = kartu pertama tab aktif, tab kosong = pose baru):
+// foto (data-change="admin:uploadPoseImage"), Jumlah orang, Simpan/Tambah + hapus. Foto baru di admin.images["pose-<id|new>"],
+// isian yang gagal disimpan di admin.drafts["pose-<id|new>"].
 import { html } from "../../core/html.js";
+import { posePage } from "../../models/admin/poses.js";
 import { backgroundImage } from "../../components/propertyVisual.js";
 import { icon } from "../../components/icon.js";
 import { loadingCard, selectField } from "../../components/adminWidgets.js";
 
-const rangeLabel = (peopleRanges, id) => {
-  const range = peopleRanges.find(item => item.id == id);
-  return range ? range.range + " orang" : "";
-};
-
-// baris hanya-baca: foto dan jumlah orang, Ubah dan Hapus
-function poseView(pose, peopleRanges) {
-  const people = rangeLabel(peopleRanges, pose.people_range_id);
-  return html`<tr>
-    <td>
-      <span class="pthumb ro" style="${pose.img_url ? backgroundImage(pose.img_url) : ""}" role="img" aria-label="Foto pose ${people}"
-        >${pose.img_url ? "" : icon("images", 20)}</span
-      >
-    </td>
-    <td>${people}</td>
-    <td style="white-space:nowrap">
-      <button class="btn sm ghost" type="button" data-action="admin:startEdit" data-key="pose-${pose.id}" aria-label="Ubah pose ${people}">
-        Ubah</button
-      > <button class="btn sm ghost" type="button" data-action="admin:deletePose" data-id="${pose.id}">Hapus</button>
-    </td>
-  </tr>`;
+// satu tab per rentang jumlah orang, label "1-2 orang (n)"; kartu ada di #pose-cards
+function rangeTabs(tabs, active) {
+  return html`<div class="ptabs" role="tablist" aria-label="Jumlah orang">
+    ${tabs.map(
+      tab =>
+        html`<button
+          class="${tab.id == active ? "ptab on" : "ptab"}"
+          type="button"
+          role="tab"
+          aria-selected="${tab.id == active ? "true" : "false"}"
+          aria-controls="pose-cards"
+          data-action="admin:setPoseTab"
+          data-tab="${tab.id}"
+        >
+          ${tab.label} (${tab.count})
+        </button>`,
+    )}
+  </div>`;
 }
 
-// baris form (pose yang diubah, atau baris tambah bila pose kosong)
-function poseForm(pose, admin, peopleRanges) {
-  const key = pose.id || "new";
-  const formId = "pose-form-" + key;
-  const values = admin.drafts["pose-" + key] || pose;
-  const image = admin.images["pose-" + key] || pose.img_url;
-  const range = peopleRanges.find(item => item.id == (values.people_range_id || 1));
-  const submit = pose.id
-    ? html`<form id="${formId}" novalidate data-submit="admin:savePose" data-id="${pose.id}"></form>`
-    : html`<form id="${formId}" novalidate data-submit="admin:addPose"></form>`;
+// kartu pose (tombol admin:openPose): foto atau ikon, jumlah orang; number = urutan di tab agar kartu yang sama labelnya bisa dibedakan
+function poseCard(pose, label, number, open) {
+  const image = pose.img_url;
+  return html`<button
+    class="${open ? "pcard on" : "pcard"}"
+    type="button"
+    data-action="admin:openPose"
+    data-id="${pose.id}"
+    aria-pressed="${open ? "true" : "false"}"
+    aria-label="Pose ${number}, ${label}"
+  >
+    <span class="pcimg" style="${image ? backgroundImage(image) : ""}" aria-hidden="true"
+      >${image ? "" : icon("images", 28)}</span
+    ><b>${label}</b>
+  </button>`;
+}
+
+// panel kanan: form pose terbuka (pose null = baru dengan isian fresh)
+function posePanel(pose, fresh, admin, peopleRanges) {
+  const key = pose ? String(pose.id) : "new";
+  const values = admin.drafts["pose-" + key] || pose || fresh;
+  const image = admin.images["pose-" + key] || (pose && pose.img_url);
   const ranges = peopleRanges.map(item => [item.id, item.range + " orang"]);
-  return html`<tr>
-    <td>
-      <label class="pthumb" style="${image ? backgroundImage(image) : ""}"
-        >${image ? "" : icon("upload", 20)}<input
-          type="file"
-          accept="image/*"
-          hidden
-          form="${formId}"
-          data-change="admin:uploadPoseImage"
-          data-key="${key}"
-          aria-label="${pose.id ? `Foto pose ${range ? range.range + " orang" : ""}` : "Foto pose baru"}"
-      /></label>
-    </td>
-    <td>
-      ${selectField({ id: `po${key}r`, name: "people_range_id", options: ranges, current: values.people_range_id || 1, attributes: html`form="${formId}" aria-label="Jumlah orang" data-edit-focus` })}
-    </td>
-    <td style="white-space:nowrap">
-      ${submit}<button class="btn sm" type="submit" form="${formId}">${pose.id ? "Simpan" : "Tambah"}</button
-      > <button class="btn sm ghost" type="button" data-action="admin:cancelEdit">Batal</button>
-    </td>
-  </tr>`;
+  const range = peopleRanges.find(item => item.id == (pose || values).people_range_id);
+  const label = range ? range.range + " orang" : "";
+  const id = "po" + key;
+  const fields = html`<label class="pthumb big" style="${image ? backgroundImage(image) : ""}"
+      >${image ? "" : icon("upload", 28)}<input
+        type="file"
+        accept="image/*"
+        hidden
+        data-change="admin:uploadPoseImage"
+        data-key="${key}"
+        aria-label="${pose ? "Foto pose " + label : "Foto pose baru"}"
+    /></label>
+    <label class="sm m" for="${id}r">Jumlah orang</label
+    >${selectField({ id: `${id}r`, name: "people_range_id", options: ranges, current: values.people_range_id || 1, attributes: html`data-edit-focus` })}
+    <div class="row pact">
+      <button class="btn sm" type="submit">${icon("check", 16)} ${pose ? "Simpan" : "Tambah"}</button>${
+        pose
+          ? html`<button
+              class="ibtn del"
+              type="button"
+              data-action="admin:deletePose"
+              data-id="${pose.id}"
+              title="Hapus pose"
+              aria-label="Hapus pose ${label}"
+            >
+              ${icon("trash", 18)}
+            </button>`
+          : ""
+      }
+    </div>
+    ${pose ? "" : html`<p class="sm m" style="margin-top:10px">Foto wajib diunggah saat menambah pose.</p>`}`;
+  const form = pose
+    ? html`<form id="pose-form-${key}" novalidate data-submit="admin:savePose" data-id="${pose.id}">${fields}</form>`
+    : html`<form id="pose-form-new" novalidate data-submit="admin:addPose">${fields}</form>`;
+  return html`<aside class="card bdet pdet" aria-label="${pose ? "Detail pose " + label : "Pose baru"}">
+    <h3 class="h3">${pose ? "Detail Pose" : "Pose Baru"}</h3>
+    ${form}
+  </aside>`;
 }
 
 export function posesView(state) {
@@ -70,28 +99,28 @@ export function posesView(state) {
     return loadingCard();
   }
   const peopleRanges = state.master.peopleRanges;
-  const rows = admin.poses.map(pose =>
-    admin.editing == "pose-" + pose.id ? poseForm(pose, admin, peopleRanges) : poseView(pose, peopleRanges),
-  );
-  const adding = admin.editing == "pose-new";
-  return html`<div class="card">
-    <div class="tbl">
-      <table>
-        <tr>
-          <th>Foto</th>
-          <th>Jumlah orang</th>
-          <th></th>
-        </tr>
-        ${rows}${adding ? poseForm({}, admin, peopleRanges) : ""}
-      </table>
+  const view = posePage(admin, peopleRanges);
+  return html`<div class="bgrid open">
+    <div class="card">
+      <div class="row sp ptop">${rangeTabs(view.tabs, view.tab)}</div>
+      <div class="pgrid" id="pose-cards" role="tabpanel">
+        ${view.cards.map((pose, index) =>
+          poseCard(pose, view.label, index + 1, view.openKey == "pose-" + pose.id),
+        )}<button
+          class="${view.open ? "pcard add" : "pcard add on"}"
+          type="button"
+          data-action="admin:startEdit"
+          data-key="pose-new"
+          aria-label="Tambah pose"
+        >
+          ${icon("plus", 28)}
+        </button>
+      </div>
+      <button class="btn sm" type="button" data-action="admin:startEdit" data-key="pose-new">
+        ${icon("plus", 16)} Tambah
+      </button>
+      <p class="sm m" style="margin-top:8px">Pose tampil di Sesi Foto sebagai contoh gaya sesuai jumlah orang.</p>
     </div>
-    ${adding
-      ? ""
-      : html`<button class="btn sm" type="button" style="margin-top:12px" data-action="admin:startEdit" data-key="pose-new">
-          ${icon("plus", 16)} Tambah pose
-        </button>`}
-    <p class="sm m" style="margin-top:8px">
-      Foto wajib diunggah saat menambah pose. Pose tampil di Sesi Foto sebagai contoh gaya sesuai jumlah orang.
-    </p>
+    ${posePanel(view.open, view.fresh, admin, peopleRanges)}
   </div>`;
 }

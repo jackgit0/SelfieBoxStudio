@@ -37,7 +37,7 @@ test("createAdminState: semua kunci kosong, query kosong, periode 30 hari", () =
   assert.equal(state.operationsPeriod, "month");
   assert.deepEqual(state.loading, {});
   assert.deepEqual(state.drafts, {});
-  for (const key of ["revenue", "operations", "customers", "customerDetail", "transactions", "packages", "discount", "editingOperation", "studios", "bookings", "bookingDetail", "properties", "poses", "newStudio", "studioErrors", "studioDone"]) {
+  for (const key of ["revenue", "operations", "customers", "customerDetail", "transactions", "packages", "discount", "editingOperation", "studios", "bookings", "bookingDetail", "properties", "poses", "poseTab", "newStudio", "studioErrors", "studioDone"]) {
     assert.equal(state[key], null, key);
   }
 });
@@ -648,9 +648,28 @@ test("properti dan pose: simpan properti berhasil → panel tetap di properti it
   setup = setupCatalog({ admin: { properties: [], editing: "property-new" }, responses: { "POST /admin/properties": { status: 400, body: { error: "Nama properti wajib diisi" } } } });
   await setup.controller.addProperty({ name: "", category: "Topi", qty: "1" });
   assert.equal(setup.admin().editing, "property-new");
-  setup = setupCatalog({ admin: { poses: [], editing: "pose-6" }, responses: { "PATCH /admin/poses/6": { body: {} } } });
+  setup = setupCatalog({ admin: { poses: [], editing: "pose-6", poseTab: "1" }, responses: { "PATCH /admin/poses/6": { body: {} } } });
   await setup.controller.savePose({ id: "6" }, { people_range_id: "2" });
-  assert.equal(setup.admin().editing, null);
+  assert.deepEqual([setup.admin().editing, setup.admin().poseTab], ["pose-6", 2], "panel tetap di pose itu, tab mengikuti jumlah orangnya");
+  setup = setupCatalog({ admin: { poses: [], editing: "pose-new", images: { "pose-new": "/media/n.jpg" } }, responses: { "POST /admin/poses": { body: { id: 30 } } } });
+  await setup.controller.addPose({ people_range_id: "1" });
+  assert.deepEqual([setup.admin().editing, setup.admin().poseTab, setup.admin().images], ["pose-30", 1, {}], "pose baru menjadi kartu terbuka");
+  setup = setupCatalog({ admin: { poses: [], editing: "pose-new" }, responses: { "POST /admin/poses": { status: 400, body: { error: "Foto pose wajib diunggah" } } } });
+  await setup.controller.addPose({ people_range_id: "1" });
+  assert.equal(setup.admin().editing, "pose-new");
+});
+
+test("pose: klik kartu dan ganti tab membuang isian/foto pose lain yang belum disimpan; unggah foto membuka kartu itu; hapus pose terbuka → kartu pertama", async () => {
+  const { controller, admin, store } = setupCatalog({ modalAnswers: [true], admin: { editing: "pose-6", drafts: { "pose-6": { people_range_id: "2" } }, images: { "pose-6": "/media/a.jpg" } }, responses: { "POST /admin/media": { body: { url: "/media/q.jpg" } }, "DELETE /admin/poses/9": { body: {} } } });
+  controller.openPose({ id: "7" });
+  assert.deepEqual([admin().editing, admin().drafts, admin().images], ["pose-7", {}, {}]);
+  store.update("admin", { images: { "pose-7": "/media/b.jpg" } }, { silent: true });
+  controller.setPoseTab({ tab: "2" });
+  assert.deepEqual([admin().editing, admin().poseTab, admin().images], [null, "2", {}]);
+  await controller.uploadPoseImage({ key: "9" }, { name: "q.png" }, { people_range_id: "2" });
+  assert.deepEqual([admin().editing, admin().images], ["pose-9", { "pose-9": "/media/q.jpg" }]);
+  await controller.deletePose({ id: "9" });
+  assert.deepEqual([admin().editing, admin().images, admin().drafts], [null, {}, {}]);
 });
 
 test("properti dari Detail Studio: + (kunci new@<studio>) → POST dengan studio itu dan gambar kunci itu, form pindah ke properti baru; gagal → galat dan draf di kunci itu", async () => {
