@@ -8,10 +8,11 @@ frontend/  index.html · img/ (aset dari Figma) · ARCHITECTURE.md (struktur MVC
                  controllers/ (Booking, Payment, Studio, AdminBooking, Auth, Account, Package, PhotoSession, Gallery, Landing, Admin)
            tests/ (tes unit node --test, tanpa browser)
 backend/   server.js (REST API + file statis) · db.js (skema + migrasi) · mailer.js (SMTP) · seed.json
-           reset-admin.js · reset-db.js · seed-demo.js · test.js · test-admin.js · test-v3.js · test-v4.js
+           reset-admin.js · reset-db.js · seed-demo.js · seed-session.js · test.js · test-admin.js · test-v3.js · test-v4.js
            test-admin-studio.js · test-admin-session.js · test-admin-booking.js (fitur admin studio, sesi, booking)
            test-imk.js (lingkup IMK: tanpa onboarding/promo/add-on, Pilihan Paket, popup booking, Ringkasan Studio, Akses Ditolak)
            test-kiosk.js (check-in admin dan Session Assistant di tablet studio; jam server digeser lewat TEST_CLOCK_OFFSET_MS)
+           test-seed-session.js (lingkungan demo Session Assistant: seed:session)
 docs/      openapi/ (spesifikasi REST API, lihat docs/openapi/README.md) · sitemap/ (sitemap IMK untuk DUMA, lihat docs/sitemap/sitemap.md)
 ```
 
@@ -27,7 +28,7 @@ npm test                  # = node test.js
 ```
 File tes lain dijalankan langsung dengan node (tiap file menyalakan server sendiri dengan database sementara):
 ```
-for f in test-admin test-v3 test-v4 test-admin-studio test-admin-session test-admin-booking test-imk test-kiosk; do node --disable-warning=ExperimentalWarning $f.js || break; done
+for f in test-admin test-v3 test-v4 test-admin-studio test-admin-session test-admin-booking test-imk test-kiosk test-seed-session; do node --disable-warning=ExperimentalWarning $f.js || break; done
 ```
 Tes unit frontend (dari folder aplikasi, tanpa server atau browser):
 ```
@@ -45,6 +46,20 @@ npm run seed:demo                # buat/perbarui akun admin + customer demo di d
 Boleh dijalankan berulang (akun yang ada diperbarui, password diatur ulang, kunci akun dibuka). Admin demo tidak diminta mengganti password. Jika dijalankan sebelum server pertama kali menyala, akun bawaan `adminstudio`/`admin123` tidak dibuat.
 
 Dengan `DEMO_DATA=1` ikut dibuat: 4 customer contoh (`@selfiebox.test`, password sama dengan customer demo), booking di setiap status (Terbayar, Menunggu Pembayaran, Selesai, Dibatalkan dengan refund berhasil / gagal / kedaluwarsa / oleh admin) dengan tanggal relatif ke hari ini, 3 item keuangan, dan sesi studio contoh tiap jam 09.00-17.50 untuk hari ini sampai 6 hari ke depan di setiap studio (booking aktif yang jadwalnya cocok ditautkan ke sesinya). Booking milik akun-akun demo itu dihapus lalu dibuat ulang setiap kali dijalankan; data customer lain tidak disentuh. Booking "Menunggu Pembayaran" otomatis batal 15 menit setelah seed, jadi jalankan ulang tepat sebelum demo.
+
+Password di `.env.demo` yang berisi `#` harus diberi tanda kutip (`DEMO_ADMIN_PASS="..."`), karena `#` tanpa kutip dibaca sebagai awal komentar.
+
+#### Demo Session Assistant (lokal)
+Untuk mendemokan tablet studio tanpa membuat dan membayar booking dulu:
+```
+cd backend
+npm run seed:demo                # sekali: akun admin + customer demo
+npm run seed:session             # booking customer demo yang terbayar dan sudah check-in di slot jam ini
+npm start
+```
+`seed:session` memakai slot jam ini bila sisanya minimal 15 menit, selain itu slot jam berikutnya (Mulai Sesi aktif dari jam slot), dan berhenti dengan pesan di luar jam sesi 08.00-20.50. Studio dan paket diatur dengan `DEMO_SESSION_STUDIO` dan `DEMO_SESSION_PACKAGE` (id) di `.env.demo`; kosong = studio pertama dan paket aktif pertama. Bila slot sudah dipakai booking lain atau sesi demo yang sudah selesai, ganti `DEMO_SESSION_STUDIO` atau tunggu jam berikutnya. Boleh dijalankan berulang (booking di slot yang sama dipakai lagi).
+
+Alurnya sama dengan sesi customer sungguhan: Admin → Studio → ikon mata → **Mulai Sesi** → ambil foto → Akhiri Sesi (password admin). Fotonya masuk ke **Galeri** customer demo (masuk sebagai `DEMO_CUSTOMER_EMAIL`) untuk dipilih, ditandai favorit, dihapus, dan diunduh. Catatan: `seed:demo` dengan `DEMO_DATA=1` menghapus semua booking customer demo, termasuk sesi demo dan fotonya, jadi jalankan `seed:session` setelahnya.
 
 ### Reset database (lokal)
 ```
