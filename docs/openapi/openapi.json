@@ -42,7 +42,7 @@
     },
     {
       "name": "Kontak",
-      "description": "Formulir Contact Us di landing page"
+      "description": "Formulir Kontak di landing page"
     },
     {
       "name": "Admin Akun",
@@ -1122,7 +1122,7 @@
           "Kontak"
         ],
         "operationId": "sendContact",
-        "summary": "Kirim pesan Contact Us",
+        "summary": "Kirim pesan dari formulir Kontak",
         "description": "Dikirim ke `CONTACT_EMAIL` / `MAIL_FROM` / `SMTP_USER`. Batas 5 pesan per menit per IP.\n\nPublik (tanpa login).",
         "x-role": "public",
         "security": [],

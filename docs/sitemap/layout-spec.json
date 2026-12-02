@@ -1,10 +1,10 @@
 {
   "mode": "tree",
-  "columns": ["adm", "auth", "landing", "browse", "sa", "mybook", "gal", "acc"],
+  "columns": ["adm", "auth", "landing", "browse", "pkg", "sa", "mybook", "gal", "acc"],
   "order": {
     "adm": ["adash", "au", "as", "ab", "ap", "apo", "apay", "apk", "aacc"],
     "auth": ["login", "signup", "forgot", "reset"],
-    "browse": ["studio", "pkg"],
+    "browse": ["studio"],
     "acc": ["set", "ph", "help", "logout"]
   },
   "note": "n1"

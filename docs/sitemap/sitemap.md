@@ -8,6 +8,10 @@ Pembaruan 2026-11-25 (rencana kode IMK, fase 7): Landing Page, Pilihan Paket, po
 
 Pembaruan 2026-11-25 (refactor MVC frontend, sudah digabung ke `main`; lihat `../../frontend/ARCHITECTURE.md`): setiap halaman website kini punya URL sendiri (bagian 6). Lupa Sandi (`/forgot-password`) dan Buat Sandi Baru (`/reset-password`) menjadi halaman tersendiri, jadi keduanya ditambahkan di bawah Autentikasi. Struktur halaman lain tidak berubah: refactor hanya memindahkan kode, mengganti dialog bawaan peramban dengan popup aplikasi, dan memperbaiki bug.
 
+Pembaruan 2026-12-02 (revisi UI pelanggan): navbar pelanggan mendapat menu **Paket** (Beranda · Paket · Booking · Galeri, juga di bottom bar seluler), jadi **Pilihan Paket** menjadi menu sendiri di bawah Beranda (sebelumnya di bawah Browse Studio); tautan silang "Pilih Paket Ini" kembali ke Browse Studio tetap ada. Teks bahasa Inggris di halaman pelanggan diganti: Book Now → **Pesan Sekarang**, Check Out → **Bayar Sekarang**, judul Browse → **Jelajahi Studio**, Edit Profil → **Ubah Profil**, menu landing Home/About/Contact Us → Beranda/Tentang/Kontak, Join Sekarang → **Daftar Sekarang**. Nama kotak "Browse Studio" di diagram tetap mengikuti nama frame Figma.
+
+Pembaruan 2026-12-02 (laporan akhir): gambar sitemap di laporan akhir IMK (Gambar 1.2) dan di deck adalah **gambar ulang di FigJam** (papan "Sitemap IMK", section `2207:145`, ekspor `imk/sitemap-figjam-final.png` di luar repo ini), bukan ekspor DUMA. Strukturnya sama dengan bagian 2 dan 3 dokumen ini (dicek 2026-12-02: delapan menu, halaman dan anaknya, serta tautan silang). Laporan hanya menyebut tautan silang utama, jadi daftar di bagian 3 tetap yang lengkap. Bila struktur berubah, ubah keduanya: berkas DUMA dan papan FigJam.
+
 ## 1. Cara membaca diagram
 
 - **Beranda** adalah akar. Semua halaman tergantung di bawahnya lewat **garis polos** (hierarki: menu induk → halaman). Setiap halaman punya tepat satu induk.
@@ -15,21 +19,21 @@ Pembaruan 2026-11-25 (refactor MVC frontend, sudah digabung ke `main`; lihat `..
 - Kotak **Autentikasi** dan **Admin** adalah judul menu (`sm-section`), bukan halaman.
 - **Landing Page** adalah halaman pertama tamu (sebelum login). DUMA hanya mengizinkan satu akar, jadi Landing Page digambar sebagai menu di bawah Beranda; jalan masuk tamu ditunjukkan oleh tautan silangnya ke Log In, Sign Up, Browse Studio, Detail Studio dan Pilihan Paket.
 - Setiap halaman tercapai paling banyak **tiga klik** dari Beranda.
-- Tata letak: **pohon seperti sitemap lama** (`sitemap-lama.png`). Beranda di atas, delapan menu berjajar di bawahnya (Admin, Autentikasi, Landing Page, Browse Studio, Session Assistant, Booking Saya, Galeri, Account; urutan sitemap lama, dengan Autentikasi dan Landing Page di samping menu yang ditautkannya). Halaman setiap menu bertumpuk ke bawah, dan anak sebuah halaman diletakkan di kolom sebelah kanannya, mulai dari baris halaman itu (misalnya Studio Management → Session Management, Settings → Edit Profile … Privacy Policy). Posisi dihitung dari `layout-spec.json` (mode `tree`) dengan skrip skill `duma-imk-tree`.
+- Tata letak: **pohon seperti sitemap lama** (`sitemap-lama.png`). Beranda di atas, sembilan menu berjajar di bawahnya (Admin, Autentikasi, Landing Page, Browse Studio, Pilihan Paket, Session Assistant, Booking Saya, Galeri, Account; urutan sitemap lama, dengan Autentikasi dan Landing Page di samping menu yang ditautkannya, dan Pilihan Paket di samping Browse Studio karena keduanya saling bertaut). Halaman setiap menu bertumpuk ke bawah, dan anak sebuah halaman diletakkan di kolom sebelah kanannya, mulai dari baris halaman itu (misalnya Studio Management → Session Management, Settings → Edit Profile … Privacy Policy). Posisi dihitung dari `layout-spec.json` (mode `tree`) dengan skrip skill `duma-imk-tree`.
 
 ## 2. Struktur halaman
 
 | Menu (klik 1) | Halaman (klik 2) | Halaman (klik 3) | Frame | Isi |
 |---|---|---|---|---|
-| Landing Page | | | Landing Page (Desktop) `716:5558`, Landing Page (Mobile) `717:5790`, Landing - Menu Terbuka (Mobile), Landing - Pesan Terkirim (Desktop) | Halaman tamu: hero, studio, paket, kontak; tombol **Lihat Studio**, **Lihat semua paket**, Masuk / Daftar |
+| Landing Page | | | Landing Page (Desktop) `716:5558`, Landing Page (Mobile) `717:5790`, Landing - Menu Terbuka (Mobile), Landing - Pesan Terkirim (Desktop) | Halaman tamu: hero, studio, paket, kontak; tombol **Lihat Studio**, **Lihat semua paket**, **Masuk** / **Daftar Sekarang** |
 | Autentikasi | Log In | | — | Masuk akun; pelanggan ke Beranda (atau kembali ke Create Booking), admin ke Revenue Dashboard |
 | | Sign Up | | — | Daftar akun pelanggan |
 | | Lupa Sandi | | — | Isi email, **Kirim Tautan**; tautan membuat sandi baru dikirim ke email |
 | | Buat Sandi Baru | | — | Dibuka dari tautan di email; password baru + ulangi, **Simpan Sandi**, lalu kembali ke Log In |
-| Browse Studio | | | 1.1 | Katalog kartu studio, filter jadwal, bagian Paket dengan **Lihat semua paket**; bisa dibuka tamu |
-| | Detail Studio | | 1.1.1 | Foto, deskripsi, daftar properti (hanya tampilan, tab kategori), tombol **Book Now** |
+| Browse Studio | | | 1.1 | Judul **Jelajahi Studio**; katalog kartu studio (semua slot kosong dalam rentang jam sebagai chip yang bisa digeser ke samping), filter jadwal, bagian Paket dengan **Lihat semua paket**; bisa dibuka tamu |
+| | Detail Studio | | 1.1.1 | Foto, deskripsi, daftar properti (hanya tampilan; tab kategori menggulir ke kategorinya), tombol **Pesan Sekarang** |
 | | | Create Booking | 1.1.1.1 | Langkah 1/2 Tanggal & Waktu, langkah 2/2 Paket & Pembayaran, layar berhasil; popup galat (lihat di bawah) |
-| | Pilihan Paket | | Pilihan Paket `660:5062` (nama layer "Html → Body") | Kartu paket dengan isi paket, label **Paling Favorit**, tombol **Pilih Paket Ini** (kembali ke Browse Studio) |
+| Pilihan Paket | | | Pilihan Paket `660:5062` (nama layer "Html → Body") | Menu **Paket** di navbar; kartu paket dengan isi paket, label **Paling Favorit**, tombol **Pilih Paket Ini** (kembali ke Browse Studio); bisa dibuka tamu |
 | Booking Saya | | | 1.2 | Tab Mendatang / Selesai |
 | | Booking Details | | 1.2.1 | Detail booking + detail pembayaran, tombol Reschedule dan Batalkan |
 | | | Reschedule | 1.2.1.1 | Pilih tanggal dan sesi baru, **Konfirmasi**, layar berhasil |
@@ -67,14 +71,14 @@ Pembaruan 2026-11-25 (refactor MVC frontend, sudah digabung ke `main`; lihat `..
 
 Langkah di dalam satu alur (Tanggal & Waktu → Paket & Pembayaran → Berhasil, atau Refund Berhasil/Gagal) digambar sebagai **satu halaman**, karena pengguna tidak membukanya dari menu. Begitu juga empat bagian Session Assistant: semuanya panel di satu layar sesi, tetapi tetap digambar sebagai anak karena masing-masing tugas tersendiri di HTA (2.1, 2.1.1, 2.1.2).
 
-**Popup bukan halaman.** Popup galat Create Booking adalah bagian dari halaman Create Booking: Input Tidak Valid `585:3886`, Sesi Tidak Tersedia `585:4061`, Paket Tidak Ditemukan `585:4251`, Sesi Sudah Dibooking `585:4358`, Belum Login `585:4400`. Popup Paket Foto Tidak Ditemukan `660:5538` muncul dari Browse Studio / Book Now. Di sisi admin, langkah Ringkasan Studio, dialog Akses Ditolak dan dialog Konfirmasi Hapus termasuk halaman menunya masing-masing. Tombol popup yang membuka halaman lain digambar sebagai tautan silang (bagian 3).
+**Popup bukan halaman.** Popup galat Create Booking adalah bagian dari halaman Create Booking: Input Tidak Valid `585:3886`, Sesi Tidak Tersedia `585:4061`, Paket Tidak Ditemukan `585:4251`, Sesi Sudah Dibooking `585:4358`, Belum Login `585:4400`. Popup Paket Foto Tidak Ditemukan `660:5538` muncul dari Browse Studio / Pesan Sekarang. Di sisi admin, langkah Ringkasan Studio, dialog Akses Ditolak dan dialog Konfirmasi Hapus termasuk halaman menunya masing-masing. Tombol popup yang membuka halaman lain digambar sebagai tautan silang (bagian 3).
 
 ## 3. Tautan silang
 
 | Dari | Ke | Alasan |
 |---|---|---|
 | Landing Page | Log In | Tombol "Masuk" di navbar landing |
-| Landing Page | Sign Up | Tombol "Daftar" di navbar landing |
+| Landing Page | Sign Up | Tombol "Daftar Sekarang" di navbar landing |
 | Landing Page | Browse Studio | Tombol "Lihat Studio"; tamu boleh melihat studio tanpa login |
 | Landing Page | Detail Studio | Kartu studio di landing membuka Detail Studio |
 | Landing Page | Pilihan Paket | Link "Lihat semua paket" di bagian paket |
@@ -86,7 +90,7 @@ Langkah di dalam satu alur (Tanggal & Waktu → Paket & Pembayaran → Berhasil,
 | Log In | Admin | Akun dengan peran admin diarahkan ke menu Admin (Revenue Dashboard) |
 | Pilihan Paket | Browse Studio | "Pilih Paket Ini" menyimpan paket lalu kembali ke Browse Studio untuk memilih studio |
 | Create Booking | Pilihan Paket | Popup Paket Tidak Ditemukan, tombol "Lihat & Pilih Paket Lain" |
-| Create Booking | Log In | Popup Belum Login saat tamu menekan Check Out, tombol "Masuk"; setelah login, Create Booking dilanjutkan di langkah yang sama |
+| Create Booking | Log In | Popup Belum Login saat tamu menekan Bayar Sekarang, tombol "Masuk"; setelah login, Create Booking dilanjutkan di langkah yang sama |
 | Create Booking | Booking Saya | Dari layar berhasil, melihat booking yang baru dibuat |
 | Booking Saya | Browse Studio | Membuat booking baru (studio dipilih dulu); menggantikan "Create Booking" ganda di sitemap lama |
 | Studio Management | Session Assistant | Ikon mata di samping ikon hapus: tablet studio membuka Session Assistant untuk studio itu |
@@ -110,7 +114,7 @@ Langkah di dalam satu alur (Tanggal & Waktu → Paket & Pembayaran → Berhasil,
 | Payment History → Digital Receipt | Payment History → Receipt | Nama mengikuti frame 1.4.6 |
 | Admin: User, Studio, Pose, Booking, Property Management, Payment Dashboard | Ditambah Session Management di bawah Studio Management | Admin membuat sesi per studio; ejaan "Pose Managment" diperbaiki |
 | Tidak ada halaman tamu | **Landing Page** sebagai menu pertama, dengan tautan silang ke Log In, Sign Up, Browse Studio, Detail Studio, Pilihan Paket | Website dan Figma (`716:5558`, `717:5790`) membuka Landing Page untuk tamu; tamu boleh melihat studio, paket dan mengisi Create Booking, lalu login sebelum pembayaran |
-| Tidak ada halaman paket | **Pilihan Paket** di bawah Browse Studio, tautan silang balik ke Browse Studio | Website dan Figma `660:5062`; alurnya tetap studio dulu |
+| Tidak ada halaman paket | **Pilihan Paket** sebagai menu sendiri di bawah Beranda, tautan silang balik ke Browse Studio | Website dan Figma `660:5062`; alurnya tetap studio dulu. Awalnya di bawah Browse Studio; sejak 2026-12-02 navbar pelanggan punya menu Paket, jadi Pilihan Paket naik satu tingkat |
 | Admin tanpa paket, dasbor pendapatan dan akun admin | Ditambah **Revenue Dashboard**, **Package Management** (Paket & Diskon) dan **Admin Account**; urutan halaman Admin mengikuti menu website | Ketiganya menu di website; frame-nya dibuat di fase 7 |
 | Kolom Frame Admin "—" | Diisi nama frame Figma | Frame admin ada di halaman `64:2` (yang lama dari kelompok, enam yang baru dari fase 7) |
 | Konfirmasi Log Out → Log In | Konfirmasi Log Out → Landing Page | Website kembali ke Landing Page setelah keluar |
@@ -125,7 +129,7 @@ Langkah di dalam satu alur (Tanggal & Waktu → Paket & Pembayaran → Berhasil,
 - Enam frame admin baru (Admin - Dashboard, Pengguna, Pose, Transaksi, Paket & Diskon, Akun Admin; desktop dan mobile) dibuat dari kode website dengan data demo. Menu samping desktop di frame baru berisi sembilan menu seperti website, sedangkan frame admin lama masih menampilkan enam menu.
 - Tautan silang Booking Details → Album Sesi adalah asumsi; frame Booking Details hanya menampilkan Reschedule dan Batalkan.
 - **Session Assistant** tetap digambar sebagai menu di bawah Beranda karena di HTA dan desain interaksi ia adalah layar yang dipakai pelanggan di studio. Di website ia dijalankan di **tablet studio** yang masuk sebagai admin: dibuka dari Studio Management (ikon mata), dan sesi dimulai setelah admin melakukan check-in di Booking Management. Pelanggan tidak membukanya dari Booking Details (tautan silang lama `e43` dipindah ke Studio Management, 2026-11-25).
-- Label mengikuti frame, jadi campur bahasa Inggris dan Indonesia (frame akun dan admin berbahasa Inggris di sitemap, Indonesia di layar).
+- Label mengikuti frame, jadi campur bahasa Inggris dan Indonesia (frame akun dan admin berbahasa Inggris di sitemap, Indonesia di layar). Begitu juga **Browse Studio**: di website judulnya kini "Jelajahi Studio", tetapi kotaknya tetap memakai nama frame Figma.
 - Bagikan foto memakai share sheet bawaan perangkat, jadi tidak digambar sebagai situs luar.
 - Email ke Buat Sandi Baru tidak digambar sebagai tautan silang dari Lupa Sandi (atau dari "Ubah sandi" di Pengaturan Akun website, yang mengirim tautan yang sama), karena pengguna membukanya dari kotak masuk email, bukan dengan klik di website. Catatan diagram menyebutkannya.
 
@@ -149,7 +153,7 @@ Sejak refactor MVC frontend setiap halaman website punya path sendiri: muat ulan
 | Pembatalan & Refund | `/bookings/:id/cancel`, `/bookings/:id/refund` (hasil) | pelanggan |
 | Session Assistant (+ Camera Preview & Timer, Background, Pose Ideas, Panggil Staff) | `/admin/studios/:id/live` (satu layar penuh di tablet studio) | admin (tablet studio) |
 | Galeri (+ Album Sesi, Preview Foto) | `/gallery` (satu layar) | pelanggan |
-| Account / Edit Profile | `/account` (Pengaturan Akun, tab Edit Profil) | pelanggan |
+| Account / Edit Profile | `/account` (Pengaturan Akun, tab Ubah Profil) | pelanggan |
 | Payment History | `/account/payments` (tab Riwayat Pembayaran) | pelanggan |
 | Konfirmasi Log Out | — (tombol Keluar di `/account`, lalu `/`) | pelanggan |
 | Settings, Preference, Payment Method, Change Password, Privacy Policy, Receipt, Help | — | — |

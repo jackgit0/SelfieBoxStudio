@@ -67,7 +67,7 @@ Tidak ada atribut handler inline (`on…`) dan tidak ada nama aplikasi di `windo
 
 | Atribut | Saat | Contoh |
 |---|---|---|
-| `data-action="controller:method"` | klik | `<button data-action="payment:confirm">Check Out</button>` |
+| `data-action="controller:method"` | klik | `<button data-action="payment:confirm">Bayar Sekarang</button>` |
 | `data-change` / `data-input` / `data-enter` / `data-submit` | change / input / Enter / submit | `<select data-change="payment:setMethod">` |
 | `data-route="/path"` | klik, pindah halaman | `<a href="/packages" data-route="/packages">` |
 
@@ -77,18 +77,18 @@ Atribut `data-*` lain (`data-id="12"`) masuk ke argumen pertama method controlle
 
 ## Rute
 
-Setiap halaman punya URL, misalnya `/browse`, `/studios/3`, `/book/time`, `/book/pay`, `/bookings`, `/bookings/12`, `/account`, `/gallery`, `/admin/studios`. Daftar lengkap ada di `js/core/router.js`. Aturan akses sama seperti sebelumnya: tamu boleh melihat studio, paket, dan mengisi booking sampai Check Out; halaman lain perlu login; halaman admin hanya untuk admin. Tautan reset sandi dari email (`/#reset=…`) tetap berlaku.
+Setiap halaman punya URL, misalnya `/browse`, `/studios/3`, `/book/time`, `/book/pay`, `/bookings`, `/bookings/12`, `/account`, `/gallery`, `/admin/studios`. Daftar lengkap ada di `js/core/router.js`. Aturan akses sama seperti sebelumnya: tamu boleh melihat studio, paket, dan mengisi booking sampai Bayar Sekarang; halaman lain perlu login; halaman admin hanya untuk admin. Tautan reset sandi dari email (`/#reset=…`) tetap berlaku.
 
 Session Assistant berjalan di tablet studio yang masuk sebagai admin: `/admin/studios/:id/live` (ikon mata di Admin → Studio) memakai layout `kiosk` di `core/render.js`, yaitu layar penuh tanpa sidebar admin, hanya toast + isi. Pelanggan tidak punya layar sesi; check-in dilakukan admin di Admin → Booking, dan pelanggan melihat statusnya di Detail Booking serta fotonya di Galeri. Keluar dari layar tablet dan Akhiri Sesi meminta password admin.
 
 ## Contoh: alur booking
 
-Fitur booking dipakai sebagai contoh. Berikut perjalanan satu klik, tombol **Check Out** di langkah Paket & Pembayaran, sampai halaman **Studio Berhasil Direservasi**.
+Fitur booking dipakai sebagai contoh. Berikut perjalanan satu klik, tombol **Bayar Sekarang** di langkah Paket & Pembayaran, sampai halaman **Studio Berhasil Direservasi**.
 
 **1. View menandai tombolnya** (`js/views/customer/pay.js`). View hanya mengembalikan HTML dari state; tidak ada `onclick`, hanya nama aksinya:
 
 ```js
-<button class="btn block" data-action="payment:confirm">Check Out</button>
+<button class="btn block" data-action="payment:confirm">Bayar Sekarang</button>
 ```
 
 **2. `main.js` mendaftarkan aksi itu** ke method controller. Satu pendengar klik di `core/events.js` membaca `data-action`, mencari `"payment:confirm"`, lalu memanggilnya dengan `dataset` dan `event`:
