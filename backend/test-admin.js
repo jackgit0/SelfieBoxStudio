@@ -50,6 +50,16 @@ const JPG = 'data:image/jpeg;base64,/9j/4AAQSkZJRgABAQEASABIAAD/2wBDAP//////////
   const cl = (await call('GET', '/admin/customers', null, AD)).j; const ana = cl.find(c => c.email === 'ana@x.id'); ok(cl.length === 2 && ana.bookings === 1 && ana.spent === 101000 && ana.photos === 3, 'admin melihat akun customer + ringkasan');
   const hist = (await call('GET', `/admin/customers/${ana.id}/bookings`, null, AD)).j.bookings; ok(hist[0].package === 'Standard' && hist[0].amount === 101000 && hist[0].method === 'QRIS', 'admin melihat riwayat pembelian customer');
   const ph = (await call('GET', `/admin/customers/${ana.id}/photos`, null, AD)).j.photos; ok(ph.length === 3, 'admin melihat daftar foto customer'); ok((await fetch(`${B}/admin/photos/${ph[0].id}/image?t=${AD}`).then(r => r.status)) === 200, 'admin dapat membuka foto customer'); ok((await fetch(`${B}/admin/photos/${ph[0].id}/image?t=${A2.token}`).then(r => r.status)) === 403, 'customer tidak bisa lewat rute foto admin');
+  // --- admin: ubah nama + telepon pelanggan (panel Detail Pengguna), aturan sama dengan PATCH /api/me ---
+  { const ed = await call('PATCH', `/admin/customers/${ana.id}`, { name: '  Ana Baru ', phone: '0833333333' }, AD); ok(ed.s === 200 && ed.j.id === ana.id && ed.j.name === 'Ana Baru' && ed.j.phone === '0833333333' && ed.j.email === 'ana@x.id', 'admin mengubah nama + telepon pelanggan (teks dirapikan, email tetap)');
+    ok((await call('GET', '/me', null, A2.token)).j.name === 'Ana Baru', 'perubahan admin terlihat di profil pelanggan');
+    ok((await call('PATCH', `/admin/customers/${ana.id}`, { name: ' ', phone: '0833333333' }, AD)).j.error === 'Nama wajib diisi dan telepon 8-15 digit', 'admin: nama kosong ditolak (400)');
+    ok((await call('PATCH', `/admin/customers/${ana.id}`, { name: 'Ana', phone: '12ab' }, AD)).s === 400, 'admin: telepon bukan 8-15 digit ditolak (400)');
+    const dup = await call('PATCH', `/admin/customers/${ana.id}`, { name: 'Ana', phone: '0822222222' }, AD); ok(dup.s === 409 && dup.j.error === 'Nomor telepon sudah dipakai', 'admin: telepon milik pelanggan lain ditolak (409)');
+    const miss = await call('PATCH', '/admin/customers/99999', { name: 'X', phone: '0844444444' }, AD); ok(miss.s === 404 && miss.j.error === 'Customer tidak ditemukan', 'admin: pelanggan tidak ada (404)');
+    ok((await call('PATCH', `/admin/customers/${ana.id}`, { name: 'X', phone: '0844444444' }, A2.token)).s === 403, 'customer tidak bisa mengubah pelanggan lewat rute admin (403)');
+    ok((await call('PATCH', '/me', { name: 'Ana', phone: '0822222222' }, A2.token)).s === 409, 'PATCH /api/me tetap menolak telepon ganda (409)');
+    const back = await call('PATCH', '/me', { name: ' Ana ', phone: '0811111111' }, A2.token); ok(back.s === 200 && back.j.name === 'Ana' && back.j.phone === '0811111111', 'PATCH /api/me tetap bekerja (data dikembalikan)'); }
   // --- pendapatan ---
   const rv = (await call('GET', '/admin/revenue', null, AD)).j; ok(rv.today.total === 101000 && rv.week.total === 101000 && rv.month.total === 101000 && rv.all.total === 101000 && rv.first_date && rv.daily.length === 7, 'pendapatan harian/mingguan/bulanan/semua waktu');
   // --- rekap operasional ---

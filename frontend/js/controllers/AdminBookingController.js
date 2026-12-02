@@ -5,7 +5,7 @@ import { formatRupiah } from "../core/format.js";
 import { CANCELLED } from "./AdminController.js";
 import { statusLabel } from "../models/booking.js";
 
-// admin = AdminController (run, load, confirm); ui.revealBookingDetail() = gulir ke panel detail di layar sempit
+// admin = AdminController (run, load, confirm); ui.revealDetailPanel() = gulir ke panel detail di layar sempit
 export function createAdminBookingController({ api, store, ui, models, admin: adminCore }) {
   const bookingModel = models.admin.bookings;
   const adminState = () => store.get().admin;
@@ -81,7 +81,7 @@ export function createAdminBookingController({ api, store, ui, models, admin: ad
         updateAdmin({ drafts: withoutDraft("booking-" + id), bookingDetail: await bookingModel.loadBooking(api, id) });
       });
       if (opened) {
-        ui.revealBookingDetail();
+        ui.revealDetailPanel();
       }
     },
 

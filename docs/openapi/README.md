@@ -1,6 +1,6 @@
 # Spesifikasi OpenAPI
 
-`openapi.json` (OpenAPI 3.1.0) mendeskripsikan seluruh REST API di `backend/server.js`: 75 operasi pada 56 path, dikelompokkan dalam 19 tag (customer dan admin).
+`openapi.json` (OpenAPI 3.1.0) mendeskripsikan seluruh REST API di `backend/server.js`: 76 operasi pada 56 path, dikelompokkan dalam 19 tag (customer dan admin).
 
 Spesifikasi ini ditulis dari **kode yang berjalan sekarang**, bukan dari desain APS yang direvisi. Jadi biaya studio, status booking berbahasa Indonesia (`Menunggu Pembayaran`, `Terbayar`, ...), refund yang hanya berhasil 2 jam sebelum sesi, dan reschedule ke studio lain tercatat apa adanya. Bila perilaku server berubah, perbarui spesifikasinya juga.
 

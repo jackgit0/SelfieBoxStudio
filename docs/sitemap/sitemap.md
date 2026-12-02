@@ -61,7 +61,7 @@ Pembaruan 2026-12-02 (nama frame): frame pelanggan di Figma diberi nama yang sam
 | | Konfirmasi Log Out | | Logout confirmation (PDF Tugas 3) | Modal "Log Out of Account?" |
 | Admin | | | Admin - Menu (Mobile); menu samping di setiap frame admin desktop | Judul menu admin, bukan halaman |
 | | Revenue Dashboard | | Admin - Dashboard, Admin - Dashboard (Mobile) | Pendapatan hari ini / 7 hari / 30 hari / sejak awal, pendapatan 7 hari terakhir, rekapitulasi operasional (biaya dan pemasukan lain) |
-| | User Management | | Admin - Pengguna, Admin - Pengguna (Mobile) | Daftar pelanggan, detail riwayat pembelian dan foto, hapus akun |
+| | User Management | | Admin - Pengguna, Admin - Pengguna (Mobile) | Daftar pelanggan, panel detail (ubah nama/telepon, tautan ke booking), hapus akun |
 | | Studio Management | | Admin - Studio, Admin - Studio (Mobile), Admin - Studio Detail (Mobile), Tambah Studio - Form / Ringkasan Studio / Berhasil / Input Tidak Valid / Nama Sudah Digunakan / Akses Ditolak (Desktop), Konfirmasi Hapus Studio (Desktop) | Tambah studio (dengan langkah Ringkasan Studio), ubah, hapus studio |
 | | | Session Management | Bagian "Detail Sesi" di Admin - Studio dan Admin - Studio Detail (Mobile), Konfirmasi Hapus Sesi (Desktop) | Kelola sesi per studio |
 | | Booking Management | | Admin - Booking, Admin - Booking (Mobile), Admin - Booking Detail (Mobile), Admin - Edit Booking (Mobile), Konfirmasi Batalkan (Mobile), Konfirmasi Hapus (Mobile), Konfirmasi Hapus Booking (Desktop) | Daftar, detail, ubah, hapus booking |

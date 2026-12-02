@@ -21,6 +21,7 @@ function setupAdmin({ responses = {}, modalAnswers = [], admin = {}, runtime = {
     return fakeModal(options);
   };
   ui.scrollToEnd = () => log.push("scroll");
+  ui.revealDetailPanel = () => log.push("reveal");
   store.subscribe(() => log.push("render"));
   const router = { navigate: path => log.push(`navigate:${path}`) };
   const logout = () => log.push("logout");
@@ -255,27 +256,86 @@ test("loadUsers: daftar pelanggan dimuat sekali", async () => {
   assert.deepEqual(store.get().admin.customers, [{ id: 3 }]);
 });
 
-test("openCustomer: detail (booking + foto) masuk slice, render lalu gulir; closeCustomer menutupnya", async () => {
-  const { controller, store, log } = setupAdmin({ responses: { "GET /admin/customers/3/bookings": { body: { customer: { id: 3 }, bookings: [] } }, "GET /admin/customers/3/photos": { body: { photos: [{ id: 7 }] } } } });
+test("openCustomer: baris dari daftar masuk panel tanpa permintaan, render lalu gulir ke panel (layar sempit); closeCustomer menutupnya", async () => {
+  const customers = [{ id: 3, name: "Dewi", email: "d@x.id", phone: "0812", bookings: 2, spent: 90000 }, { id: 4, name: "Budi" }];
+  const { controller, api, store, log } = setupAdmin({ admin: { customers } });
   await controller.openCustomer({ id: "3" });
-  assert.deepEqual(store.get().admin.customerDetail, { customer: { id: 3 }, bookings: [], photos: [{ id: 7 }] });
-  assert.deepEqual(log, ["render", "scroll"]);
+  assert.deepEqual(store.get().admin.customerDetail, customers[0]);
+  assert.deepEqual(api.calls, []);
+  assert.deepEqual(log, ["render", "reveal"]);
   controller.closeCustomer();
   assert.equal(store.get().admin.customerDetail, null);
 });
 
-test("openCustomer: klik pelanggan yang sedang terbuka menutup detailnya tanpa permintaan; pelanggan lain dimuat", async () => {
-  const { controller, api, store } = setupAdmin({ admin: { customerDetail: { customer: { id: 3 }, bookings: [], photos: [] } }, responses: { "GET /admin/customers/4/bookings": { body: { customer: { id: 4 }, bookings: [] } }, "GET /admin/customers/4/photos": { body: { photos: [] } } } });
-  await controller.openCustomer({ id: "3" });
+test("openCustomer: klik pelanggan yang terbuka menutupnya; pelanggan lain menggantinya; form Ubah yang terbuka ditutup (draf dibuang)", async () => {
+  const customers = [{ id: 3, name: "Dewi" }, { id: 4, name: "Budi" }];
+  const { controller, api, store } = setupAdmin({ admin: { customers, customerDetail: customers[0], editing: "customer-3", drafts: { "customer-3": { name: "x" }, other: { a: 1 } } } });
+  await controller.openCustomer({ id: "4" });
+  let admin = store.get().admin;
+  assert.deepEqual(admin.customerDetail, customers[1]);
+  assert.equal(admin.editing, null);
+  assert.deepEqual(admin.drafts, { other: { a: 1 } });
+  await controller.openCustomer({ id: "4" });
+  assert.equal(store.get().admin.customerDetail, null);
+  store.update("admin", { customerDetail: customers[0], editing: "customer-3" }, { silent: true });
+  controller.closeCustomer();
+  admin = store.get().admin;
+  assert.deepEqual([admin.customerDetail, admin.editing], [null, null]);
+  await controller.openCustomer({ id: "99" });
   assert.equal(store.get().admin.customerDetail, null);
   assert.deepEqual(api.calls, []);
-  store.update("admin", { customerDetail: { customer: { id: 3 }, bookings: [], photos: [] } }, { silent: true });
-  await controller.openCustomer({ id: "4" });
-  assert.deepEqual(store.get().admin.customerDetail, { customer: { id: 4 }, bookings: [], photos: [] });
+});
+
+test("saveCustomer: PATCH nama + telepon, baris daftar dan panel diperbarui di tempat, form ditutup, toast", async () => {
+  const customers = [{ id: 3, name: "Dewi", email: "d@x.id", phone: "0812", bookings: 2, spent: 90000 }, { id: 4, name: "Budi", email: "b@x.id", phone: "0813" }];
+  const { controller, api, store } = setupAdmin({ admin: { customers, customerDetail: customers[0], editing: "customer-3", drafts: { "customer-3": { name: "lama" } } }, responses: { "PATCH /admin/customers/3": { body: { id: 3, name: "Dewi B", email: "d@x.id", phone: "0899" } } } });
+  assert.equal(await controller.saveCustomer({ id: "3" }, { name: " Dewi B ", phone: "0899" }), true);
+  assert.deepEqual(api.calls.map(call => [call.method, call.path, call.body]), [["PATCH", "/admin/customers/3", { name: "Dewi B", phone: "0899" }]]);
+  const admin = store.get().admin;
+  const updated = { id: 3, name: "Dewi B", email: "d@x.id", phone: "0899", bookings: 2, spent: 90000 };
+  assert.deepEqual(admin.customers, [updated, customers[1]]);
+  assert.deepEqual(admin.customerDetail, updated);
+  assert.equal(admin.editing, null);
+  assert.deepEqual(admin.drafts, {});
+  assert.equal(store.get().runtime.toast.message, "Data pengguna disimpan.");
+});
+
+test("saveCustomer: galat (409) → isian tetap sebagai draf, form tetap terbuka, toast galat; tanpa perubahan → tanpa permintaan", async () => {
+  const customers = [{ id: 3, name: "Dewi", email: "d@x.id", phone: "0812" }];
+  const { controller, api, store } = setupAdmin({ admin: { customers, customerDetail: customers[0], editing: "customer-3" }, responses: { "PATCH /admin/customers/3": { status: 409, body: { error: "Nomor telepon sudah dipakai" } } } });
+  assert.equal(await controller.saveCustomer({ id: "3" }, { name: "Dewi", phone: "0813" }), false);
+  let admin = store.get().admin;
+  assert.deepEqual(admin.drafts["customer-3"], { name: "Dewi", phone: "0813" });
+  assert.equal(admin.editing, "customer-3");
+  assert.deepEqual(admin.customerDetail, customers[0]);
+  assert.equal(store.get().runtime.toast.error, "Nomor telepon sudah dipakai");
+  assert.equal(await controller.saveCustomer({ id: "3" }, { name: " Dewi", phone: "0812" }), false);
+  assert.equal(api.calls.length, 1);
+  assert.equal(store.get().runtime.toast.error, "Tidak ada perubahan.");
+  admin = store.get().admin;
+  assert.equal(admin.editing, "customer-3");
+  assert.equal(await controller.saveCustomer({ id: "4" }, { name: "X", phone: "0899" }), false);
+  assert.equal(api.calls.length, 1);
+});
+
+test("customerBookings: pencarian = email pelanggan, semua status, daftar booking dimuat ulang, pindah ke Booking", () => {
+  const { controller, store, log } = setupAdmin({ admin: { query: "dew", bookingFilter: "Terbayar", bookings: [{ id: 1 }], bookingDetail: { id: 1 } } });
+  controller.customerBookings({ email: "d@x.id" });
+  const admin = store.get().admin;
+  assert.deepEqual([admin.query, admin.bookingFilter, admin.bookings, admin.bookingDetail], ["d@x.id", "", null, null]);
+  assert.deepEqual(log, ["navigate:/admin/bookings"]);
+});
+
+test("leaveUsers: panel dan form Ubah ditutup tanpa render (halaman Pengguna ditinggalkan)", () => {
+  const { controller, store, log } = setupAdmin({ admin: { customerDetail: { id: 3 }, editing: "customer-3", drafts: { "customer-3": { name: "x" } } } });
+  controller.leaveUsers();
+  const admin = store.get().admin;
+  assert.deepEqual([admin.customerDetail, admin.editing, admin.drafts], [null, null, {}]);
+  assert.deepEqual(log, []);
 });
 
 test("deleteCustomer: modal Konfirmasi Hapus Akun dengan nama (di-escape) sekali; ya → DELETE, daftar terkait dikosongkan, toast jumlah foto", async () => {
-  const { controller, api, store, ui } = setupAdmin({ modalAnswers: [true], admin: { customers: [{ id: 3 }], customerDetail: { customer: { id: 3 } }, revenue: {}, operations: {}, studios: [], bookings: [], transactions: {}, sessions: { "1|2026-11": [] } }, responses: { "DELETE /admin/customers/3": { body: { ok: true, photos_deleted: 2 } } } });
+  const { controller, api, store, ui } = setupAdmin({ modalAnswers: [true], admin: { customers: [{ id: 3 }], customerDetail: { id: 3 }, revenue: {}, operations: {}, studios: [], bookings: [], transactions: {}, sessions: { "1|2026-11": [] } }, responses: { "DELETE /admin/customers/3": { body: { ok: true, photos_deleted: 2 } } } });
   await controller.deleteCustomer({ id: "3", name: "Dewi <i>" });
   assert.equal(ui.modals.length, 1);
   assert.equal(ui.modals[0].title, "Konfirmasi Hapus Akun");

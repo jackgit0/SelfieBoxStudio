@@ -122,8 +122,10 @@ function cancelWithRefund(b, reason, detail, force) { const p = one('SELECT * FR
 route('POST', '/api/bookings/:id/cancel', 1, ({ params, body, user }) => { expireStale(); const b = ownBooking(params.id, user); if (!['Menunggu Pembayaran', 'Terbayar'].includes(b.status)) bad('Booking tidak dapat dibatalkan', 409); if (b.checked_in_at) bad(CHECKED_IN, 409);
   const reason = String(body.reason || ''), detail = String(body.detail || '').trim().slice(0, 300); if (!REASONS.includes(reason)) bad('Pilih alasan pembatalan'); if (reason === 'Pembatalan lainnya' && !detail) bad('Tuliskan alasan pembatalan Anda'); return cancelWithRefund(b, reason, detail, false); });
 route('GET', '/api/me', 1, ({ user }) => one('SELECT id,name,email,phone FROM user WHERE id=?', user.sub));
-route('PATCH', '/api/me', 1, ({ body, user }) => { const name = String(body.name || '').trim(), phone = String(body.phone || '').trim(); if (!name || !/^\d{8,15}$/.test(phone)) bad('Nama wajib diisi dan telepon 8-15 digit');
-  try { run('UPDATE user SET name=?,phone=? WHERE id=?', name, phone, user.sub); } catch (e) { if (/UNIQUE/.test(e.message)) bad('Nomor telepon sudah dipakai', 409); throw e; } return one('SELECT id,name,email,phone FROM user WHERE id=?', user.sub); });
+// ubah nama + telepon pelanggan: dipakai profil pelanggan (PATCH /api/me) dan panel Detail Pengguna admin (PATCH /api/admin/customers/:id), aturannya sama
+const saveProfile = (id, body) => { const name = String(body.name || '').trim(), phone = String(body.phone || '').trim(); if (!name || !/^\d{8,15}$/.test(phone)) bad('Nama wajib diisi dan telepon 8-15 digit');
+  try { run('UPDATE user SET name=?,phone=? WHERE id=?', name, phone, id); } catch (e) { if (/UNIQUE/.test(e.message)) bad('Nomor telepon sudah dipakai', 409); throw e; } return one('SELECT id,name,email,phone FROM user WHERE id=?', id); };
+route('PATCH', '/api/me', 1, ({ body, user }) => saveProfile(user.sub, body));
 route('GET', '/api/sessions', 1, ({ user }) => q('SELECT s.* FROM session s JOIN booking b ON b.id=s.booking_id WHERE b.user_id=? AND s.status IN (\'Aktif\',\'Selesai\') ORDER BY s.id', user.sub).map(sessOut));
 route('GET', '/api/sessions/:id', 1, ({ params, user }) => sessOut(ownSession(params.id, user)));
 // foto diambil di tablet studio (rute admin /api/admin/photo-sessions/:id/photos); customer hanya melihat dan memilih di Galeri
@@ -197,6 +199,7 @@ route('GET', '/api/admin/customers', 2, () => q(`SELECT u.id,u.name,u.email,u.ph
   (SELECT COALESCE(SUM(p.amount),0) FROM payment p JOIN booking b ON b.id=p.booking_id WHERE b.user_id=u.id AND p.status IN ('paid','refund_failed')) spent,
   (SELECT COUNT(*) FROM photo ph JOIN session s ON s.id=ph.session_id JOIN booking b ON b.id=s.booking_id WHERE b.user_id=u.id) photos FROM user u ORDER BY u.id DESC`));
 const custOr404 = id => one('SELECT id,name,email,phone FROM user WHERE id=?', id) || bad('Customer tidak ditemukan', 404);
+route('PATCH', '/api/admin/customers/:id', 2, ({ params, body }) => saveProfile(custOr404(params.id).id, body));
 route('GET', '/api/admin/customers/:id/bookings', 2, ({ params }) => { const u = custOr404(params.id);
   return { customer: u, bookings: q(`SELECT b.id,b.status,b.amount,b.subtotal,b.main_disc,b.created_at,pk.name package,st.name studio,s.slot,p.status pay_status,p.method,p.paid_at
     FROM booking b JOIN package pk ON pk.id=b.package_id JOIN session s ON s.booking_id=b.id JOIN studio st ON st.id=s.studio_id LEFT JOIN payment p ON p.booking_id=b.id WHERE b.user_id=? ORDER BY b.id DESC`, u.id) }; });
