@@ -1,7 +1,7 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { createStore } from "../../js/core/store.js";
-import { createStudioController } from "../../js/controllers/StudioController.js";
+import { activeCategory, createStudioController } from "../../js/controllers/StudioController.js";
 import * as studioModel from "../../js/models/studio.js";
 import * as masterModel from "../../js/models/master.js";
 import { createFakeApi } from "../helpers/fakeApi.js";
@@ -11,14 +11,14 @@ import { sampleState } from "../helpers/fixtures.js";
 
 const now = new Date(2026, 10, 25, 9, 30);
 
-function setup({ state = sampleState(), responses = {}, storage = createFakeStorage() } = {}) {
+function setup({ state = sampleState(), responses = {}, storage = createFakeStorage(), propertyNav = null } = {}) {
   const store = createStore(state, { storage, persistKey: "snapia" });
   const api = createFakeApi(responses);
   const navigations = [];
   const router = { navigate: path => navigations.push(path) };
   let renders = 0;
   store.subscribe(() => renders++);
-  const controller = createStudioController({ api, store, ui: createFakeUi(), router, models: { studio: studioModel, master: masterModel }, now: () => now });
+  const controller = createStudioController({ api, store, ui: createFakeUi(), router, models: { studio: studioModel, master: masterModel }, now: () => now, propertyNav });
   return { store, api, controller, storage, navigations, renders: () => renders };
 }
 
@@ -54,10 +54,125 @@ test("moveMonth maju dan mundur, tidak sebelum bulan sekarang, melewati perganti
   assert.deepEqual(store.get().runtime.calendar.home, { year: 2026, month: 10 });
 });
 
-test("setPropertyCategory menyimpan tab properti", () => {
-  const { store, controller } = setup();
-  controller.setPropertyCategory({ category: "Background" });
-  assert.equal(store.get().persisted.pCat, "Background");
+// posisi Detail Studio: tab bar menempel di bawah navbar (bawahnya 107 px), kartu pertama tiap kategori, layar 900 px
+const position = (tops, { scrollY = 400, scrollHeight = 3000, innerHeight = 900, barBottom = 107 } = {}) => ({
+  cats: Object.entries(tops).map(([name, top]) => ({ name, top })),
+  barBottom,
+  innerHeight,
+  scrollY,
+  scrollHeight,
+});
+
+test("activeCategory: Semua di atas kartu pertama; kategori terakhir yang sudah sampai tab bar; mentok bawah = kategori terakhir", () => {
+  // atas halaman: kartu pertama 12 px di bawah tab bar
+  assert.equal(activeCategory(position({ Background: 290, Topi: 700, Kacamata: 1400 }, { scrollY: 0, barBottom: 278 })), "Semua");
+  // tengah: Topi tepat di bawah tab bar (scroll-margin), Background sudah lewat
+  assert.equal(activeCategory(position({ Background: -300, Topi: 107, Kacamata: 700 })), "Topi");
+  assert.equal(activeCategory(position({ Background: -300, Topi: 108, Kacamata: 700 })), "Topi"); // pembulatan subpiksel
+  assert.equal(activeCategory(position({ Background: 20, Topi: 110, Kacamata: 700 })), "Background");
+  // bawah halaman: Kacamata tidak bisa naik sampai tab bar
+  assert.equal(activeCategory(position({ Background: -900, Topi: -200, Kacamata: 400 }, { scrollY: 2100 })), "Kacamata");
+  // halaman pendek yang tidak bisa digulir: tetap Semua
+  assert.equal(activeCategory(position({ Background: 400, Topi: 600 }, { scrollY: 0, scrollHeight: 900 })), "Semua");
+  // tanpa properti
+  assert.equal(activeCategory(position({}, { scrollY: 0 })), "Semua");
+});
+
+// tab bar palsu: mencatat panggilan DOM; measure() dari posisi yang bisa diubah tes
+function fakePropertyNav(log) {
+  const nav = {
+    listeners: [],
+    position: position({ Background: 290, Topi: 700, Kacamata: 1400 }, { scrollY: 0, barBottom: 278 }),
+    measure: () => nav.position,
+    scrollToCategory: category => log.push(`scroll ${category}`),
+    markCategory: category => log.push(`mark ${category}`),
+    listenScroll(handler) {
+      nav.listeners.push(handler);
+      log.push("listen");
+      return () => {
+        nav.listeners = nav.listeners.filter(item => item !== handler);
+        log.push("unlisten");
+      };
+    },
+    scroll(tops, options) {
+      nav.position = position(tops, options);
+      nav.listeners.forEach(handler => handler());
+    },
+  };
+  return nav;
+}
+
+test("startPropertySpy: satu listener, tab ditandai hanya saat berubah; render ulang tidak menumpuk listener; stopPropertySpy melepasnya", () => {
+  const log = [];
+  const nav = fakePropertyNav(log);
+  const { controller } = setup({ propertyNav: nav });
+  controller.startPropertySpy();
+  assert.deepEqual(log, ["listen", "mark Semua"]);
+  nav.scroll({ Background: 100, Topi: 510, Kacamata: 1210 }, { scrollY: 190 });
+  nav.scroll({ Background: 90, Topi: 500, Kacamata: 1200 }, { scrollY: 200 });
+  assert.deepEqual(log.slice(2), ["mark Background"]);
+  // render ulang menulis ulang tab (Semua aktif di markup): tandai lagi
+  controller.startPropertySpy();
+  assert.deepEqual(log.slice(3), ["unlisten", "listen", "mark Background"]);
+  assert.equal(nav.listeners.length, 1);
+  controller.stopPropertySpy();
+  assert.equal(nav.listeners.length, 0);
+  controller.stopPropertySpy();
+  assert.deepEqual(log.slice(6), ["unlisten"]);
+});
+
+test("scrollToCategory: tab langsung ditandai lalu digulir; tetap ditandai selama menuju ke sana, lalu ikut gulir", () => {
+  const log = [];
+  const nav = fakePropertyNav(log);
+  const { controller } = setup({ propertyNav: nav });
+  controller.startPropertySpy();
+  log.length = 0;
+  controller.scrollToCategory({ category: "Topi" });
+  assert.deepEqual(log, ["mark Topi", "scroll Topi"]);
+  // gulir halus melewati Background: Topi tetap
+  nav.scroll({ Background: 100, Topi: 510, Kacamata: 1210 }, { scrollY: 190 });
+  nav.scroll({ Background: -300, Topi: 107, Kacamata: 807 }, { scrollY: 593 });
+  assert.deepEqual(log.slice(2), []);
+  // sampai di Topi: spy normal lagi
+  nav.scroll({ Background: -500, Topi: -93, Kacamata: 607 }, { scrollY: 793 });
+  nav.scroll({ Background: -900, Topi: -500, Kacamata: 100 }, { scrollY: 1200 });
+  assert.deepEqual(log.slice(2), ["mark Kacamata"]);
+});
+
+test("scrollToCategory ke kategori yang tidak bisa mencapai tab bar (mentok bawah): tetap ditandai sampai pengguna menggulir balik", () => {
+  const log = [];
+  const nav = fakePropertyNav(log);
+  const { controller } = setup({ propertyNav: nav });
+  controller.startPropertySpy();
+  log.length = 0;
+  controller.scrollToCategory({ category: "Topi" });
+  // halaman pendek: berhenti di bawah sebelum Topi sampai; aturan mentok-bawah akan memilih Kacamata
+  nav.scroll({ Background: -60, Topi: 350, Kacamata: 700 }, { scrollY: 350, scrollHeight: 1250 });
+  assert.deepEqual(log, ["mark Topi", "scroll Topi"]);
+  // pengguna menggulir naik: spy normal (Background sudah lewat tab bar)
+  nav.scroll({ Background: -20, Topi: 390, Kacamata: 740 }, { scrollY: 310, scrollHeight: 1250 });
+  assert.deepEqual(log.slice(2), ["mark Background"]);
+});
+
+test("scrollToCategory Semua menggulir ke atas bagian Properti; tanpa adaptor tidak terjadi apa-apa", () => {
+  const log = [];
+  const nav = fakePropertyNav(log);
+  nav.position = position({ Background: -900, Topi: -200, Kacamata: 300 }, { scrollY: 1300 });
+  const { controller } = setup({ propertyNav: nav });
+  controller.startPropertySpy();
+  log.length = 0;
+  controller.scrollToCategory({ category: "Semua" });
+  nav.scroll({ Background: -100, Topi: 500, Kacamata: 1100 }, { scrollY: 500 });
+  assert.deepEqual(log, ["mark Semua", "scroll Semua"]);
+  nav.scroll({ Background: 290, Topi: 700, Kacamata: 1400 }, { scrollY: 0, barBottom: 278 });
+  assert.deepEqual(log.slice(2), []);
+  // sudah sampai (Semua): gulir turun berikutnya mengikuti spy
+  nav.scroll({ Background: 100, Topi: 510, Kacamata: 1210 }, { scrollY: 190 });
+  assert.deepEqual(log.slice(2), ["mark Background"]);
+  const bare = setup();
+  bare.controller.scrollToCategory({ category: "Topi" });
+  bare.controller.startPropertySpy();
+  bare.controller.stopPropertySpy();
 });
 
 test("prefetchAvailability (Browse): hanya kunci yang belum ada, satu kali render ulang", async () => {

@@ -36,9 +36,17 @@
 .sdet{display:grid;grid-template-columns:minmax(300px,420px) 1fr;gap:32px;align-items:start}
 .sdet .left{position:sticky;top:84px}
 .bigcard{background:#fff;border:1px solid var(--line-2);border-radius:var(--r-lg);overflow:hidden}.bigcard .simg{height:230px}
-.tabsx{display:flex;gap:8px;flex-wrap:wrap;margin:14px 0}
-.tabx{border:1px solid transparent;background:transparent;border-radius:999px;padding:5px 14px;font-size:13px;color:var(--blue-d);font-weight:500}
-.tabx.on{background:var(--blue-dd);color:#fff}
+/* tab properti seperti Figma 262:21284: teks 16/24, jarak 22px, yang aktif biru dengan garis bawah 1,5px; menempel di bawah navbar (60,5px; top 60px tanpa celah),
+   satu baris yang digeser ke samping tanpa scrollbar; padding 3px + margin negatif agar cincin fokus tidak terpotong overflow */
+.tabsx{position:sticky;top:60px;z-index:5;display:flex;gap:22px;flex-wrap:nowrap;overflow-x:auto;overscroll-behavior-x:contain;scrollbar-width:none;background:var(--bg);padding:10px 3px;margin:4px -3px 12px}
+.tabsx::-webkit-scrollbar{display:none}
+.tabx{flex:none;border:0;background:none;border-radius:0;padding:0 0 1.5px;font-size:16px;line-height:24px;font-weight:400;color:var(--ink);white-space:nowrap}
+.tabx:hover{color:var(--blue)}.tabx:focus-visible{outline:2px solid var(--blue-dd);outline-offset:1px}
+.tabx.on{color:var(--blue);box-shadow:inset 0 -1.5px 0 var(--blue)}
+/* kartu pertama tiap kategori mulai di baris baru; tab menggulir sampai kartu itu tepat di bawah tab bar (60 + tab bar 45,5); pesan studio tanpa properti selebar grid */
+.prop.pstart{grid-column-start:1}
+[data-cat],#props{scroll-margin-top:106px}
+.props>.m{grid-column:1/-1}
 .props{display:grid;grid-template-columns:repeat(auto-fill,minmax(190px,1fr));gap:16px}
 .prop{position:relative;background:#fff;border-radius:var(--r-lg);overflow:hidden}
 .prop.off{opacity:.45}

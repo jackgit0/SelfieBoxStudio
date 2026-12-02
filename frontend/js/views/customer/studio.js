@@ -1,10 +1,10 @@
-// Detail Studio (/studios/:id): kartu studio, Book Now, properti per kategori; kartu "Studio tidak tersedia". View murni (dulu V.studio dan noStudio()).
+// Detail Studio (/studios/:id): kartu studio, Book Now, properti dikelompokkan per kategori dengan tab yang menggulir ke kategorinya; kartu "Studio tidak tersedia". View murni (dulu V.studio dan noStudio()).
 import { html } from "../../core/html.js";
 import { capacityLabel, isStudioShown, priceRange, studioOf } from "../../models/master.js";
 import { icon, iconFilled } from "../../components/icon.js";
 import { backgroundImage, propertyVisual } from "../../components/propertyVisual.js";
 
-const ALL_CATEGORIES = "Semua";
+export const ALL_CATEGORIES = "Semua";
 const OTHER_CATEGORY = "Lainnya";
 
 const categoryOf = property => property.category || OTHER_CATEGORY;
@@ -23,16 +23,40 @@ export function studioUnavailable({ rescheduleId = null } = {}) {
   </div>`;
 }
 
-function propertyCard(property) {
+// anchor = { id, category } pada kartu pertama tiap kategori: target gulir tab dan awal baris grid baru (.pstart)
+function propertyCard(property, anchor = null) {
   const soldOut = property.qty <= 0;
-  return html`<div class="prop ${soldOut ? "off" : ""}">
-    ${propertyVisual(property)}
-    <div class="pinfo"><b>${property.name}</b><small>${soldOut ? "Habis" : "Qty. " + property.qty}</small></div>
-  </div>`;
+  const classes = ["prop", soldOut && "off", anchor && "pstart"].filter(Boolean).join(" ");
+  const body = html`${propertyVisual(property)}
+    <div class="pinfo"><b>${property.name}</b><small>${soldOut ? "Habis" : "Qty. " + property.qty}</small></div>`;
+  return anchor
+    ? html`<div class="${classes}" id="${anchor.id}" data-cat="${anchor.category}">${body}</div>`
+    : html`<div class="${classes}">${body}</div>`;
 }
 
-// hanya properti milik studio ini (satu properti = satu studio, Jumlah sendiri); tanpa properti → pesan, tanpa tab
-function propertySection(master, studio, selected) {
+// id jangkar kategori: pcat-<slug>, diberi akhiran -2, -3 … bila slug-nya sama dengan kategori sebelumnya
+function anchorIds(categories) {
+  const used = new Set();
+  return categories.map(category => {
+    const slug =
+      category
+        .toLowerCase()
+        .normalize("NFKD")
+        .replace(/[^a-z0-9]+/g, "-")
+        .replace(/^-|-$/g, "") || "kategori";
+    let id = "pcat-" + slug;
+    for (let count = 2; used.has(id); count++) {
+      id = `pcat-${slug}-${count}`;
+    }
+    used.add(id);
+    return id;
+  });
+}
+
+// hanya properti milik studio ini (satu properti = satu studio, Jumlah sendiri); tanpa properti → pesan, tanpa tab.
+// Satu grid berisi semua properti, dikelompokkan per kategori (urutan kemunculan pertama, tanpa judul kategori seperti Figma);
+// tab = tombol gulir ke kartu pertama kategorinya (Semua → awal bagian #props), tab yang menyala diatur StudioController saat digulir.
+function propertySection(master, studio) {
   const own = master.properties.filter(property => property.studio_id == studio.id);
   if (!own.length) {
     return html`<div>
@@ -41,23 +65,29 @@ function propertySection(master, studio, selected) {
       <div class="props"><p class="m">Belum ada properti untuk studio ini.</p></div>
     </div>`;
   }
-  const categories = [ALL_CATEGORIES, ...new Set(own.map(categoryOf))];
-  const shown = own.filter(property => selected === ALL_CATEGORIES || categoryOf(property) === selected);
-  const tabs = categories.map(
-    category =>
-      html`<button
-        class="tabx ${category === selected ? "on" : ""}"
-        data-action="studio:setPropertyCategory"
-        data-category="${category}"
-      >
-        ${category}
-      </button>`,
+  const categories = [...new Set(own.map(categoryOf))];
+  const ids = anchorIds(categories);
+  const cards = categories.flatMap((category, index) =>
+    own
+      .filter(property => categoryOf(property) === category)
+      .map((property, position) => propertyCard(property, position === 0 ? { id: ids[index], category } : null)),
   );
-  return html`<div>
+  const tabs = [ALL_CATEGORIES, ...categories].map(category => {
+    const on = category === ALL_CATEGORIES;
+    return html`<button
+      class="tabx${on ? " on" : ""}"
+      data-action="studio:scrollToCategory"
+      data-category="${category}"
+      ${on ? html`aria-current="true"` : ""}
+    >
+      ${category}
+    </button>`;
+  });
+  return html`<div id="props">
     <h2 class="h2">Properti</h2>
     <p class="sub">Background dan aksesori yang tersedia di studio ini.</p>
-    <div class="tabsx">${tabs}</div>
-    <div class="props">${shown.length ? shown.map(propertyCard) : html`<p class="m">Belum ada properti.</p>`}</div>
+    <nav class="tabsx" aria-label="Kategori properti">${tabs}</nav>
+    <div class="props">${cards}</div>
   </div>`;
 }
 
@@ -96,6 +126,6 @@ export function studioView(state, match) {
           </div>
         </div>
       </div>
-      ${propertySection(master, studio, persisted.pCat || ALL_CATEGORIES)}
+      ${propertySection(master, studio)}
     </div>`;
 }
