@@ -72,6 +72,20 @@ const JPG = 'data:image/jpeg;base64,/9j/4AAQSkZJRgABAQEASABIAAD/2wBDAP//////////
   { const r = node('seed-session.js', at('13:10')); ok(r.status === 1 && /DEMO_SESSION_PACKAGE/.test(r.stderr), 'paket tidak ada: berhenti dengan pesan'); }
   fs.writeFileSync(ENVF, envText([]));
   { const r = node('seed-session.js', at('13:10')); ok(r.status === 0 && /13:00-13:50/.test(r.stdout), 'tanpa DEMO_SESSION_*: studio pertama dan paket aktif pertama'); }
+  { const bk = (await call('POST', '/bookings', { package_id: 1, studio_id: 1, date: `${D} 14:00` }, other)).j; await call('POST', `/bookings/${bk.id}/pay`, { method: 'QRIS' }, other);
+    const r = node('seed-session.js', at('14:05')); ok(r.status === 0 && /Studio Melati, .* 14:00-14:50/.test(r.stdout), 'tanpa DEMO_SESSION_STUDIO, slot studio pertama dipakai customer lain: studio berikutnya yang kosong');
+    const again = node('seed-session.js', at('14:06')); ok(again.status === 0 && /sudah ada/.test(again.stdout) && /Studio Melati/.test(again.stdout), 'dijalankan lagi: booking demo di studio itu dipakai lagi'); }
+
+  // ----- seed:demo dengan DEMO_DATA=1 diakhiri sesi yang bisa di-check-in -----
+  fs.writeFileSync(ENVF, envText(['DEMO_DATA=1']));
+  { const r = node('seed-demo.js', at('15:20')), AD2 = (await call('POST', '/admin/login', { username: 'admindemo', password: 'Admin12345x' })).j.token; // seed:demo memperbarui password admin → masuk lagi
+    const b4 = (await call('GET', '/admin/bookings', null, AD2)).j.find(x => x.slot === `${D} 15:00` && x.email === 'demo@selfiebox.test');
+    ok(r.status === 0 && /Sesi demo dibuat: .* 15:00-15:50/.test(r.stdout) && /Admin → Booking/.test(r.stdout), 'seed:demo DEMO_DATA=1 pukul 15.20: sesi demo 15.00-15.50 dibuat, langkah check-in dicetak');
+    ok(b4 && b4.status === 'Terbayar' && !b4.checked_in_at, 'booking sesi demo: Terbayar, belum check-in');
+    const d = (await call('GET', `/admin/bookings/${b4.id}`, null, AD2)).j; ok(!d.checkin_block, 'Detail booking: tombol Check-in aktif setelah seed:demo'); }
+  { const r = node('seed-demo.js', at('21:10')); ok(r.status === 0 && /Sesi demo dilewati/.test(r.stderr) && /08\.00-20\.50/.test(r.stderr) && /seed:session/.test(r.stderr), 'seed:demo di luar jam sesi: tetap berhasil, sesi demo dilewati dengan peringatan'); }
+  fs.writeFileSync(ENVF, envText([]));
+  { const r = node('seed-demo.js', at('15:25')); ok(r.status === 0 && !/Sesi demo/.test(r.stdout + r.stderr), 'seed:demo tanpa DEMO_DATA: tidak membuat sesi demo'); }
 
   console.log(`\n${n} tes lulus`); srv.kill(); process.exit(0);
 })().catch(e => { console.error('✘ GAGAL:', e.message); srv.kill(); process.exit(1); });

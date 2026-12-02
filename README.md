@@ -45,7 +45,7 @@ npm run seed:demo                # buat/perbarui akun admin + customer demo di d
 ```
 Boleh dijalankan berulang (akun yang ada diperbarui, password diatur ulang, kunci akun dibuka). Admin demo tidak diminta mengganti password. Jika dijalankan sebelum server pertama kali menyala, akun bawaan `adminstudio`/`admin123` tidak dibuat.
 
-Dengan `DEMO_DATA=1` ikut dibuat: 4 customer contoh (`@selfiebox.test`, password sama dengan customer demo), booking di setiap status (Terbayar, Menunggu Pembayaran, Selesai, Dibatalkan dengan refund berhasil / gagal / kedaluwarsa / oleh admin) dengan tanggal relatif ke hari ini, 3 item keuangan, dan sesi studio contoh tiap jam 09.00-17.50 untuk hari ini sampai 6 hari ke depan di setiap studio (booking aktif yang jadwalnya cocok ditautkan ke sesinya). Booking milik akun-akun demo itu dihapus lalu dibuat ulang setiap kali dijalankan; data customer lain tidak disentuh. Booking "Menunggu Pembayaran" otomatis batal 15 menit setelah seed, jadi jalankan ulang tepat sebelum demo.
+Dengan `DEMO_DATA=1` ikut dibuat: 4 customer contoh (`@selfiebox.test`, password sama dengan customer demo), booking di setiap status (Terbayar, Menunggu Pembayaran, Selesai, Dibatalkan dengan refund berhasil / gagal / kedaluwarsa / oleh admin) dengan tanggal relatif ke hari ini, 3 item keuangan, dan sesi studio contoh tiap jam 09.00-17.50 untuk hari ini sampai 6 hari ke depan di setiap studio (booking aktif yang jadwalnya cocok ditautkan ke sesinya), dan **satu sesi yang bisa langsung di-check-in**: booking customer demo yang terbayar di slot jam ini, belum check-in (sama dengan `seed:session` di bawah; di luar jam sesi 08.00-20.50 hanya dicetak peringatan). Booking milik akun-akun demo itu dihapus lalu dibuat ulang setiap kali dijalankan; data customer lain tidak disentuh. Booking "Menunggu Pembayaran" otomatis batal 15 menit setelah seed, jadi jalankan ulang tepat sebelum demo.
 
 Password di `.env.demo` yang berisi `#` harus diberi tanda kutip (`DEMO_ADMIN_PASS="..."`), karena `#` tanpa kutip dibaca sebagai awal komentar.
 
@@ -53,14 +53,14 @@ Password di `.env.demo` yang berisi `#` harus diberi tanda kutip (`DEMO_ADMIN_PA
 Untuk mendemokan check-in dan tablet studio tanpa membuat dan membayar booking dulu:
 ```
 cd backend
-npm run seed:demo                # sekali: akun admin + customer demo
-npm run seed:session             # booking customer demo yang terbayar di slot jam ini, belum check-in
+npm run seed:demo                # akun admin + customer demo; dengan DEMO_DATA=1 sudah termasuk sesi yang bisa di-check-in
+npm run seed:session             # hanya sesi itu: booking customer demo yang terbayar di slot jam ini, belum check-in
 npm run seed:session -- --checkin   # sama, tetapi langsung sudah check-in (tablet langsung siap)
 npm start
 ```
-`seed:session` memakai slot jam ini bila sisanya minimal 15 menit, selain itu slot jam berikutnya (Mulai Sesi aktif dari jam slot), dan berhenti dengan pesan di luar jam sesi 08.00-20.50. Studio dan paket diatur dengan `DEMO_SESSION_STUDIO` dan `DEMO_SESSION_PACKAGE` (id) di `.env.demo`; kosong = studio pertama dan paket aktif pertama. Bila slot sudah dipakai booking lain atau sesi demo yang sudah selesai, ganti `DEMO_SESSION_STUDIO` atau tunggu jam berikutnya. Boleh dijalankan berulang (booking di slot yang sama dipakai lagi).
+`seed:session` memakai slot jam ini bila sisanya minimal 15 menit, selain itu slot jam berikutnya (Mulai Sesi aktif dari jam slot), dan berhenti dengan pesan di luar jam sesi 08.00-20.50. Studio dan paket diatur dengan `DEMO_SESSION_STUDIO` dan `DEMO_SESSION_PACKAGE` (id) di `.env.demo`; kosong = studio pertama yang slotnya kosong dan paket aktif pertama. Bila slot sudah dipakai booking lain atau sesi demo yang sudah selesai, ganti `DEMO_SESSION_STUDIO` atau tunggu jam berikutnya. Boleh dijalankan berulang (booking di slot yang sama dipakai lagi).
 
-Alurnya sama dengan sesi customer sungguhan: Admin → Booking → **Detail** booking itu → **Check-in** (dilewati dengan `--checkin`) → Admin → Studio → ikon mata → **Mulai Sesi** → ambil foto → Akhiri Sesi (password admin). Fotonya masuk ke **Galeri** customer demo (masuk sebagai `DEMO_CUSTOMER_EMAIL`) untuk dipilih, ditandai favorit, dihapus, dan diunduh. Catatan: `seed:demo` dengan `DEMO_DATA=1` menghapus semua booking customer demo, termasuk sesi demo dan fotonya, jadi jalankan `seed:session` setelahnya.
+Alurnya sama dengan sesi customer sungguhan: Admin → Booking → **Detail** booking itu → **Check-in** (dilewati dengan `--checkin`) → Admin → Studio → ikon mata → **Mulai Sesi** → ambil foto → Akhiri Sesi (password admin). Fotonya masuk ke **Galeri** customer demo (masuk sebagai `DEMO_CUSTOMER_EMAIL`) untuk dipilih, ditandai favorit, dihapus, dan diunduh. Catatan: `seed:demo` dengan `DEMO_DATA=1` menghapus semua booking customer demo, termasuk sesi demo dan fotonya, lalu membuat sesi demo baru yang belum check-in.
 
 ### Reset database (lokal)
 ```

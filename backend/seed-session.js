@@ -4,7 +4,8 @@
 // Pakai:  npm run seed:session             booking terbayar, belum check-in
 //         npm run seed:session -- --checkin  booking langsung sudah check-in (tablet langsung siap)
 //         (atau: node seed-session.js [--checkin] [berkas-env]); jalankan npm run seed:demo sekali sebelumnya.
-// Studio dan paket: DEMO_SESSION_STUDIO dan DEMO_SESSION_PACKAGE (id) di backend/.env.demo; kosong = studio pertama, paket aktif pertama.
+// Studio dan paket: DEMO_SESSION_STUDIO dan DEMO_SESSION_PACKAGE (id) di backend/.env.demo; kosong = studio pertama yang slotnya kosong, paket aktif pertama.
+// seed:demo dengan DEMO_DATA=1 menjalankan berkas ini (tanpa --checkin) di akhir, jadi setelah seed:demo sudah ada sesi yang bisa di-check-in.
 // Aman dijalankan berulang: booking demo di slot yang sama dipakai lagi, tidak dibuat dobel.
 const fs = require('fs'), path = require('path'), { parseEnv } = require('util');
 const args = process.argv.slice(2), flags = args.filter(a => a.startsWith('--')), envArg = args.find(a => !a.startsWith('--'));
@@ -32,8 +33,8 @@ const hm = ms => new Date(ms + TZ * M).toISOString().slice(11, 16);
 const email = e('DEMO_CUSTOMER_EMAIL').toLowerCase(), cust = email && one('SELECT id,name FROM user WHERE email=?', email);
 if (!cust) fail('Customer demo belum ada. Isi DEMO_CUSTOMER_* di backend/.env.demo lalu jalankan dulu: npm run seed:demo');
 const sid = e('DEMO_SESSION_STUDIO'), pid = e('DEMO_SESSION_PACKAGE');
-const st = sid ? one('SELECT * FROM studio WHERE id=? AND deleted_at IS NULL', +sid) : one('SELECT * FROM studio WHERE deleted_at IS NULL ORDER BY id');
-if (!st) fail(sid ? `Studio ${sid} tidak ada atau sudah dihapus. Ganti DEMO_SESSION_STUDIO di backend/.env.demo` : 'Belum ada studio');
+const studios = sid ? [one('SELECT * FROM studio WHERE id=? AND deleted_at IS NULL', +sid)].filter(Boolean) : db.prepare('SELECT * FROM studio WHERE deleted_at IS NULL ORDER BY id').all();
+if (!studios.length) fail(sid ? `Studio ${sid} tidak ada atau sudah dihapus. Ganti DEMO_SESSION_STUDIO di backend/.env.demo` : 'Belum ada studio');
 const pk = pid ? one('SELECT * FROM package WHERE id=? AND COALESCE(active,1)!=0', +pid) : one('SELECT * FROM package WHERE COALESCE(active,1)!=0 ORDER BY id');
 if (!pk) fail(pid ? `Paket ${pid} tidak ada atau tidak aktif. Ganti DEMO_SESSION_PACKAGE di backend/.env.demo` : 'Belum ada paket aktif');
 
@@ -41,7 +42,12 @@ if (!pk) fail(pid ? `Paket ${pid} tidak ada atau tidak aktif. Ganti DEMO_SESSION
 const wib = new Date(t + TZ * M), date = wib.toISOString().slice(0, 10), h = wib.getUTCHours(), end = x => slotMs(`${date} ${x}:00`) + 50 * M;
 const hour = HRS.includes(h) && end(h) - t >= MIN_LEFT ? h : HRS.includes(h) && HRS.includes(h + 1) ? h + 1 : null;
 if (hour === null) fail(`Sekarang pukul ${hm(t)} WIB, di luar jam sesi (08.00-20.50, slot terakhir butuh sisa minimal 15 menit). Jalankan lagi pada jam sesi.`);
-const slot = `${date} ${hour}:00`, at = slotMs(slot), label = `${hm(at)}-${hm(at + 50 * M)}`, alt = 'Ganti DEMO_SESSION_STUDIO di backend/.env.demo, atau jalankan lagi pada jam berikutnya.';
+const slot = `${date} ${hour}:00`, at = slotMs(slot);
+// studio: DEMO_SESSION_STUDIO; kosong = studio yang sudah memegang booking demo aktif di slot ini, lalu studio pertama yang slotnya kosong, lalu studio pertama
+const holder = x => one(`SELECT b.user_id,b.status FROM session s JOIN booking b ON b.id=s.booking_id WHERE s.studio_id=? AND s.slot=? AND s.status!='Dibatalkan'`, x.id, slot);
+const mine = x => { const c = holder(x); return c && c.user_id === cust.id && ['Menunggu Pembayaran', 'Terbayar', 'Sesi Berjalan'].includes(c.status); };
+const st = studios.find(mine) || studios.find(x => !holder(x)) || studios[0];
+const label = `${hm(at)}-${hm(at + 50 * M)}`, alt = 'Ganti DEMO_SESSION_STUDIO di backend/.env.demo, atau jalankan lagi pada jam berikutnya.';
 
 db.exec('BEGIN');
 try {

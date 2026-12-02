@@ -1,5 +1,6 @@
 // Isi akun demo (admin + customer) dari backend/.env.demo ke database yang sama dengan server.
 // Pakai:  npm run seed:demo            (atau: node seed-demo.js [berkas-env])
+// Dengan DEMO_DATA=1 dan customer demo, diakhiri seperti npm run seed:session: booking terbayar di slot jam ini, siap di-check-in.
 // Aman dijalankan berulang: akun yang sudah ada diperbarui, bukan diduplikasi.
 const fs = require('fs'), path = require('path'), crypto = require('crypto'), { parseEnv } = require('util');
 
@@ -132,3 +133,12 @@ try {
   if (wantData) seedData(); else console.log('Data demo dilewati (DEMO_DATA kosong).');
   db.exec('COMMIT');
 } catch (err) { db.exec('ROLLBACK'); console.error('Gagal: ' + err.message); process.exit(1); }
+
+// sesi yang bisa di-check-in: booking customer demo terbayar di slot jam ini (atau jam berikutnya), belum check-in, lewat seed-session.js.
+// Di luar jam sesi (08.00-20.50) atau bila semua studio terpakai: hanya peringatan, akun dan data demo di atas tetap tersimpan.
+if (wantData && wantCust) {
+  const r = require('child_process').spawnSync(process.execPath, ['--disable-warning=ExperimentalWarning', path.join(__dirname, 'seed-session.js'), path.resolve(__dirname, process.argv[2] || '.env.demo')],
+    { cwd: __dirname, encoding: 'utf8', env: process.env });
+  if (r.status === 0) process.stdout.write(r.stdout);
+  else console.warn(`Sesi demo dilewati: ${(r.stderr || '').replace(/^Gagal: /, '').trim() || 'seed-session.js gagal'}\n          Jalankan npm run seed:session pada jam sesi untuk membuatnya.`);
+}
