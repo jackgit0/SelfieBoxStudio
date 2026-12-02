@@ -10,16 +10,20 @@ const routeOf = path => ROUTES.find(route => route.path === path);
 test("sembilan menu dari tabel rute, urut seperti dulu (AMENU)", () => {
   const markup = adminSidebar(routeOf("/admin"));
   assert.ok(markup instanceof Safe);
-  const items = [...flat(markup).matchAll(/<button class="[^"]*" data-route="([^"]+)"><svg[^]*?<\/svg> ([^<]+)<\/button>/g)].map(found => [found[1], found[2]]);
+  const items = [...flat(markup).matchAll(/<button class="[^"]*" data-route="([^"]+)" data-tip="([^"]+)"><svg[^]*?<\/svg> <span class="lbl">([^<]+)<\/span><\/button>/g)].map(found => {
+    assert.equal(found[2], found[3]); // tooltip rail = label
+    return [found[1], found[3]];
+  });
   assert.deepEqual(items, [["/admin", "Dashboard"], ["/admin/users", "Pengguna"], ["/admin/studios", "Studio"], ["/admin/bookings", "Booking"], ["/admin/props", "Properti"], ["/admin/poses", "Pose"], ["/admin/transactions", "Transaksi"], ["/admin/packages", "Paket &amp; Diskon"], ["/admin/account", "Akun Admin"]]);
 });
 
 test("menu yang menyala mengikuti rute; Keluar lewat data-action", () => {
   const text = flat(adminSidebar(routeOf("/admin/studios")));
-  assert.match(text, /<button class="on" data-route="\/admin\/studios">/);
+  assert.match(text, /<button class="on" data-route="\/admin\/studios" data-tip="Studio">/);
   assert.equal((text.match(/class="on"/g) || []).length, 1);
-  assert.match(text, /<button data-action="auth:logout"><svg[^]*?<\/svg> Keluar<\/button>/);
-  assert.match(text, /<aside class="side"><h3>Admin<\/h3>/);
+  assert.match(text, /<button data-action="auth:logout" data-tip="Keluar"><svg[^]*?<\/svg> <span class="lbl">Keluar<\/span><\/button>/);
+  assert.match(text, /<aside class="side" id="admin-side"><div class="side-top"><h3>Admin<\/h3><button class="side-tg" data-action="ui:toggleSide"/);
+  assert.match(text, /<nav aria-label="Menu admin">[^]*<\/nav>/);
   assert.doesNotMatch(text, /onclick=/);
 });
 
@@ -41,4 +45,13 @@ test("adminTitle: judul rute, Daftar Studio dengan jumlah studio bila sudah dimu
   assert.equal(adminTitle(routeOf("/admin"), {}), "Administrasi Pendapatan");
   assert.equal(adminTitle(routeOf("/admin/studios"), { studios: null }), "Daftar Studio");
   assert.equal(adminTitle(routeOf("/admin/studios"), { studios: [{}, {}, {}] }), "Daftar Studio (3)");
+});
+
+test("tombol buka/ciutkan sidebar: aria mengikuti pilihan tersimpan (tanpa pilihan = terbuka, diselaraskan setelah dipasang)", () => {
+  const route = routeOf("/admin");
+  const toggle = side => flat(adminSidebar(route, { side })).match(/<button class="side-tg"[^>]*>/)[0];
+  for (const side of [undefined, "open"]) {
+    assert.match(toggle(side), /aria-controls="admin-side" aria-expanded="true" aria-label="Ciutkan menu"/);
+  }
+  assert.match(toggle("closed"), /aria-expanded="false" aria-label="Perluas menu"/);
 });

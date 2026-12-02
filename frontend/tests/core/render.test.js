@@ -134,7 +134,95 @@ test("shellMarkup: setiap layout punya satu outlet; customer dengan navbar dan b
   assert.equal(flat(landing), '<div id="outlet"></div>');
   assert.equal(flat(auth), '<main id="outlet" class="authwrap"></main>');
   assert.match(flat(customer), /^<header class="top">[^]*<main id="outlet" class="page"><\/main><nav class="bottom">/);
-  assert.match(flat(admin), /^<div class="adm"><aside class="side">[^]*<\/aside><main id="outlet" class="amain"><\/main><\/div>$/);
+  assert.match(flat(admin), /^<div class="adm"><aside class="side" id="admin-side">[^]*<\/aside><main id="outlet" class="amain"><\/main><div class="side-scrim" data-action="ui:toggleSide" aria-hidden="true"><\/div><\/div>$/);
+});
+
+test("shellMarkup admin: kelas sidebar dari pilihan tersimpan (tanpa pilihan = otomatis menurut lebar layar)", () => {
+  const admin = side => flat(shellMarkup({ layout: "admin", route: routeOf("/admin"), session: { user: null, side } }));
+  assert.match(admin(undefined), /^<div class="adm">/);
+  assert.match(admin("open"), /^<div class="adm side-open">/);
+  assert.match(admin("closed"), /^<div class="adm side-closed">/);
+  assert.match(admin("lain"), /^<div class="adm">/);
+});
+
+// sidebar admin palsu: .adm dengan classList, tombol buka/ciutkan dengan atribut; width = lebar layar untuk matchMedia
+function sideSetup({ classes = [], width = 1280, saved = {} } = {}) {
+  const set = new Set(["adm", ...classes]);
+  const adm = {
+    classList: {
+      contains: name => set.has(name),
+      add: (...names) => names.forEach(name => set.add(name)),
+      remove: (...names) => names.forEach(name => set.delete(name)),
+      toggle: (name, force) => (force ? set.add(name) : set.delete(name)),
+    },
+  };
+  const button = { attributes: {}, setAttribute(name, value) { this.attributes[name] = value; }, focus() { this.focused = true; } };
+  const listeners = {};
+  const doc = {
+    querySelector: selector => (selector === ".adm" ? adm : selector === '[data-action="ui:toggleSide"].side-tg' ? button : null),
+    addEventListener: (type, listener) => (listeners[type] = listener),
+  };
+  const screen = { width };
+  const matchMedia = query => ({ matches: screen.width <= Number(query.match(/\d+/)[0]) });
+  const updates = [];
+  const store = { update: (slice, patch, options) => updates.push([slice, patch, options]) };
+  const actions = {};
+  const shell = installShellActions({ registerActions: map => Object.assign(actions, map), document: doc, store, matchMedia });
+  return { classes: () => [...set].sort().join(" "), button, listeners, updates, actions, shell, screen, saved };
+}
+
+test("ui:toggleSide di layar lebar: terbuka → ciut → terbuka, disimpan diam-diam (tanpa render ulang)", () => {
+  const side = sideSetup({ width: 1280 });
+  side.shell.syncSide();
+  assert.equal(side.button.attributes["aria-expanded"], "true");
+  side.actions["ui:toggleSide"]();
+  assert.equal(side.classes(), "adm side-closed");
+  assert.equal(side.button.attributes["aria-expanded"], "false");
+  assert.equal(side.button.attributes["aria-label"], "Perluas menu");
+  assert.deepEqual(side.updates, [["persisted", { side: "closed" }, { silent: true }]]);
+  side.actions["ui:toggleSide"]();
+  assert.equal(side.classes(), "adm side-open");
+  assert.equal(side.button.attributes["aria-label"], "Ciutkan menu");
+  assert.deepEqual(side.updates[1], ["persisted", { side: "open" }, { silent: true }]);
+});
+
+test("ui:toggleSide di tablet (≤1000px): tanpa pilihan mulai ciut (rail ikon), klik membuka dan menyimpan", () => {
+  const side = sideSetup({ width: 900 });
+  side.shell.syncSide();
+  assert.equal(side.button.attributes["aria-expanded"], "false");
+  side.actions["ui:toggleSide"]();
+  assert.equal(side.classes(), "adm side-open");
+  assert.deepEqual(side.updates, [["persisted", { side: "open" }, { silent: true }]]);
+});
+
+test("ui:toggleSide di ponsel (≤760px): laci sementara, tidak disimpan; Esc dan klik menu menutupnya", () => {
+  const side = sideSetup({ width: 390, classes: ["side-open"] });
+  side.shell.syncSide();
+  assert.equal(side.button.attributes["aria-expanded"], "false"); // pilihan "open" dari desktop tidak berlaku di ponsel
+  side.actions["ui:toggleSide"]();
+  assert.equal(side.classes(), "adm side-drawer side-open");
+  assert.equal(side.button.attributes["aria-expanded"], "true");
+  assert.deepEqual(side.updates, []);
+  side.listeners.keydown({ key: "Escape" });
+  assert.equal(side.classes(), "adm side-open");
+  assert.equal(side.button.focused, true);
+  side.actions["ui:toggleSide"]();
+  side.listeners.click({ target: { closest: selector => (selector === ".side [data-route]" ? {} : null) } });
+  assert.equal(side.classes(), "adm side-open");
+  side.listeners.keydown({ key: "Escape" }); // laci sudah tertutup: tidak apa-apa
+  assert.deepEqual(side.updates, []);
+});
+
+test("syncSide: laci ponsel dilepas saat layar melebar; tanpa .adm tidak melakukan apa-apa", () => {
+  const side = sideSetup({ width: 390 });
+  side.actions["ui:toggleSide"]();
+  assert.equal(side.classes(), "adm side-drawer");
+  side.screen.width = 1280;
+  side.shell.syncSide();
+  assert.equal(side.classes(), "adm");
+  assert.equal(side.button.attributes["aria-expanded"], "true");
+  const empty = installShellActions({ registerActions: () => {}, document: { querySelector: () => null, addEventListener: () => {} } });
+  assert.doesNotThrow(() => empty.syncSide());
 });
 
 test("composeOutlet: toast di atas isi; admin dengan header lebih dulu", () => {
@@ -218,6 +306,8 @@ test("createPageHooks shell: layout dari rute + peran; nama user hanya bila masu
   const admin = pageSetup({ admin: true });
   admin.hooks.before(matchOf("/admin/studios"));
   assert.match(flat(admin.hooks.shell(matchOf("/admin/studios"))), /class="adm"/);
+  admin.store.get().persisted.side = "closed";
+  assert.match(flat(admin.hooks.shell(matchOf("/admin/studios"))), /^<div class="adm side-closed">[^]*aria-expanded="false"/);
 });
 
 test("createPageHooks outlet: isi view rute + toast; admin dengan header (judul + jumlah, kotak cari)", () => {

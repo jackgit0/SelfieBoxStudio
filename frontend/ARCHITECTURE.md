@@ -42,7 +42,7 @@ Satu store (`core/store.js`) dengan bagian-bagian berikut:
 
 | Bagian | Isi | Disimpan |
 |---|---|---|
-| `persisted` | pengguna, paket pilihan, favorit, filter, tab, draf booking tamu, kamera tablet per studio | `localStorage["snapia"]` |
+| `persisted` | pengguna, paket pilihan, favorit, filter, tab, draf booking tamu, kamera tablet per studio, sidebar admin terbuka/ciut (`side`) | `localStorage["snapia"]` |
 | `master` | paket, studio, properti, pose, diskon, kebijakan | tidak (dari `/api/master`) |
 | `booking` | booking yang sedang dibuat: studio, tanggal, sesi, reschedule | per tab, `sessionStorage` |
 | `runtime` | cache ketersediaan, kalender, toast, mode login | tidak |
@@ -70,6 +70,8 @@ Tidak ada atribut handler inline (`on…`) dan tidak ada nama aplikasi di `windo
 | `data-action="controller:method"` | klik | `<button data-action="payment:confirm">Check Out</button>` |
 | `data-change` / `data-input` / `data-enter` / `data-submit` | change / input / Enter / submit | `<select data-change="payment:setMethod">` |
 | `data-route="/path"` | klik, pindah halaman | `<a href="/packages" data-route="/packages">` |
+
+Dua aksi milik shell didaftarkan `installShellActions` (`core/render.js`), bukan controller: `ui:toggleMenu` (menu akun di navbar) dan `ui:toggleSide` (sidebar admin: terbuka dengan label atau rail ikon; kelas `.adm` diganti langsung tanpa render ulang, pilihan disimpan di `persisted.side`, di layar ≤760px terbuka sebagai laci sementara).
 
 Atribut `data-*` lain (`data-id="12"`) masuk ke argumen pertama method controller. `innerHTML` hanya ditulis oleh `core/render.js`, `components/modal.js` dan adaptor layar sesi foto (`components/sessionScreen.js`).
 

@@ -464,7 +464,18 @@ async function start() {
       store.update("data", { bookings: [], sessions: [] }, { silent: true });
     },
   });
-  // shell sekali per rute, outlet setiap render (core/render.js)
+  // atribut data-* (core/events.js) di seluruh dokumen; data-route pindah halaman lewat navigasi aplikasi (decisions.md 42)
+  const events = createEvents({ navigate: path => navigation.navigate(path) });
+  const shellActions = installShellActions({
+    registerActions: events.registerActions,
+    document,
+    store,
+    matchMedia: query => window.matchMedia(query),
+  });
+  events.registerActions(controllerActions(controllers));
+  events.startEvents(document);
+
+  // shell sekali per rute, outlet setiap render (core/render.js); after = selaraskan tombol sidebar admin dengan lebar layar
   const hooks = createPageHooks({ store, syncReschedule: id => booking.syncReschedule(id) });
   const root = document.getElementById("app");
   const renderer = createRenderer({
@@ -473,14 +484,9 @@ async function start() {
     before: hooks.before,
     shell: hooks.shell,
     outlet: hooks.outlet,
+    after: shellActions.syncSide,
   });
   renderer.start(store);
-
-  // atribut data-* (core/events.js) di seluruh dokumen; data-route pindah halaman lewat navigasi aplikasi (decisions.md 42)
-  const events = createEvents({ navigate: path => navigation.navigate(path) });
-  installShellActions({ registerActions: events.registerActions, document });
-  events.registerActions(controllerActions(controllers));
-  events.startEvents(document);
 
   try {
     store.update("master", await masterModel.loadMaster(api), { silent: true });
