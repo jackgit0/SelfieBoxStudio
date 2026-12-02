@@ -13,7 +13,7 @@ export function authCard(state, mode, content) {
   const note = draft
     ? html`<h2 class="h3">Masuk untuk melanjutkan booking</h2>
         <div class="mnote" style="margin:8px 0 14px">
-          ${icon("info", 16)} Kamu belum login. Silakan masuk terlebih dahulu untuk membooking sesi.
+          ${icon("info", 16)} Kamu belum masuk. Silakan masuk terlebih dahulu untuk membooking sesi.
         </div>`
     : "";
   return html`<div class="authcard">
@@ -21,7 +21,7 @@ export function authCard(state, mode, content) {
       ${icon("left", 16)} ${back ? "Kembali ke booking" : "Beranda"}
     </button>
     <div class="brand">${BRAND}</div>
-    <p class="sub center" style="margin-bottom:14px">Sesi foto self-service, tinggal pilih dan datang.</p>
+    <p class="sub center" style="margin-bottom:14px">Sesi foto mandiri, tinggal pilih dan datang.</p>
     ${renderToasts(runtime.toast)}${note}${content}
   </div>`;
 }

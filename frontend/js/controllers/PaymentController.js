@@ -1,4 +1,4 @@
-// PaymentController (tabel MVC APS): langkah Paket & Pembayaran (pilih paket, metode, quote), Check Out, Detail Pembayaran di halaman
+// PaymentController (tabel MVC APS): langkah Paket & Pembayaran (pilih paket, metode, quote), Bayar Sekarang, Detail Pembayaran di halaman
 // sukses, invoice lewat email, dan Bayar booking yang tertunda dari Detail Booking dengan modal konfirmasi (dulu selectPkg, V.pay_after,
 // confirmPay, mailInv, payNow di customer.js). Metode data-* menerima (dataset, event) dari core/events.js.
 // booking = BookingController (popup galat, popup Belum Login, mengosongkan booking berjalan); refresh = muat ulang booking dan sesi foto.
@@ -36,7 +36,7 @@ export function createPaymentController({ api, store, ui, router, models, bookin
       store.update("persisted", { method: event.target.value });
     },
 
-    // Check Out: tamu → popup Belum Login, belum ada booking yang dibuat (keputusan 35);
+    // Bayar Sekarang: tamu → popup Belum Login, belum ada booking yang dibuat (keputusan 35);
     // selain itu buat booking + bayar → muat ulang data → Studio Berhasil Direservasi
     async confirm() {
       const { persisted, booking: draft } = state();

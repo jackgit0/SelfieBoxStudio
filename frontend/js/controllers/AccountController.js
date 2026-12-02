@@ -1,4 +1,4 @@
-// AccountController: Edit Profil dan permintaan ubah sandi lewat email (dulu saveProfile di customer.js dan changePw di core.js).
+// AccountController: Ubah Profil dan permintaan ubah sandi lewat email (dulu saveProfile di customer.js dan changePw di core.js).
 // Riwayat Pembayaran hanya ditampilkan (views/customer/account.js). Hasil setiap aksi tampil sebagai toast di outlet.
 // Metode menerima isian form sebagai objek biasa (main.js: formValues, decisions.md 54).
 
@@ -10,7 +10,7 @@ export function createAccountController({ api, store, models }) {
   }
 
   return {
-    // Simpan di Edit Profil ({ name, phone }): nama baru langsung tampil di navbar (shell dipasang ulang karena isinya berubah)
+    // Simpan di Ubah Profil ({ name, phone }): nama baru langsung tampil di navbar (shell dipasang ulang karena isinya berubah)
     async saveProfile(fields) {
       store.update("runtime", { toast: { message: "", error: "" } }, { silent: true });
       try {

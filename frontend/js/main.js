@@ -156,7 +156,7 @@ function pagesFor({ studio, payment, landing, photo, gallery, admin, adminBookin
     "/bookings/:id": { view: (state, match) => bookingDetailView(state, match, links) },
     "/bookings/:id/cancel": { view: cancelView },
     "/bookings/:id/refund": { view: refundView },
-    // Pengaturan Akun: Edit Profil dan Riwayat Pembayaran (AccountController)
+    // Pengaturan Akun: Ubah Profil dan Riwayat Pembayaran (AccountController)
     "/account": { view: (state, match) => accountView(state, match, links) },
     "/account/payments": { view: (state, match) => accountView(state, match, links) },
     // Masuk, Daftar, Lupa Sandi, Buat Sandi Baru (AuthController)

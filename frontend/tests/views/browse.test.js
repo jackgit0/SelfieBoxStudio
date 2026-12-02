@@ -11,10 +11,10 @@ const match = { route: { name: "home" }, params: {}, query: {}, path: "/browse" 
 const cardOf = (text, id) => text.slice(text.indexOf(`data-route="/studios/${id}"`), text.indexOf("</article>", text.indexOf(`data-route="/studios/${id}"`)));
 const chipHours = card => [...card.matchAll(/data-hour="(\d+)"/g)].map(found => Number(found[1]));
 
-test("browseView mengembalikan Safe dengan judul Browse dan Filter Jadwal", () => {
+test("browseView mengembalikan Safe dengan judul Jelajahi Studio dan Filter Jadwal", () => {
   const markup = browseView(sampleState(), match, now);
   assert.ok(markup instanceof Safe);
-  assert.match(flat(markup), /<h1 class="h1">Browse<\/h1>/);
+  assert.match(flat(markup), /<h1 class="h1">Jelajahi Studio<\/h1>/);
   assert.match(flat(markup), /Filter Jadwal/);
 });
 

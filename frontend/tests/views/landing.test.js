@@ -35,15 +35,15 @@ test("tanpa sebutan kode promo di mana pun", () => {
   assert.doesNotMatch(view(), /kode promo|promo/i);
 });
 
-test("Masuk dan Join Sekarang lewat landing:openAuth (draf booking lama dilepas), tautan bagian lewat landing:scrollTo", () => {
+test("Masuk dan Daftar Sekarang lewat landing:openAuth (draf booking lama dilepas), tautan bagian lewat landing:scrollTo", () => {
   const text = view();
-  assert.match(text, /<button class="btn ghost sm" data-action="landing:openAuth" data-mode="login">Masuk<\/button><button class="btn sm" data-action="landing:openAuth" data-mode="register">Join Sekarang<\/button>/);
+  assert.match(text, /<button class="btn ghost sm" data-action="landing:openAuth" data-mode="login">Masuk<\/button><button class="btn sm" data-action="landing:openAuth" data-mode="register">Daftar Sekarang<\/button>/);
   for (const [id, label] of LANDING_SECTIONS) {
     assert.ok(text.includes(`<button data-s="${id}" data-action="landing:scrollTo" data-section="${id}">${label}</button>`), label);
   }
   assert.match(text, /<a class="brand" href="#home" data-action="landing:scrollTo" data-section="home">SelfieBox Studio<\/a>/);
   assert.match(text, /<button class="ib lburger" aria-label="Menu" data-action="landing:toggleMenu">/);
-  assert.match(text, /<a href="#kontak" data-action="landing:scrollTo" data-section="kontak">Contact Us<\/a><a href="\/login" data-action="landing:openAuth" data-mode="login">Masuk<\/a>/);
+  assert.match(text, /<a href="#kontak" data-action="landing:scrollTo" data-section="kontak">Kontak<\/a><a href="\/login" data-action="landing:openAuth" data-mode="login">Masuk<\/a>/);
 });
 
 test("statistik dan fasilitas dari data master; tahun di footer", () => {

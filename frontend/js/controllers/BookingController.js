@@ -116,7 +116,7 @@ export function createBookingController({
       begin({ studio: Number(dataset.studio), date: dataset.date, slot: `${dataset.date} ${Number(dataset.hour)}:00` });
     },
 
-    // Book Now di Detail Studio (data-id): tanggal dari Filter Jadwal, tanpa sesi
+    // Pesan Sekarang di Detail Studio (data-id): tanggal dari Filter Jadwal, tanpa sesi
     start(dataset) {
       if (!packages.ensureSelected(() => controller.start(dataset))) {
         return;
@@ -207,7 +207,7 @@ export function createBookingController({
       router.navigate("/book/pay");
     },
 
-    // setelah Check Out / reschedule berhasil: booking berjalan dikosongkan (juga dari sessionStorage)
+    // setelah Bayar Sekarang / reschedule berhasil: booking berjalan dikosongkan (juga dari sessionStorage)
     clearBooking() {
       store.update("booking", { ...EMPTY_BOOKING }, { silent: true });
     },

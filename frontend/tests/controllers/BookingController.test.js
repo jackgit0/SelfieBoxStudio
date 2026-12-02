@@ -166,7 +166,7 @@ test("requireLogin menyimpan draf; Masuk → /login, Daftar → /register, ditut
   assert.deepEqual(login.store.get().persisted.draft, { studio: 1, date: "2026-11-27", slot: "2026-11-27 10:00" });
   assert.deepEqual(JSON.parse(login.storage.getItem("snapia")).draft, { studio: 1, date: "2026-11-27", slot: "2026-11-27 10:00" });
   assert.deepEqual(login.ui.modals[0].buttons.map(button => button.label), ["Masuk", "Daftar"]);
-  assert.match(String(login.ui.modals[0].body), /Kamu belum login\. Silakan masuk terlebih dahulu untuk membooking sesi\./);
+  assert.match(String(login.ui.modals[0].body), /Kamu belum masuk\. Silakan masuk terlebih dahulu untuk membooking sesi\./);
   assert.equal(login.log.at(-1), "navigate:/login");
   const register = setup({ booking: { slot: "2026-11-27 10:00" }, modalAnswers: ["register"] });
   await register.controller.requireLogin();
@@ -225,7 +225,7 @@ test("quickBook dengan paket yang sudah nonaktif: popup, belum pindah; memilih p
   assert.equal(store.get().booking.slot, "2026-11-28 15:00");
 });
 
-test("start (Book Now): tanggal dari Filter Jadwal (yang lewat = hari ini), tanpa sesi", () => {
+test("start (Pesan Sekarang): tanggal dari Filter Jadwal (yang lewat = hari ini), tanpa sesi", () => {
   const future = setup({ persisted: { hDate: "2026-12-02" }, booking: { studio: null, slot: "2026-11-27 10:00" } });
   future.controller.start({ id: "1" });
   assert.deepEqual([future.store.get().booking.studio, future.store.get().booking.date, future.store.get().booking.slot], [1, "2026-12-02", null]);
@@ -346,11 +346,11 @@ test("syncReschedule: /bookings/:id/reschedule dibuka langsung memulai ubah jadw
   assert.deepEqual(log, []);
 });
 
-test("cancel dengan token kedaluwarsa (401): login dilepas, popup Sesi Login Berakhir, ke /login, tanpa draf booking", async () => {
+test("cancel dengan token kedaluwarsa (401): login dilepas, popup Sesi Masuk Berakhir, ke /login, tanpa draf booking", async () => {
   const { store, api, log, ui, controller } = setup({ persisted: { me: 5, user: { id: 5, name: "Dewi" } }, runtime: { cancel: { reason: "Tidak ada waktu", detail: "" } }, modalAnswers: [true, "login"], responses: { "POST /bookings/7/cancel": { status: 401, body: { error: "Belum login" } } } });
   await controller.cancel({ id: "7" });
-  assert.deepEqual(log, ["modal:Konfirmasi Pembatalan", "modal:Sesi Login Berakhir", "navigate:/login"]);
-  assert.equal(String(ui.modals[1].body), "<p>Sesi login kamu sudah berakhir. Silakan masuk kembali untuk melanjutkan.</p>");
+  assert.deepEqual(log, ["modal:Konfirmasi Pembatalan", "modal:Sesi Masuk Berakhir", "navigate:/login"]);
+  assert.equal(String(ui.modals[1].body), "<p>Sesi masuk kamu sudah berakhir. Silakan masuk kembali untuk melanjutkan.</p>");
   assert.equal(api.token, "");
   assert.equal(store.get().persisted.me, null);
   assert.equal(store.get().persisted.user, null);

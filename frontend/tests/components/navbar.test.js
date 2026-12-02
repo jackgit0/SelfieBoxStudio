@@ -5,7 +5,7 @@ import { navbar, bottomBar } from "../../js/components/navbar.js";
 import { flat } from "../helpers/markup.js";
 import fs from "node:fs";
 
-const browse = { title: "Browse", tab: "home" };
+const browse = { title: "Jelajahi Studio", tab: "home" };
 const guest = { user: null };
 const customer = { user: { name: "Dewi <b>" } };
 

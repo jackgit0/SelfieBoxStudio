@@ -1,5 +1,5 @@
-// Pengaturan Akun: Edit Profil (/account) dan Riwayat Pembayaran (/account/payments). View murni (dulu V.account di customer.js).
-// links = { invoiceUrl(id, download) } dari main.js. Form Edit Profil dikirim lewat data-submit (AccountController, decisions.md 54).
+// Pengaturan Akun: Ubah Profil (/account) dan Riwayat Pembayaran (/account/payments). View murni (dulu V.account di customer.js).
+// links = { invoiceUrl(id, download) } dari main.js. Form Ubah Profil dikirim lewat data-submit (AccountController, decisions.md 54).
 import { html } from "../../core/html.js";
 import { formatRupiah, formatTime } from "../../core/format.js";
 import { packageOf, studioOf } from "../../models/master.js";
@@ -8,7 +8,7 @@ import { paymentHistory } from "../../models/account.js";
 import { icon } from "../../components/icon.js";
 
 const TABS = [
-  { tab: "profile", label: "Edit Profil", path: "/account" },
+  { tab: "profile", label: "Ubah Profil", path: "/account" },
   { tab: "pay", label: "Riwayat Pembayaran", path: "/account/payments" },
 ];
 
@@ -16,7 +16,7 @@ const PAYMENT_TONES = { paid: "ok", refunded: "" };
 
 function profileForm(user) {
   return html`<form class="card" novalidate data-submit="account:saveProfile">
-    <h3 class="h3">Edit Profil</h3>
+    <h3 class="h3">Ubah Profil</h3>
     <label for="pn">Nama</label><input id="pn" name="name" value="${user.name}" /><label for="pp">Telepon</label
     ><input id="pp" name="phone" value="${user.phone || ""}" inputmode="numeric" /><label>Email</label
     ><input value="${user.email}" disabled />

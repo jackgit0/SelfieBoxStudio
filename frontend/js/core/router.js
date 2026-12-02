@@ -16,7 +16,7 @@ export const ROUTES = [
   { path: "/register", name: "auth", access: "guest", title: "", tab: null, params: { mode: "register" } },
   { path: "/forgot-password", name: "auth", access: "guest", title: "", tab: null, params: { mode: "forgot" } },
   { path: "/reset-password", name: "auth", access: "guest", title: "", tab: null, params: { mode: "reset" } },
-  { path: "/browse", name: "home", access: "public", title: "Browse", tab: "home" },
+  { path: "/browse", name: "home", access: "public", title: "Jelajahi Studio", tab: "home" },
   { path: "/packages", name: "packages", access: "public", title: "Pilihan Paket", tab: "packages" },
   { path: "/studios/:id", name: "studio", access: "public", title: "Studio", tab: "home" },
   { path: "/book/time", name: "time", access: "public", title: "Pilih Waktu", tab: "home" },

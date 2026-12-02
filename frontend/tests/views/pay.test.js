@@ -16,13 +16,13 @@ test("tanpa sesi: Pilih jadwal terlebih dahulu; sesi tanpa quote: Memuat rincian
   assert.match(flat(payView(state({ booking: { studio: 9 } }), match)), /Studio tidak tersedia/);
 });
 
-test("rincian pembayaran dari quote, tamu juga melihat total; Check Out = payment:confirm", () => {
+test("rincian pembayaran dari quote, tamu juga melihat total; Bayar Sekarang = payment:confirm", () => {
   const markup = payView(state({ persisted: { me: null, user: null } }), match);
   assert.ok(markup instanceof Safe);
   const text = flat(markup);
   assert.deepEqual(kv(text), [["Studio", "Rp0"], ["Paket Standard", "Rp90.000"], ["Total", "Rp90.000"]]);
   assert.match(text, /<div class="kv total"><span>Total<\/span><b>Rp90\.000<\/b><\/div>/);
-  assert.match(text, /<button class="btn block" data-action="payment:confirm">Check Out<\/button>/);
+  assert.match(text, /<button class="btn block" data-action="payment:confirm">Bayar Sekarang<\/button>/);
   assert.match(text, /<button class="back" data-route="\/book\/time"><svg[^]*?<\/svg> Kembali<\/button>/);
   assert.match(text, /<h1 class="h1">Paket & Pembayaran<\/h1><span class="steps">2\/2<\/span>/);
   assert.match(text, /Melati · Jumat, 27 November · 10:00 - 10:50/);
@@ -55,5 +55,5 @@ test("paket pilihan sudah tidak aktif: kartu Pilih Paket dengan paket aktif", ()
   const text = flat(payView(state({ persisted: { pkg: 3 } }), match));
   assert.match(text, /<h2 class="h2">Pilih Paket<\/h2><p class="sub">Paket sebelumnya tidak tersedia\. Pilih paket lain untuk melanjutkan\.<\/p>/);
   assert.equal((text.match(/data-action="payment:selectPackage"/g) || []).length, 2);
-  assert.doesNotMatch(text, /Check Out/);
+  assert.doesNotMatch(text, /Bayar Sekarang/);
 });

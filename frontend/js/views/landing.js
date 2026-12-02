@@ -1,5 +1,5 @@
-// Landing page (/, sebelum login): Home, About, Fasilitas, Keterangan, Join Sekarang, Contact Us (dulu V.landing di legacy/landing.js).
-// View murni; scroll ke bagian, menu mobile, scroll-spy dan form Contact Us ditangani LandingController.
+// Landing page (/, sebelum masuk): Beranda, Tentang, Fasilitas, Keterangan, Daftar Sekarang, Kontak (dulu V.landing di legacy/landing.js).
+// View murni; scroll ke bagian, menu mobile, scroll-spy dan form Kontak ditangani LandingController.
 // options = { brand, wa, email, now } (default dari config.js; tes mengisinya sendiri).
 import { html } from "../core/html.js";
 import { SESSION_HOURS, padTwo, formatRupiahShort } from "../core/format.js";
@@ -11,16 +11,16 @@ import { packageStrip } from "../components/packageCards.js";
 
 // [id bagian, label menu]
 export const LANDING_SECTIONS = [
-  ["home", "Home"],
-  ["about", "About"],
+  ["home", "Beranda"],
+  ["about", "Tentang"],
   ["fasilitas", "Fasilitas"],
   ["keterangan", "Keterangan"],
-  ["kontak", "Contact Us"],
+  ["kontak", "Kontak"],
 ];
 // bagian yang diperhatikan scroll-spy, urut dari atas (join tidak punya menu: dihitung Keterangan)
 export const SPY_SECTIONS = ["home", "about", "fasilitas", "keterangan", "join", "kontak"];
 
-// menu yang disorot: bagian terakhir yang atasnya sudah ≤ 200 px dari atas layar; mentok di bawah = bagian terakhir (Contact Us).
+// menu yang disorot: bagian terakhir yang atasnya sudah ≤ 200 px dari atas layar; mentok di bawah = bagian terakhir (Kontak).
 // tops = { id: getBoundingClientRect().top } (bagian yang tidak ada dilewati)
 export function currentSection({ tops, innerHeight, scrollY, scrollHeight }) {
   let current = "home";
@@ -164,7 +164,7 @@ export function landingView(state, match, { brand = BRAND, wa = CS_WA, email = C
         <a class="brand" href="#home" data-action="landing:scrollTo" data-section="home">${brand}</a>
         <nav class="llinks">${LANDING_SECTIONS.map(sectionButton)}</nav>
         <div class="lact">
-          ${authButton("btn ghost sm", "login", "Masuk")}${authButton("btn sm", "register", "Join Sekarang")}<button
+          ${authButton("btn ghost sm", "login", "Masuk")}${authButton("btn sm", "register", "Daftar Sekarang")}<button
             class="ib lburger"
             aria-label="Menu"
             data-action="landing:toggleMenu"
@@ -185,14 +185,14 @@ export function landingView(state, match, { brand = BRAND, wa = CS_WA, email = C
     <section id="home" class="hero">
       <div class="lw hero-in">
         <div>
-          <span class="tag">Studio foto self-service</span>
+          <span class="tag">Studio foto mandiri</span>
           <h1 class="hero-h">Abadikan momen terbaikmu, <span>tanpa ribet.</span></h1>
           <p class="hero-p">
             Pilih studio, atur jadwal, lalu bergaya sepuasnya dengan panduan pose dan timer otomatis. Hasil foto bisa
             langsung kamu pilih, unduh, dan simpan.
           </p>
           <div class="row" style="margin-top:22px">
-            ${authButton("btn", "register", "Join Sekarang")}<button class="btn ghost" data-route="/browse">
+            ${authButton("btn", "register", "Daftar Sekarang")}<button class="btn ghost" data-route="/browse">
               Lihat Studio
             </button>
           </div>
@@ -217,11 +217,11 @@ export function landingView(state, match, { brand = BRAND, wa = CS_WA, email = C
       <div class="lw about">
         <div class="about-img"><div class="simg" style="${backgroundImage(aboutImage)}"></div></div>
         <div>
-          <span class="eyebrow">About</span>
+          <span class="eyebrow">Tentang</span>
           <h2 class="sec-h">Studio foto yang bisa kamu atur sendiri</h2>
           <p class="lead">
-            ${brand} adalah studio foto self-service: kamu memesan jadwal secara online, datang, dan mengambil fotomu
-            sendiri dengan bantuan timer, panduan pose, dan properti yang sudah kami siapkan.
+            ${brand} adalah studio foto mandiri: kamu memesan jadwal secara online, datang, dan mengambil fotomu sendiri
+            dengan bantuan timer, panduan pose, dan properti yang sudah kami siapkan.
           </p>
           <p class="lead">
             Cocok untuk foto solo, couple, keluarga, sampai teman satu geng — tanpa fotografer, tanpa antre, dan harga
@@ -328,18 +328,18 @@ export function landingView(state, match, { brand = BRAND, wa = CS_WA, email = C
     <section id="join" class="lw">
       <div class="cta">
         <div>
-          <h2>Siap bergaya? Join Sekarang!</h2>
+          <h2>Siap bergaya? Daftar Sekarang!</h2>
           <p>Buat akun gratis dalam semenit, pilih jadwal, dan sesi fotomu siap berjalan.</p>
         </div>
         <div class="row">
-          ${authButton("btn light", "register", "Join Sekarang")}${authButton("btn ghost-w", "login", "Sudah punya akun? Masuk")}
+          ${authButton("btn light", "register", "Daftar Sekarang")}${authButton("btn ghost-w", "login", "Sudah punya akun? Masuk")}
         </div>
       </div>
     </section>
 
     <section id="kontak" class="sec">
       <div class="lw">
-        <span class="eyebrow">Contact Us</span>
+        <span class="eyebrow">Kontak</span>
         <h2 class="sec-h">Ada pertanyaan? Hubungi kami</h2>
         <div class="contact">
           <div class="stack">

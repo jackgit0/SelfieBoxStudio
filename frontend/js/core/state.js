@@ -23,7 +23,7 @@ export function createInitialState() {
     // booking yang sedang diisi: studio, tanggal, sesi; quote = rincian harga dari /api/quote; rescheduleId = id booking yang sedang diubah jadwalnya
     booking: { studio: null, date: null, slot: null, quote: null, rescheduleId: null },
     // state sementara: rute aktif (nama, params, query, judul, tab), toast, cache ketersediaan slot, bulan kalender, isian pembatalan,
-    // mode form masuk + token reset, form Contact Us di landing, dialog Akses Ditolak yang sedang terbuka
+    // mode form masuk + token reset, form Kontak di landing, dialog Akses Ditolak yang sedang terbuka
     runtime: {
       route: { name: "landing", path: "/", params: {}, query: {}, title: "", tab: null },
       toast: { message: "", error: "" },

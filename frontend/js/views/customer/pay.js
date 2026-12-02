@@ -1,5 +1,5 @@
-// Paket & Pembayaran (/book/pay): tabel perbandingan paket, pilih paket, rincian pembayaran dari quote, metode, QR/transfer, Check Out.
-// View murni (dulu V.pay di customer.js). Tamu juga melihat totalnya; login diminta saat Check Out (PaymentController.confirm).
+// Paket & Pembayaran (/book/pay): tabel perbandingan paket, pilih paket, rincian pembayaran dari quote, metode, QR/transfer, Bayar Sekarang.
+// View murni (dulu V.pay di customer.js). Tamu juga melihat totalnya; masuk diminta saat Bayar Sekarang (PaymentController.confirm).
 import { html } from "../../core/html.js";
 import { BRAND } from "../../config.js";
 import { formatDate, formatRupiah, parseSlot, slotRange } from "../../core/format.js";
@@ -119,7 +119,7 @@ export function payView(state, match) {
           <div class="pkpick">${packagePills(master, persisted.pkg)}</div>
           <h3 class="h3">Rincian Pembayaran</h3>
           ${paymentSummary(booking.quote, item)} ${methodPanel(persisted.method || "QRIS", booking.studio)}
-          <button class="btn block" data-action="payment:confirm">Check Out</button>
+          <button class="btn block" data-action="payment:confirm">Bayar Sekarang</button>
         </div>
       </div>
     </div>

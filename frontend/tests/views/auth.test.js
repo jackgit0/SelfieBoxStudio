@@ -18,7 +18,7 @@ const draft = { studio: 1, date: "2026-11-27", slot: "2026-11-27 10:00" };
 
 test("login: tab Masuk aktif, form data-submit novalidate, isian bernama, Lupa sandi? lewat data-route, tombol Beranda", () => {
   const text = render(loginView, "login");
-  assert.match(text, /^<div class="authcard"><button class="back" data-route="\/"><svg[^]*?<\/svg> Beranda<\/button><div class="brand">SelfieBox Studio<\/div><p class="sub center" style="margin-bottom:14px">Sesi foto self-service, tinggal pilih dan datang\.<\/p>/);
+  assert.match(text, /^<div class="authcard"><button class="back" data-route="\/"><svg[^]*?<\/svg> Beranda<\/button><div class="brand">SelfieBox Studio<\/div><p class="sub center" style="margin-bottom:14px">Sesi foto mandiri, tinggal pilih dan datang\.<\/p>/);
   assert.match(text, /<div class="seg"><button class="on" data-route="\/login">Masuk<\/button><button class="" data-route="\/register">Daftar<\/button><\/div>/);
   assert.match(text, /<form novalidate data-submit="auth:login"><label for="e">Email atau username<\/label><input id="e" name="identifier" type="text" autocomplete="username" autocapitalize="none" spellcheck="false" value=""><label for="pw">Password<\/label><input id="pw" name="password" type="password" autocomplete="current-password">/);
   assert.match(text, /<div class="row sp" style="margin-top:18px"><button class="btn grow" type="submit">Masuk<\/button><\/div><p class="center sm" style="margin-top:14px"><a href="\/forgot-password" data-route="\/forgot-password">Lupa sandi\?<\/a><\/p><\/form>/);
@@ -36,7 +36,7 @@ test("login: toast galat di dalam kartu; isian yang diketik tetap ada setelah ga
 test("login dengan draf booking: Masuk untuk melanjutkan booking; Kembali ke booking hanya bila sesi dan rincian harga ada", () => {
   const withQuote = render(loginView, "login", { persisted: { draft }, booking: { ...draft, quote: { total: 1 } } });
   assert.match(withQuote, /<button class="back" data-route="\/book\/pay"><svg[^]*?<\/svg> Kembali ke booking<\/button>/);
-  assert.match(withQuote, /<h2 class="h3">Masuk untuk melanjutkan booking<\/h2><div class="mnote" style="margin:8px 0 14px"><svg[^]*?<\/svg> Kamu belum login\. Silakan masuk terlebih dahulu untuk membooking sesi\.<\/div>/);
+  assert.match(withQuote, /<h2 class="h3">Masuk untuk melanjutkan booking<\/h2><div class="mnote" style="margin:8px 0 14px"><svg[^]*?<\/svg> Kamu belum masuk\. Silakan masuk terlebih dahulu untuk membooking sesi\.<\/div>/);
   const withoutQuote = render(loginView, "login", { persisted: { draft }, booking: { ...draft, quote: null } });
   assert.match(withoutQuote, /Masuk untuk melanjutkan booking/);
   assert.match(withoutQuote, /data-route="\/"><svg[^]*?<\/svg> Beranda/);

@@ -1,4 +1,4 @@
-// Detail Studio (/studios/:id): kartu studio, Book Now, properti dikelompokkan per kategori dengan tab yang menggulir ke kategorinya; kartu "Studio tidak tersedia". View murni (dulu V.studio dan noStudio()).
+// Detail Studio (/studios/:id): kartu studio, Pesan Sekarang, properti dikelompokkan per kategori dengan tab yang menggulir ke kategorinya; kartu "Studio tidak tersedia". View murni (dulu V.studio dan noStudio()).
 import { html } from "../../core/html.js";
 import { capacityLabel, isStudioShown, priceRange, studioOf } from "../../models/master.js";
 import { icon, iconFilled } from "../../components/icon.js";
@@ -117,7 +117,7 @@ export function studioView(state, match) {
             </div>
             <p class="desc" style="-webkit-line-clamp:6">${studio.description}</p>
             <div class="row sp" style="margin-top:12px">
-              <button class="btn" data-action="booking:start" data-id="${studio.id}">Book Now</button>
+              <button class="btn" data-action="booking:start" data-id="${studio.id}">Pesan Sekarang</button>
               <div class="meta" style="margin:0">
                 <span>${icon("users", 14)} ${capacityLabel(master, studio)}</span
                 ><span>${icon("tag", 14)} ${priceRange(master, studio)}</span>

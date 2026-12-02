@@ -1,4 +1,4 @@
-// Halaman Browse (/browse): Filter Jadwal (tanggal dan jam), daftar studio dengan semua jam kosong di rentang dari/sampai (chip digeser ke samping), strip paket. View murni (dulu V.home).
+// Halaman Jelajahi Studio (/browse, dulu "Browse"): Filter Jadwal (tanggal dan jam), daftar studio dengan semua jam kosong di rentang dari/sampai (chip digeser ke samping), strip paket. View murni (dulu V.home).
 import { html } from "../../core/html.js";
 import { SESSION_HOURS, isoDate, padTwo } from "../../core/format.js";
 import { filterDate, freeHours } from "../../models/studio.js";
@@ -53,7 +53,7 @@ export function browseView(state, match, now = new Date()) {
       </div>
     </aside>
     <section style="min-width:0">
-      <h1 class="h1">Browse</h1>
+      <h1 class="h1">Jelajahi Studio</h1>
       <p class="sub">Temukan studio yang cocok sama selera kamu.</p>
       <div class="grid3">${cards}</div>
       <div class="row sp" style="margin-top:36px">
