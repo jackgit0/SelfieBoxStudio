@@ -63,12 +63,14 @@ export function createAdminState() {
     bookingFilter: "",
     bookingDetail: null,
     // Properti (Figma "Admin - Properti"): saringan studio ("" = semua), tab kategori (null = tab pertama yang berisi), galat Simpan di panel
-    // ({ key, message }); daftar studio untuk pilihan Studio memakai admin.studios. Lalu Pose
+    // ({ key, message }); daftar studio untuk pilihan Studio memakai admin.studios
     properties: null,
     propertyStudio: "",
     propertyTab: null,
     propertyError: null,
+    // Pose (tampilan seperti Properti, dev/pose-detail-plan.md): daftar, tab rentang jumlah orang (id people_range; null = tab pertama yang berisi)
     poses: null,
+    poseTab: null,
   };
 }
 
@@ -490,12 +492,26 @@ export function createAdminController({ api, store, ui, router, models, logout, 
       return controller.load("poses", () => pages.poses.loadPoses(api), []);
     },
 
+    // klik kartu: panel kanan menampilkan pose itu; isian/foto kartu lain yang belum disimpan dibuang
+    openPose({ id }) {
+      store.update("admin", { ...closedEditPatch(), editing: "pose-" + id });
+    },
+
+    // tab rentang jumlah orang: panel kembali ke kartu pertama tab itu, isian yang belum disimpan dibuang
+    setPoseTab({ tab }) {
+      store.update("admin", { ...closedEditPatch(), poseTab: tab });
+    },
+
     savePose({ id }, values) {
       return savePoseForm(id, values);
     },
 
-    // foto baris pose (sama seperti properti): gambar baru di admin.images["pose-<id|new>"], diterapkan saat Simpan / + Tambah
+    // foto pose di panel (sama seperti properti): gambar baru di admin.images["pose-<id|new>"], diterapkan saat Simpan / Tambah;
+    // kartu yang fotonya diunggah menjadi kartu yang dibuka, jadi foto kartu lain yang belum disimpan dibuang
     uploadPoseImage({ key }, file, values = {}) {
+      if (file && admin().editing != "pose-" + key) {
+        store.update("admin", { ...closedEditPatch(), editing: "pose-" + key }, { silent: true });
+      }
       return uploadRowImage("pose-" + key, file, values);
     },
 
@@ -515,6 +531,9 @@ export function createAdminController({ api, store, ui, router, models, logout, 
       }
       await controller.run(async () => {
         await pages.poses.deletePose(api, id);
+        if (admin().editing == "pose-" + id) {
+          store.update("admin", closedEditPatch(), { silent: true });
+        }
         await reloadPoses();
       }, "Pose dihapus.");
     },
@@ -627,14 +646,24 @@ export function createAdminController({ api, store, ui, router, models, logout, 
     return saved;
   }
 
-  // simpan satu baris pose (id null = baru); galat → isian baris itu disimpan sebagai draf, foto yang diunggah tetap di admin.images
+  // simpan pose dari panel (id null = baru). Berhasil → panel tetap di pose itu (pose baru menjadi kartu terbuka), tab mengikuti jumlah orangnya.
+  // Galat → isian panel disimpan sebagai draf dan panel tetap di pose itu, foto yang diunggah tetap di admin.images
   function savePoseForm(id, values) {
     const key = "pose-" + (id || "new");
     return controller.run(
       async () => {
-        await pages.poses.savePose(api, id, pages.poses.poseBody(values, admin().images[key]));
+        const answer = await pages.poses.savePose(api, id, pages.poses.poseBody(values, admin().images[key]));
         const { [key]: droppedImage, ...images } = admin().images;
-        store.update("admin", { images, drafts: withoutDraft(key), editing: null }, { silent: true });
+        store.update(
+          "admin",
+          {
+            images,
+            drafts: withoutDraft(key),
+            editing: "pose-" + (id || answer.id),
+            poseTab: Number(values.people_range_id) || admin().poseTab,
+          },
+          { silent: true },
+        );
         await reloadPoses();
       },
       "Pose disimpan.",

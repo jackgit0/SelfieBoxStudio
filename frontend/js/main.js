@@ -256,6 +256,8 @@ export function controllerActions({
     "admin:savePose": (dataset, event) => admin.savePose(dataset, formValues(event.target)),
     "admin:addPose": (dataset, event) => admin.addPose(formValues(event.target)),
     "admin:deletePose": admin.deletePose,
+    "admin:openPose": admin.openPose,
+    "admin:setPoseTab": admin.setPoseTab,
     "adminBooking:setFilter": adminBooking.setFilter,
     "adminBooking:open": adminBooking.open,
     "adminBooking:close": adminBooking.close,

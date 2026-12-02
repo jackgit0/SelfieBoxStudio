@@ -85,6 +85,7 @@ export const ROUTES = [
     access: "admin",
     title: "Daftar Pose",
     tab: null,
+    count: "poses",
     menu: { label: "Pose", icon: "run" },
   },
   {

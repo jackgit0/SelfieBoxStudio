@@ -1,5 +1,5 @@
-// View Daftar Properti admin (Figma "Admin - Properti": tab, kartu, panel detail) dan Daftar Pose (baris hanya-baca, mode ubah satu baris lewat
-// atribut form=, Simpan/Batal, unggah foto, + Tambah, draf)
+// View Daftar Properti admin (Figma "Admin - Properti": tab, kartu, panel detail) dan Daftar Pose (tampilan yang sama: tab per jumlah orang,
+// kartu, panel Detail Pose dengan Simpan + hapus, unggah foto, Pose Baru, draf)
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import fs from "node:fs";
@@ -104,34 +104,64 @@ test("properti: CSS kartu (grid auto-fill ±150px, kartu terbuka, kartu + bergar
   assert.doesNotMatch(css, /gradient/);
 });
 
-test("pose: Memuat…; baris hanya-baca (foto, jumlah orang, Ubah, Hapus) tanpa form dan tanpa Simpan; + Tambah pose", () => {
+// Daftar Pose seperti Daftar Properti (dev/pose-detail-plan.md): tab per jumlah orang, kartu, kartu "+", panel Detail Pose selalu tampil
+const poses = () => [{ id: 6, img_url: "/media/a.jpg", people_range_id: 2 }, { id: 7, img_url: "", people_range_id: 1 }, { id: 8, img_url: "/media/c.jpg", people_range_id: 1 }];
+const posePage = (admin = {}) => render(posesView, { poses: poses(), ...admin });
+
+test("pose: Memuat…; tab per jumlah orang (n), tab pertama yang berisi terpilih; tanpa tabel dan tanpa tombol Ubah per baris", () => {
   assert.match(render(posesView, {}), /Memuat…/);
-  const out = render(posesView, { poses: [{ id: 6, img_url: "/media/a.jpg", people_range_id: 2 }, { id: 7, img_url: "/img/pose-placeholder.jpg", people_range_id: 1 }] });
-  assert.match(out, /<th>Foto<\/th><th>Jumlah orang<\/th><th><\/th>/);
-  assert.ok(!out.includes("<form"));
-  assert.ok(!out.includes("Simpan"));
-  assert.match(out, /<span class="pthumb ro" style="background-image:url\('\/media\/a\.jpg'\)" role="img" aria-label="Foto pose 3-5 orang"><\/span><\/td><td>3-5 orang<\/td>/);
-  assert.match(out, /data-action="admin:startEdit" data-key="pose-6" aria-label="Ubah pose 3-5 orang">Ubah<\/button> <button class="btn sm ghost" type="button" data-action="admin:deletePose" data-id="6">Hapus<\/button>/);
-  assert.match(out, /data-action="admin:startEdit" data-key="pose-new"><svg[^]*<\/svg> Tambah pose<\/button>/);
-  assert.ok(!out.includes('name="nama"'));
-  assert.ok(out.includes("Foto wajib diunggah saat menambah pose."));
+  const out = posePage();
+  assert.ok(!out.includes("<table"));
+  assert.ok(!out.includes("admin:cancelEdit"));
+  assert.ok(!/>Ubah</.test(out));
+  assert.match(out, /<div class="bgrid open">/);
+  assert.match(out, /<div class="ptabs" role="tablist" aria-label="Jumlah orang">/);
+  const tabs = [...out.matchAll(/<button class="ptab( on)?" type="button" role="tab" aria-selected="(true|false)" aria-controls="pose-cards" data-action="admin:setPoseTab" data-tab="([^"]+)">([^<]+)<\/button>/g)].map(found => [found[3], found[4], found[2]]);
+  assert.deepEqual(tabs, [["1", "1-2 orang (2)", "true"], ["2", "3-5 orang (1)", "false"]]);
+  assert.match(render(posesView, { poses: [poses()[0]] }), /aria-selected="true" aria-controls="pose-cards" data-action="admin:setPoseTab" data-tab="2"/);
+  assert.match(posePage({ poseTab: "2" }), /aria-selected="true" aria-controls="pose-cards" data-action="admin:setPoseTab" data-tab="2"/);
 });
 
-test("pose: mode ubah → form pose-form-<id>, unggah foto, jumlah orang terpilih (fokus), Simpan + Batal; foto baru dan draf tampil", () => {
-  const out = render(posesView, { poses: [{ id: 6, img_url: "/media/a.jpg", people_range_id: 2 }, { id: 7, img_url: "/media/a.jpg", people_range_id: 1 }], images: { "pose-7": "/media/b.jpg" }, drafts: { "pose-7": { people_range_id: "2" } }, editing: "pose-7", query: "apa saja" });
-  assert.match(out, /<form id="pose-form-7" novalidate data-submit="admin:savePose" data-id="7"><\/form>/);
-  assert.ok(!out.includes('pose-form-6"'));
-  assert.match(out, /background-image:url\('\/media\/b\.jpg'\)"><input type="file" accept="image\/\*" hidden form="pose-form-7" data-change="admin:uploadPoseImage" data-key="7"/);
-  assert.match(out, /id="po7r"[^>]*data-edit-focus>(?:(?!<\/select>)[^])*<option value="2" selected>/);
-  assert.match(out, /form="pose-form-7">Simpan<\/button> <button class="btn sm ghost" type="button" data-action="admin:cancelEdit">Batal<\/button>/);
+test("pose: kartu tab aktif (foto atau ikon, jumlah orang, urutan di aria-label), kartu pertama terbuka; kartu + dan tombol Tambah", () => {
+  const out = posePage();
+  const cards = [...out.matchAll(/<button class="pcard( on)?" type="button" data-action="admin:openPose" data-id="(\d+)" aria-pressed="(true|false)" aria-label="([^"]+)">/g)].map(found => [found[2], found[3], found[4], Boolean(found[1])]);
+  assert.deepEqual(cards, [["7", "true", "Pose 1, 1-2 orang", true], ["8", "false", "Pose 2, 1-2 orang", false]]);
+  assert.match(out, /data-id="8"[^>]*><span class="pcimg" style="background-image:url\('\/media\/c\.jpg'\)" aria-hidden="true"><\/span><b>1-2 orang<\/b><\/button>/);
+  assert.match(out, /data-id="7"[^>]*><span class="pcimg" style="" aria-hidden="true"><svg/);
+  assert.match(out, /<button class="pcard add" type="button" data-action="admin:startEdit" data-key="pose-new" aria-label="Tambah pose">/);
+  assert.match(out, /<button class="btn sm" type="button" data-action="admin:startEdit" data-key="pose-new"><svg[^]*?<\/svg> Tambah<\/button>/);
+  assert.ok(out.includes("Pose tampil di Sesi Foto sebagai contoh gaya sesuai jumlah orang."));
 });
 
-test("pose: baris tambah (ikon unggah, Foto pose baru, Tambah + Batal) hanya saat editing pose-new; foto baru tampil", () => {
-  const fresh = render(posesView, { poses: [], editing: "pose-new" });
-  assert.match(fresh, /<form id="pose-form-new" novalidate data-submit="admin:addPose"><\/form>/);
-  assert.match(fresh, /<label class="pthumb" style=""><svg[^]*?data-change="admin:uploadPoseImage" data-key="new" aria-label="Foto pose baru">/);
-  assert.match(fresh, /form="pose-form-new">Tambah<\/button> <button class="btn sm ghost" type="button" data-action="admin:cancelEdit">Batal<\/button>/);
-  assert.ok(!fresh.includes("Tambah pose"));
-  const out = render(posesView, { poses: [], images: { "pose-new": "/media/n.jpg" }, editing: "pose-new" });
-  assert.match(out, /background-image:url\('\/media\/n\.jpg'\)"><input[^>]*data-key="new"/);
+test("pose: panel Detail Pose = form kartu terbuka (foto unggah besar, Jumlah orang terpilih, Simpan + hapus); editing memilih kartu", () => {
+  const out = posePage({ editing: "pose-8" });
+  assert.match(out, /data-id="8" aria-pressed="true"/);
+  assert.match(out, /<aside class="card bdet pdet" aria-label="Detail pose 1-2 orang"><h3 class="h3">Detail Pose<\/h3><form id="pose-form-8" novalidate data-submit="admin:savePose" data-id="8">/);
+  assert.match(out, /<label class="pthumb big" style="background-image:url\('\/media\/c\.jpg'\)"><input type="file" accept="image\/\*" hidden data-change="admin:uploadPoseImage" data-key="8" aria-label="Foto pose 1-2 orang"/);
+  assert.match(out, /<label class="sm m" for="po8r">Jumlah orang<\/label><select id="po8r" name="people_range_id" data-edit-focus>(?:(?!<\/select>)[^])*<option value="1" selected>1-2 orang<\/option>/);
+  assert.match(out, /<div class="row pact"><button class="btn sm" type="submit"><svg[^]*?<\/svg> Simpan<\/button><button class="ibtn del" type="button" data-action="admin:deletePose" data-id="8" title="Hapus pose" aria-label="Hapus pose 1-2 orang">/);
+  assert.ok(!out.includes("Foto wajib diunggah"));
+});
+
+test("pose: foto baru dan draf tampil di panel; pose yang diubah di tab lain → kartu pertama tab aktif", () => {
+  const out = posePage({ editing: "pose-7", images: { "pose-7": "/media/b.jpg" }, drafts: { "pose-7": { people_range_id: "2" } } });
+  assert.match(out, /background-image:url\('\/media\/b\.jpg'\)"><input[^>]*data-key="7"/);
+  assert.match(out, /id="po7r"[^>]*>(?:(?!<\/select>)[^])*<option value="2" selected>/);
+  assert.match(out, /aria-label="Detail pose 1-2 orang"/, "label panel memakai jumlah orang tersimpan, bukan draf");
+  assert.match(posePage({ editing: "pose-6" }), /data-id="7" aria-pressed="true"/);
+});
+
+test("pose: Pose Baru (editing pose-new atau tab kosong): kartu + menyala, ikon unggah, jumlah orang = tab, Tambah tanpa hapus, catatan foto wajib", () => {
+  const out = posePage({ editing: "pose-new", poseTab: "2" });
+  assert.ok(!out.includes('aria-pressed="true"'));
+  assert.match(out, /<button class="pcard add on" type="button" data-action="admin:startEdit" data-key="pose-new"/);
+  assert.match(out, /<aside class="card bdet pdet" aria-label="Pose baru"><h3 class="h3">Pose Baru<\/h3><form id="pose-form-new" novalidate data-submit="admin:addPose">/);
+  assert.match(out, /<label class="pthumb big" style=""><svg[^]*?data-change="admin:uploadPoseImage" data-key="new" aria-label="Foto pose baru">/);
+  assert.match(out, /id="ponewr"[^>]*>(?:(?!<\/select>)[^])*<option value="2" selected>/);
+  assert.match(out, /<svg[^]*?<\/svg> Tambah<\/button><\/div><p class="sm m" style="margin-top:10px">Foto wajib diunggah saat menambah pose\.<\/p>/);
+  assert.ok(!out.includes("admin:deletePose"));
+  const empty = render(posesView, { poses: [], images: { "pose-new": "/media/n.jpg" } });
+  assert.match(empty, /aria-label="Pose baru"/);
+  assert.match(empty, /background-image:url\('\/media\/n\.jpg'\)"><input[^>]*data-key="new"/);
+  assert.match(empty, /data-tab="1">1-2 orang \(0\)/);
 });
