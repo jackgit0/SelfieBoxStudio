@@ -403,15 +403,33 @@ route('POST', '/api/admin/photo-sessions/:id/end', 2, ({ params, body, user, ip 
   const b = one('SELECT * FROM booking WHERE id=?', s.booking_id); tx(() => { run(`UPDATE session SET status='Selesai',paused_at=NULL WHERE id=?`, s.id); run(`UPDATE booking SET status='Selesai' WHERE id=?`, b.id); });
   if (b.studio_session_id) syncSessStatus(b.studio_session_id); return liveOut(photoSess(s.id)); });
 // ---- Mode Demo Session Assistant (ikon mata saat tidak ada booking yang check-in): foto langsung disimpan di akun admin yang masuk di tablet ----
-// timer dan kuota demo diatur di tablet (frontend/js/config.js); tidak ada booking, sesi, pembayaran, atau slot yang dibuat
+// timer dan batas foto demo diatur di tablet (frontend/js/config.js); tidak ada booking, sesi, pembayaran, atau slot yang dibuat.
+// Galeri Demo seperti Galeri customer: satu entri per demo (run_id dari tablet), pilih untuk dicetak (kuota DEMO_PICK_QUOTA), favorit, konfirmasi, hapus
+const DEMO_QUOTA = +process.env.DEMO_PICK_QUOTA || 10, RUN_RE = /^[A-Za-z0-9_-]{1,40}$/;
+const unconfirm = (u, rid) => run('UPDATE admin_photo SET confirmed=0 WHERE admin_id=? AND run_id=?', u.sub, rid); // foto baru atau pilihan berubah → konfirmasi batal
 const ownDemoPhoto = (id, u) => one('SELECT * FROM admin_photo WHERE id=? AND admin_id=?', id, u.sub) || bad('Foto tidak ditemukan', 404);
-route('POST', '/api/admin/studios/:id/demo-photos', 2, ({ params, body, user }) => { const st = liveStudio(params.id), buf = jpegOf(body.img), t = now();
-  const id = run('INSERT INTO admin_photo(admin_id,studio_id,img_url,taken_at) VALUES(?,?,?,?)', user.sub, st.id, saveJpeg(buf, 'demo'), t).lastInsertRowid; return { id: +id, t, studio_id: st.id }; });
-route('GET', '/api/admin/demo-photos', 2, ({ user }) => q('SELECT p.id,p.studio_id,s.name studio_name,p.taken_at FROM admin_photo p JOIN studio s ON s.id=p.studio_id WHERE p.admin_id=? ORDER BY p.taken_at DESC,p.id DESC LIMIT 500', user.sub)); // Galeri Demo: hanya foto admin ini (studio yang dihapus tetap tampil namanya)
+route('POST', '/api/admin/studios/:id/demo-photos', 2, ({ params, body, user }) => { const st = liveStudio(params.id), t = now(), rid = body.run === undefined || body.run === null || body.run === '' ? `demo-${t}` : String(body.run);
+  if (!RUN_RE.test(rid)) bad('Kode demo tidak valid'); const buf = jpegOf(body.img);
+  const id = run('INSERT INTO admin_photo(admin_id,studio_id,img_url,taken_at,run_id) VALUES(?,?,?,?,?)', user.sub, st.id, saveJpeg(buf, 'demo'), t, rid).lastInsertRowid;
+  unconfirm(user, rid); return { id: +id, t, studio_id: st.id }; });
+route('GET', '/api/admin/demo-photos', 2, ({ user }) => { const runs = new Map(); // studio yang dihapus tetap tampil namanya
+  for (const p of q('SELECT p.id,p.run_id,p.studio_id,s.name studio_name,p.taken_at,p.fav,p.sel,p.confirmed FROM admin_photo p JOIN studio s ON s.id=p.studio_id WHERE p.admin_id=? ORDER BY p.taken_at,p.id', user.sub)) {
+    if (!runs.has(p.run_id)) runs.set(p.run_id, { run: p.run_id, studio_id: p.studio_id, studio_name: p.studio_name, start: p.taken_at, confirmed: true, photos: [] });
+    const r = runs.get(p.run_id); r.confirmed = r.confirmed && !!p.confirmed; r.photos.push({ id: p.id, t: p.taken_at, fav: !!p.fav, sel: !!p.sel }); }
+  return { quota: DEMO_QUOTA, runs: [...runs.values()].sort((a, z) => z.start - a.start) }; });
 route('GET', '/api/admin/demo-photos/:id/image', 2, ({ params, query, user, res }) => { const p = ownDemoPhoto(params.id, user);
   if (query.download) res.setHeader('Content-Disposition', `attachment; filename="selfiebox-demo-${p.id}.jpg"`);
   res.setHeader('Content-Type', 'image/jpeg'); res.setHeader('Cache-Control', 'private, max-age=600'); return { raw: fs.readFileSync(path.join(UP, p.img_url)) }; });
-route('DELETE', '/api/admin/demo-photos/:id', 2, ({ params, user }) => { const p = ownDemoPhoto(params.id, user); run('DELETE FROM admin_photo WHERE id=?', p.id); rmFiles([p]); return { ok: true }; });
+route('PATCH', '/api/admin/demo-photos/:id', 2, ({ params, body, user }) => { const p = ownDemoPhoto(params.id, user);
+  if ('fav' in body) run('UPDATE admin_photo SET fav=? WHERE id=?', body.fav ? 1 : 0, p.id);
+  if ('sel' in body) { run('UPDATE admin_photo SET sel=? WHERE id=?', body.sel ? 1 : 0, p.id); unconfirm(user, p.run_id); } return { ok: true }; });
+route('DELETE', '/api/admin/demo-photos/:id', 2, ({ params, user }) => { const p = ownDemoPhoto(params.id, user); run('DELETE FROM admin_photo WHERE id=?', p.id); rmFiles([p]); if (p.sel) unconfirm(user, p.run_id); return { ok: true }; });
+route('POST', '/api/admin/demo-photos/bulk-delete', 2, ({ body, user }) => { const ids = [...new Set((Array.isArray(body.ids) ? body.ids : []).map(Number))].filter(Number.isInteger); if (!ids.length || ids.length > 500) bad('Pilih foto yang akan dihapus');
+  let del = 0, skip = 0; for (const id of ids) { const p = one('SELECT * FROM admin_photo WHERE id=? AND admin_id=?', id, user.sub); if (!p) continue; if (p.fav) { skip++; continue; } run('DELETE FROM admin_photo WHERE id=?', p.id); rmFiles([p]); if (p.sel) unconfirm(user, p.run_id); del++; }
+  return { deleted: del, skipped_favorites: skip }; }); // foto favorit tidak ikut terhapus (sama dengan Galeri customer)
+route('POST', '/api/admin/demo-runs/:run/confirm', 2, ({ params, user }) => { const c = one('SELECT COUNT(*) n,SUM(sel) s FROM admin_photo WHERE admin_id=? AND run_id=?', user.sub, params.run);
+  if (!c.n) bad('Demo tidak ditemukan', 404); if (!c.s) bad('Pilih minimal satu foto'); if (c.s > DEMO_QUOTA) bad('Pilihan melebihi kuota demo', 422);
+  run('UPDATE admin_photo SET confirmed=1 WHERE admin_id=? AND run_id=?', user.sub, params.run); return { ok: true }; });
 route('GET', '/api/admin/transactions', 2, () => { const rows = q(`SELECT p.id,p.booking_id,p.amount,p.status,p.method,p.paid_at,p.refunded_at,b.created_at,u.name customer,u.email FROM payment p JOIN booking b ON b.id=p.booking_id JOIN user u ON u.id=b.user_id WHERE p.status!='pending' AND p.status!='batal' ORDER BY COALESCE(p.paid_at,b.created_at) DESC LIMIT 500`).map(r => ({ ...r, invoice: invNo({ id: r.booking_id, created_at: r.created_at }) }));
   const sum = st => rows.filter(r => st.includes(r.status)).reduce((a, r) => a + r.amount, 0); return { rows, paid: sum(['paid', 'refund_failed']), refunded: sum(['refunded']) }; });
 // ---------- HTTP server ----------

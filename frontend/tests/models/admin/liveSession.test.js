@@ -60,10 +60,10 @@ test("Mode Demo: sesi demo di tablet (tanpa booking), sisa waktu dari jam tablet
 
 test("Mode Demo: foto disimpan di akun admin lewat studio, dihapus lewat rute foto demo", async () => {
   const api = createFakeApi({ "POST /admin/studios/2/demo-photos": { body: { id: 9, t: 1, studio_id: 2 } }, "DELETE /admin/demo-photos/9": { body: { ok: true } } });
-  assert.deepEqual(await live.shootDemo(api, 2, "data:image/jpeg;base64,AA"), { id: 9, t: 1, studio_id: 2 });
+  assert.deepEqual(await live.shootDemo(api, 2, "demo-5000", "data:image/jpeg;base64,AA"), { id: 9, t: 1, studio_id: 2 });
   await live.deleteDemoPhoto(api, 9);
   assert.deepEqual(api.calls.map(call => [call.method, call.path, call.body]), [
-    ["POST", "/admin/studios/2/demo-photos", { img: "data:image/jpeg;base64,AA" }],
+    ["POST", "/admin/studios/2/demo-photos", { img: "data:image/jpeg;base64,AA", run: "demo-5000" }],
     ["DELETE", "/admin/demo-photos/9", undefined],
   ]);
 });

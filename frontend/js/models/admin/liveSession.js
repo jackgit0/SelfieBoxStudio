@@ -68,9 +68,9 @@ export function demoLeft(session, now) {
   return Math.max(0, Math.ceil((session.end_at - now) / 1000));
 }
 
-// foto demo: jawaban = { id, t, studio_id }
-export function shootDemo(api, studioId, image) {
-  return api.post(`/admin/studios/${studioId}/demo-photos`, { img: image });
+// foto demo: run = id demo di tablet (satu entri Galeri Demo per demo); jawaban = { id, t, studio_id }
+export function shootDemo(api, studioId, run, image) {
+  return api.post(`/admin/studios/${studioId}/demo-photos`, { img: image, run });
 }
 
 export { deleteDemoPhoto } from "./demoGallery.js";

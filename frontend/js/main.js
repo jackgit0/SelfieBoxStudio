@@ -35,6 +35,7 @@ import { createPhotoSessionController, createPhotoState } from "./controllers/Ph
 import { createGalleryController } from "./controllers/GalleryController.js";
 import { createAdminController, createAdminState } from "./controllers/AdminController.js";
 import { createAdminBookingController } from "./controllers/AdminBookingController.js";
+import { createDemoGalleryController } from "./controllers/DemoGalleryController.js";
 import * as adminModels from "./models/admin/index.js";
 import { liveSessionView } from "./views/admin/liveSession.js";
 import { galleryView } from "./views/session/gallery.js";
@@ -121,7 +122,7 @@ function createUi(store) {
 
 // halaman per path rute: view (state, match) → Safe, kait after(match) setelah outlet dirender, leave() saat halaman ditinggalkan.
 // links = { invoiceUrl } untuk view yang menautkan invoice (token tetap di models/api.js, decisions.md 50)
-function pagesFor({ studio, payment, landing, photo, gallery, admin, adminBooking }, links) {
+function pagesFor({ studio, payment, landing, photo, gallery, admin, adminBooking, demoGallery }, links) {
   const showAvailability = () => studio.prefetchAvailability();
   // halaman admin yang punya mode ubah: form yang masih terbuka ditutup saat halaman ditinggalkan (kembali hanya-baca)
   const stopEditing = () => admin.stopEditing();
@@ -173,7 +174,8 @@ function pagesFor({ studio, payment, landing, photo, gallery, admin, adminBookin
     "/admin/users": { view: (state, match) => usersView(state, match, links), after: () => admin.loadUsers() },
     "/admin/demo-gallery": {
       view: (state, match) => demoGalleryView(state, match, links),
-      after: () => admin.loadDemoGallery(),
+      after: () => demoGallery.load(),
+      leave: () => demoGallery.leave(),
     },
     "/admin/transactions": { view: transactionsView, after: () => admin.loadTransactions() },
     "/admin/packages": { view: adminPackagesView, after: () => admin.loadPackagesPage(), leave: stopEditing },
@@ -194,8 +196,19 @@ export function controllerActions({
   gallery,
   admin,
   adminBooking,
+  demoGallery,
 }) {
   return {
+    // Galeri Demo (DemoGalleryController)
+    "demo:showRun": demoGallery.showRun,
+    "demo:select": demoGallery.select,
+    "demo:toggleFavourite": demoGallery.toggleFavourite,
+    "demo:deletePhoto": demoGallery.deletePhoto,
+    "demo:toggleDeleteMode": demoGallery.toggleDeleteMode,
+    "demo:selectAllNonFavourite": demoGallery.selectAllNonFavourite,
+    "demo:deleteSelected": demoGallery.deleteSelected,
+    "demo:confirmSelection": demoGallery.confirmSelection,
+    "demo:download": demoGallery.download,
     "admin:search": (dataset, event) => admin.setSearch(event.target.value),
     "admin:startEdit": admin.startEdit,
     "admin:cancelEdit": admin.cancelEdit,
@@ -207,7 +220,6 @@ export function controllerActions({
     "admin:openCustomer": admin.openCustomer,
     "admin:closeCustomer": admin.closeCustomer,
     "admin:deleteCustomer": admin.deleteCustomer,
-    "admin:deleteDemoPhoto": admin.deleteDemoPhoto,
     "admin:savePackage": (dataset, event) => admin.savePackage(dataset, formValues(event.target)),
     "admin:addPackage": (dataset, event) => admin.addPackage(formValues(event.target)),
     "admin:activatePackage": admin.activatePackage,
@@ -431,6 +443,15 @@ async function start() {
     brand: BRAND,
   });
   const adminBooking = createAdminBookingController({ api, store, ui, models, admin });
+  const demoGallery = createDemoGalleryController({
+    api,
+    store,
+    ui,
+    models,
+    admin,
+    files: { download: downloadFile },
+    photoUrl: (id, download) => api.demoPhotoUrl(id, download),
+  });
   const controllers = {
     studio,
     package: packages,
@@ -443,6 +464,7 @@ async function start() {
     gallery,
     admin,
     adminBooking,
+    demoGallery,
   };
   const pages = pagesFor(controllers, {
     invoiceUrl: api.invoiceUrl,

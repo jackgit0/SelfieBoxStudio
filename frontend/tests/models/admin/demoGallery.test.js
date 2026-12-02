@@ -1,28 +1,38 @@
-// Galeri Demo (/admin/demo-gallery): foto Mode Demo milik admin yang masuk, dikelompokkan per tanggal (WIB) dan studio
+// Galeri Demo (/admin/demo-gallery): foto Mode Demo milik admin yang masuk, satu entri per demo (run), seperti Galeri customer
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import * as demo from "../../../js/models/admin/demoGallery.js";
 import { createFakeApi } from "../../helpers/fakeApi.js";
 
-test("endpoint Galeri Demo", async () => {
-  const api = createFakeApi({ "GET /admin/demo-photos": { body: [{ id: 1 }] }, "DELETE /admin/demo-photos/1": { body: { ok: true } } });
-  assert.deepEqual(await demo.loadDemoPhotos(api), [{ id: 1 }]);
-  await demo.deleteDemoPhoto(api, 1);
-  assert.deepEqual(api.calls.map(call => [call.method, call.path]), [["GET", "/admin/demo-photos"], ["DELETE", "/admin/demo-photos/1"]]);
+test("endpoint Galeri Demo: daftar per demo, pilih, favorit, hapus, hapus massal, konfirmasi", async () => {
+  const api = createFakeApi({
+    "GET /admin/demo-photos": { body: { quota: 10, runs: [] } },
+    "PATCH /admin/demo-photos/4": { body: { ok: true } },
+    "DELETE /admin/demo-photos/4": { body: { ok: true } },
+    "POST /admin/demo-photos/bulk-delete": { body: { deleted: 2, skipped_favorites: 0 } },
+    "POST /admin/demo-runs/demo-5/confirm": { body: { ok: true } },
+  });
+  assert.deepEqual(await demo.loadDemoGallery(api), { quota: 10, runs: [] });
+  await demo.setSelected(api, 4, true);
+  await demo.setFavourite(api, 4, false);
+  await demo.deleteDemoPhoto(api, 4);
+  assert.equal((await demo.removeMany(api, [4, 5])).deleted, 2);
+  await demo.confirmRun(api, "demo-5");
+  assert.deepEqual(api.calls.map(call => [call.method, call.path, call.body]), [
+    ["GET", "/admin/demo-photos", undefined],
+    ["PATCH", "/admin/demo-photos/4", { sel: true }],
+    ["PATCH", "/admin/demo-photos/4", { fav: false }],
+    ["DELETE", "/admin/demo-photos/4", undefined],
+    ["POST", "/admin/demo-photos/bulk-delete", { ids: [4, 5] }],
+    ["POST", "/admin/demo-runs/demo-5/confirm", {}],
+  ]);
 });
 
-test("groupDemoPhotos: per tanggal WIB dan studio, urutan terbaru dulu dipertahankan", () => {
-  const wib = iso => Date.parse(iso) - 7 * 3600e3; // jam WIB → epoch
-  const photos = [
-    { id: 5, studio_id: 2, studio_name: "Melati", taken_at: wib("2026-12-02T10:05:00Z") },
-    { id: 4, studio_id: 2, studio_name: "Melati", taken_at: wib("2026-12-02T10:00:00Z") },
-    { id: 3, studio_id: 1, studio_name: "Mawar", taken_at: wib("2026-12-02T09:00:00Z") },
-    { id: 2, studio_id: 2, studio_name: "Melati", taken_at: wib("2026-12-01T23:59:00Z") },
-  ];
-  assert.deepEqual(demo.groupDemoPhotos(photos).map(group => [group.key, group.date, group.studio_name, group.photos.map(item => item.id)]), [
-    ["2026-12-02|2", "2026-12-02", "Melati", [5, 4]],
-    ["2026-12-02|1", "2026-12-02", "Mawar", [3]],
-    ["2026-12-01|2", "2026-12-01", "Melati", [2]],
-  ]);
-  assert.deepEqual(demo.groupDemoPhotos([]), []);
+test("runOf: demo terpilih, selain itu demo terbaru (pertama); null bila kosong", () => {
+  const gallery = { quota: 10, runs: [{ run: "demo-9" }, { run: "demo-5" }] };
+  assert.equal(demo.runOf(gallery, "demo-5").run, "demo-5");
+  assert.equal(demo.runOf(gallery, null).run, "demo-9");
+  assert.equal(demo.runOf(gallery, "demo-hilang").run, "demo-9");
+  assert.equal(demo.runOf({ quota: 10, runs: [] }, null), null);
+  assert.equal(demo.downloadName(7), "selfiebox-demo-7.jpg");
 });

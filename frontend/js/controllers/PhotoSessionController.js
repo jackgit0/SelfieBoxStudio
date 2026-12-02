@@ -268,7 +268,7 @@ export function createPhotoSessionController({
     const image = screen.capture({ fill: liveModel.backgroundFill(backgroundOf(session)) });
     try {
       const answer = session.demo
-        ? await liveModel.shootDemo(api, session.studio_id, image)
+        ? await liveModel.shootDemo(api, session.studio_id, session.id, image)
         : await liveModel.shoot(api, session.id, image);
       session.photos.push({ id: answer.id, t: answer.t, fav: false, sel: false, img: image });
       refreshScreen(session);

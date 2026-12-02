@@ -11,7 +11,6 @@ import {
   accessDeniedModal,
   confirmModal,
   deleteCustomerBody,
-  deleteDemoPhotoBody,
   deleteOperationBody,
   deletePackageBody,
   deletePoseBody,
@@ -38,8 +37,11 @@ export function createAdminState() {
     editingOperation: null,
     customers: null,
     customerDetail: null,
-    // Galeri Demo: foto Mode Demo milik admin yang masuk
-    demoPhotos: null,
+    // Galeri Demo (DemoGalleryController): { quota, runs } milik admin yang masuk, demo yang dibuka, Mode Hapus dan foto yang ditandai
+    demoGallery: null,
+    demoRun: null,
+    demoDeleteMode: false,
+    demoDeleteSelection: new Set(),
     transactions: null,
     packages: null,
     discount: null,
@@ -336,30 +338,6 @@ export function createAdminController({ api, store, ui, router, models, logout, 
         );
         setToast({ message: `Akun dihapus (${answer.photos_deleted} foto ikut terhapus).` });
       });
-    },
-
-    // ---------- Galeri Demo (/admin/demo-gallery): foto Mode Demo Session Assistant di akun admin ini ----------
-    loadDemoGallery() {
-      return controller.load("demoPhotos", () => pages.demoGallery.loadDemoPhotos(api), []);
-    },
-
-    deleteDemoPhoto({ id }) {
-      return controller.run(async () => {
-        const yes = await controller.confirm({
-          title: "Konfirmasi Hapus Foto",
-          body: deleteDemoPhotoBody(),
-          okLabel: "Ya, Hapus Foto",
-        });
-        if (!yes) {
-          return CANCELLED;
-        }
-        await pages.demoGallery.deleteDemoPhoto(api, id);
-        store.update(
-          "admin",
-          { demoPhotos: (admin().demoPhotos || []).filter(photo => photo.id != id) },
-          { silent: true },
-        );
-      }, "Foto demo dihapus.");
     },
 
     // ---------- Transaksi (/admin/transactions) ----------

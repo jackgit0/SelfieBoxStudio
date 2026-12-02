@@ -3548,7 +3548,7 @@
         ],
         "operationId": "adminSaveDemoPhoto",
         "summary": "Simpan foto Mode Demo ke akun admin",
-        "description": "Mode Demo Session Assistant: ikon mata di Admin → Studio membuka kamera tanpa booking bila tidak ada booking yang check-in. Foto disimpan langsung di akun admin yang memanggil (tabel `admin_photo`), tanpa booking, sesi, pembayaran, atau slot. Timer dan kuota demo diatur di tablet (`frontend/js/config.js`), tidak di server. Studio harus ada dan belum dihapus.\n\nPerlu token admin (password bawaan sudah diganti).",
+        "description": "Mode Demo Session Assistant: ikon mata di Admin → Studio membuka kamera tanpa booking bila tidak ada booking yang check-in. Foto disimpan langsung di akun admin yang memanggil (tabel `admin_photo`), tanpa booking, sesi, pembayaran, atau slot. Timer dan kuota demo diatur di tablet (`frontend/js/config.js`), tidak di server. Studio harus ada dan belum dihapus. `run` = kode demo dari tablet (huruf, angka, `-`, `_`, maks. 40); satu entri Galeri Demo per kode. Kosong = kode baru per foto. Foto baru membatalkan konfirmasi pilihan demo itu.\n\nPerlu token admin (password bawaan sudah diganti).",
         "parameters": [
           {
             "$ref": "#/components/parameters/id"
@@ -3559,7 +3559,20 @@
           "content": {
             "application/json": {
               "schema": {
-                "$ref": "#/components/schemas/PhotoInput"
+                "type": "object",
+                "required": [
+                  "img"
+                ],
+                "properties": {
+                  "img": {
+                    "type": "string",
+                    "description": "Data URL JPEG (maks. 4 MB)"
+                  },
+                  "run": {
+                    "type": "string",
+                    "example": "demo-1764641100000"
+                  }
+                }
               }
             }
           }
@@ -3605,17 +3618,29 @@
           }
         ],
         "operationId": "adminListDemoPhotos",
-        "summary": "Galeri Demo: foto Mode Demo admin ini",
-        "description": "Hanya foto milik admin yang memanggil, terbaru dulu (maks. 500).\n\nPerlu token admin (password bawaan sudah diganti).",
+        "summary": "Galeri Demo: demo dan foto admin ini",
+        "description": "Hanya foto milik admin yang memanggil, dikelompokkan per demo (terbaru dulu), dengan kuota pilih untuk dicetak (`DEMO_PICK_QUOTA`, bawaan 10).\n\nPerlu token admin (password bawaan sudah diganti).",
         "responses": {
           "200": {
-            "description": "Daftar foto demo",
+            "description": "Kuota dan daftar demo",
             "content": {
               "application/json": {
                 "schema": {
-                  "type": "array",
-                  "items": {
-                    "$ref": "#/components/schemas/DemoPhoto"
+                  "type": "object",
+                  "required": [
+                    "quota",
+                    "runs"
+                  ],
+                  "properties": {
+                    "quota": {
+                      "type": "integer"
+                    },
+                    "runs": {
+                      "type": "array",
+                      "items": {
+                        "$ref": "#/components/schemas/DemoRun"
+                      }
+                    }
                   }
                 }
               }
@@ -3726,6 +3751,191 @@
           },
           "404": {
             "$ref": "#/components/responses/NotFound"
+          }
+        }
+      },
+      "patch": {
+        "tags": [
+          "Admin Sesi Foto"
+        ],
+        "x-role": "admin",
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "operationId": "adminUpdateDemoPhoto",
+        "summary": "Pilih untuk dicetak / favorit (foto demo)",
+        "description": "Seperti `PATCH /api/photos/{id}` di Galeri customer. Mengubah `sel` membatalkan konfirmasi pilihan demo itu; `fav` tidak.\n\nPerlu token admin (password bawaan sudah diganti).",
+        "parameters": [
+          {
+            "$ref": "#/components/parameters/id"
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "fav": {
+                    "type": "boolean"
+                  },
+                  "sel": {
+                    "type": "boolean"
+                  }
+                }
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Ok"
+                }
+              }
+            }
+          },
+          "401": {
+            "$ref": "#/components/responses/Unauthorized"
+          },
+          "403": {
+            "$ref": "#/components/responses/Forbidden"
+          },
+          "404": {
+            "$ref": "#/components/responses/NotFound"
+          }
+        }
+      }
+    },
+    "/api/admin/demo-photos/bulk-delete": {
+      "post": {
+        "tags": [
+          "Admin Sesi Foto"
+        ],
+        "x-role": "admin",
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "operationId": "adminBulkDeleteDemoPhotos",
+        "summary": "Hapus banyak foto demo (Mode Hapus)",
+        "description": "Foto favorit dilewati; id milik admin lain atau yang tidak ada diabaikan (maks. 500).\n\nPerlu token admin (password bawaan sudah diganti).",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "required": [
+                  "ids"
+                ],
+                "properties": {
+                  "ids": {
+                    "type": "array",
+                    "items": {
+                      "type": "integer"
+                    }
+                  }
+                }
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Jumlah terhapus dan favorit yang dilewati",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "deleted": {
+                      "type": "integer"
+                    },
+                    "skipped_favorites": {
+                      "type": "integer"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/BadRequest"
+          },
+          "401": {
+            "$ref": "#/components/responses/Unauthorized"
+          },
+          "403": {
+            "$ref": "#/components/responses/Forbidden"
+          }
+        }
+      }
+    },
+    "/api/admin/demo-runs/{run}/confirm": {
+      "post": {
+        "tags": [
+          "Admin Sesi Foto"
+        ],
+        "x-role": "admin",
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "operationId": "adminConfirmDemoRun",
+        "summary": "Konfirmasi pilihan foto demo",
+        "description": "Minimal satu foto dipilih (400) dan tidak melebihi kuota demo (422). Setelah dikonfirmasi, Galeri Demo menampilkan Unduh Foto Terpilih.\n\nPerlu token admin (password bawaan sudah diganti).",
+        "parameters": [
+          {
+            "name": "run",
+            "in": "path",
+            "required": true,
+            "description": "Kode demo",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Ok"
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/BadRequest"
+          },
+          "401": {
+            "$ref": "#/components/responses/Unauthorized"
+          },
+          "403": {
+            "$ref": "#/components/responses/Forbidden"
+          },
+          "404": {
+            "$ref": "#/components/responses/NotFound"
+          },
+          "422": {
+            "description": "Pilihan melebihi kuota demo",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
           }
         }
       }
@@ -6913,32 +7123,6 @@
           "password"
         ]
       },
-      "DemoPhoto": {
-        "type": "object",
-        "description": "Foto Mode Demo di akun admin (Galeri Demo)",
-        "required": [
-          "id",
-          "studio_id",
-          "studio_name",
-          "taken_at"
-        ],
-        "properties": {
-          "id": {
-            "type": "integer"
-          },
-          "studio_id": {
-            "type": "integer"
-          },
-          "studio_name": {
-            "type": "string",
-            "description": "Tetap terisi bila studio sudah dihapus (soft delete)"
-          },
-          "taken_at": {
-            "type": "integer",
-            "description": "Waktu ambil (ms epoch)"
-          }
-        }
-      },
       "DemoPhotoSaved": {
         "type": "object",
         "required": [
@@ -6956,6 +7140,67 @@
           },
           "studio_id": {
             "type": "integer"
+          }
+        }
+      },
+      "DemoRun": {
+        "type": "object",
+        "description": "Satu demo di tablet (Mulai Sesi / Mulai lagi) di Galeri Demo",
+        "required": [
+          "run",
+          "studio_id",
+          "studio_name",
+          "start",
+          "confirmed",
+          "photos"
+        ],
+        "properties": {
+          "run": {
+            "type": "string",
+            "description": "Kode demo dari tablet"
+          },
+          "studio_id": {
+            "type": "integer"
+          },
+          "studio_name": {
+            "type": "string",
+            "description": "Tetap terisi bila studio sudah dihapus (soft delete)"
+          },
+          "start": {
+            "type": "integer",
+            "description": "Waktu foto pertama (ms epoch)"
+          },
+          "confirmed": {
+            "type": "boolean",
+            "description": "Pilihan untuk dicetak sudah dikonfirmasi"
+          },
+          "photos": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "required": [
+                "id",
+                "t",
+                "fav",
+                "sel"
+              ],
+              "properties": {
+                "id": {
+                  "type": "integer"
+                },
+                "t": {
+                  "type": "integer",
+                  "description": "Waktu ambil (ms epoch)"
+                },
+                "fav": {
+                  "type": "boolean"
+                },
+                "sel": {
+                  "type": "boolean",
+                  "description": "Dipilih untuk dicetak"
+                }
+              }
+            }
           }
         }
       }

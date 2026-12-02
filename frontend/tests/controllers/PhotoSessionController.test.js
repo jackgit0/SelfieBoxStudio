@@ -152,7 +152,7 @@ test("Mode Demo: ready atau running tidak menjadi demo", async () => {
   }
 });
 
-test("Mode Demo: foto disimpan di akun admin (POST /admin/studios/:id/demo-photos) dan masuk strip; kuota dari config; hapus lewat DELETE /admin/demo-photos/:id", async () => {
+test("Mode Demo: foto disimpan di akun admin (POST /admin/studios/:id/demo-photos, run = id demo) dan masuk strip; kuota dari config; hapus lewat DELETE /admin/demo-photos/:id", async () => {
   let n = 0;
   const { store, api, timers, screen, controller } = setup({ responses: { "POST /admin/studios/2/demo-photos": () => ({ body: { id: 70 + ++n, t: 5, studio_id: 2 } }), "DELETE /admin/demo-photos/71": { body: { ok: true } } } });
   controller.enter(routeMatch(2));
@@ -165,7 +165,7 @@ test("Mode Demo: foto disimpan di akun admin (POST /admin/studios/:id/demo-photo
   }
   const session = live(store).data.session;
   assert.deepEqual(session.photos.map(item => item.id), [71, 72, 73, 74]);
-  assert.deepEqual(api.calls.filter(call => call.method == "POST").map(call => [call.path, call.body]), Array(4).fill(["/admin/studios/2/demo-photos", { img: "data:image/jpeg;base64,QUJD" }]));
+  assert.deepEqual(api.calls.filter(call => call.method == "POST").map(call => [call.path, call.body]), Array(4).fill(["/admin/studios/2/demo-photos", { img: "data:image/jpeg;base64,QUJD", run: "demo-1000000" }]));
   assert.equal(screen.updates.at(-1).status.shootDisabled, true);
   assert.equal(screen.updates.at(-1).status.note, "Kuota pengambilan foto habis.");
   await controller.deletePhoto({ photo: "71" });

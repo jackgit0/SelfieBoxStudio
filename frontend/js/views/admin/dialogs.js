@@ -34,7 +34,6 @@ export const deleteOperationBody = () => html`<p>Hapus item rekap ini?</p>`;
 export const deleteCustomerBody = name =>
   html`<p>Hapus akun "${name}" beserta SELURUH booking, pembayaran, dan foto miliknya?</p>
     <p>Tindakan ini tidak dapat dibatalkan.</p>`;
-export const deleteDemoPhotoBody = () => html`<p>Hapus foto demo ini? Tindakan ini tidak dapat dibatalkan.</p>`;
 export const deletePackageBody = () => html`<p>Hapus paket ini? (Jika pernah dibeli, paket hanya dinonaktifkan.)</p>`;
 
 // ---------- Studio dan Detail Sesi (StudioController, dulu studioImpactText, sessImpactText, sWho di admin.js) ----------
