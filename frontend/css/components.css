@@ -5,7 +5,7 @@
 
 /* ---------- shell ---------- */
 .top{position:sticky;top:0;z-index:20;display:grid;grid-template-columns:1fr auto 1fr;align-items:center;gap:12px;padding:12px 32px;background:rgba(238,241,250,.92);backdrop-filter:blur(8px);border-bottom:1px solid var(--blue-200)}
-.brand{font-weight:600;font-size:18px;color:var(--blue-dd);letter-spacing:-.01em}.mtitle{display:none;font-weight:700;font-size:20px}
+.brand{font-weight:600;font-size:18px;color:var(--blue-dd);letter-spacing:-.01em;white-space:nowrap}.mtitle{display:none;font-weight:700;font-size:20px}
 .tabs{display:flex;gap:6px}
 .tab{display:flex;align-items:center;gap:8px;padding:8px 18px;border:0;background:transparent;border-radius:999px;color:var(--blue-dd);font-size:13px;font-weight:500}
 .tab:hover{background:var(--blue-100)}.tab.on{background:var(--blue-100);color:var(--blue)}
@@ -73,6 +73,10 @@
 .mbox h3{font-size:18px;font-weight:500;margin-bottom:10px}.mbox .mtx{font-size:13px;line-height:1.6;color:var(--ink-2)}.mbox .mbtn{justify-content:flex-end;gap:8px;margin-top:18px}
 
 /* ---------- responsif ---------- */
+/* navbar pelanggan 761-900px: empat tab (Beranda, Paket, Booking, Galeri) + merek + akun tidak muat dengan ikon dan padding penuh */
+@media (min-width:761px) and (max-width:900px){
+  .top{padding:12px 20px}.tab{padding:8px 14px}.tab svg{display:none}
+}
 @media (max-width:1000px){
   .adm{gap:12px;padding:12px}.adm:not(.side-open){--side-w:72px}.side{top:12px}
 }
@@ -83,7 +87,7 @@
   .mbox{padding:20px 18px}
   .top{grid-template-columns:1fr auto;padding:14px 18px;border-radius:0 0 28px 28px;border:1px solid var(--blue-200);border-top:0}
   .tabs{display:none}.brand{font-size:17px}.mtitle{display:none}.page{padding:18px 16px 40px}
-  .bottom{display:grid;grid-template-columns:repeat(3,1fr);position:fixed;left:0;right:0;bottom:0;z-index:25;background:#f8fafd;border:1px solid var(--blue-200);border-bottom:0;border-radius:28px 28px 0 0;padding:10px 10px calc(10px + env(safe-area-inset-bottom))}
+  .bottom{display:grid;grid-template-columns:repeat(4,1fr);position:fixed;left:0;right:0;bottom:0;z-index:25;background:#f8fafd;border:1px solid var(--blue-200);border-bottom:0;border-radius:28px 28px 0 0;padding:10px 10px calc(10px + env(safe-area-inset-bottom))}
   .bottom button{display:flex;flex-direction:column;align-items:center;gap:2px;border:0;background:none;padding:6px;font-size:12px;font-weight:500;color:var(--blue-dd);border-radius:14px}.bottom button.on{color:var(--blue);background:var(--blue-100)}
   .card{padding:18px}.uname{display:none}
   .menu{position:fixed;left:16px;right:16px;top:70px}

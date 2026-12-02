@@ -1,4 +1,4 @@
-// StudioController, sisi pelanggan (tabel MVC APS: StudioController = studio + sesi): filter Browse, bookmark, tab properti,
+// StudioController, sisi pelanggan (tabel MVC APS: StudioController = studio + sesi): filter Browse, bookmark, tab properti (gulir ke kategori + scroll-spy),
 // ketersediaan sesi (prefetch setelah render Browse dan Pilih Waktu) dan muat ulang data master.
 // Sisi admin (fase 8b, dulu bagian Studio dan Sesi di admin.js): Daftar Studio dengan Tambah Studio → Ringkasan Studio → Berhasil, ubah dan hapus studio,
 // panel Detail Sesi (kalender bulan, tambah/ubah/hapus sesi, hapus beberapa sesi lewat mode Pilih, Hapus berulang; jam Selesai mengikuti jam Mulai). Aksi admin lewat AdminController (admin.run / admin.load / handleAccessError).
@@ -7,11 +7,29 @@ import { isoDate } from "../core/format.js";
 import { shiftMonth } from "../components/calendar.js";
 import { sessionChangeBody, sessionImpactBody, sessionsBulkBody, studioImpactBody } from "../views/admin/dialogs.js";
 import { CANCELLED } from "./AdminController.js";
+import { ALL_CATEGORIES } from "../views/customer/studio.js";
 
 // rute yang menampilkan jam kosong (Browse dan langkah Pilih Waktu, juga saat reschedule)
 const AVAILABILITY_ROUTES = ["home", "time"];
 
+// tab properti yang menyala: kategori terakhir yang kartu pertamanya sudah sampai bawah tab bar (selisih 1 px untuk pembulatan);
+// sudah digulir sampai bawah halaman = kategori terakhir (kategori pendek di akhir tidak bisa naik sampai tab bar);
+// di atas kartu pertama, atau halaman yang tidak bisa digulir, = Semua. cats = [{ name, top }] berurutan seperti di grid.
+export function activeCategory({ cats, barBottom, innerHeight, scrollY, scrollHeight }) {
+  let current = ALL_CATEGORIES;
+  for (const cat of cats) {
+    if (cat.top <= barBottom + 1) {
+      current = cat.name;
+    }
+  }
+  if (cats.length && scrollY > 0 && innerHeight + scrollY >= scrollHeight - 6) {
+    current = cats[cats.length - 1].name;
+  }
+  return current;
+}
+
 // admin = AdminController (run, load, handleAccessError); files.readImage(file) → data URL yang sudah diperkecil (components/imageFile.js)
+// propertyNav = adaptor DOM tab properti Detail Studio (components/propertyNav.js): scrollToCategory, measure, markCategory, listenScroll
 export function createStudioController({
   api,
   store,
@@ -20,9 +38,36 @@ export function createStudioController({
   models,
   admin: adminCore = null,
   files = null,
+  propertyNav = null,
   now = () => new Date(),
 }) {
   const { studio: studioModel, master: masterModel } = models;
+  // scroll-spy tab properti: pelepas listener, tab yang sedang menyala, dan tab yang diklik selama halaman masih menuju ke sana
+  let stopPropertyListener = null;
+  let markedCategory = null;
+  let pendingCategory = null;
+
+  function markCategory(category) {
+    if (category !== markedCategory) {
+      markedCategory = category;
+      propertyNav.markCategory(category);
+    }
+  }
+
+  // tab yang diklik tetap menyala selama gulir menuju ke sana (melewati kategori lain) atau bila bawah halaman berhenti sebelum sampai;
+  // dilepas begitu kategorinya tercapai atau pengguna menggulir ke arah sebaliknya
+  function propertySpy() {
+    const position = propertyNav.measure();
+    const active = activeCategory(position);
+    if (pendingCategory) {
+      const moved = position.scrollY - pendingCategory.lastY;
+      pendingCategory.lastY = position.scrollY;
+      if (active === pendingCategory.name || moved * pendingCategory.direction < 0) {
+        pendingCategory = null;
+      }
+    }
+    markCategory(pendingCategory ? pendingCategory.name : active);
+  }
 
   // bulan sekarang (batas mundur kalender)
   function currentMonth() {
@@ -140,9 +185,41 @@ export function createStudioController({
       store.update("persisted", { bm: bookmarks });
     },
 
-    // tab kategori properti di Detail Studio
-    setPropertyCategory(dataset) {
-      store.update("persisted", { pCat: dataset.category });
+    // tab kategori properti di Detail Studio: langsung menyala, lalu halaman digulir ke kartu pertama kategorinya (Semua → awal bagian)
+    scrollToCategory({ category }) {
+      if (!propertyNav) {
+        return;
+      }
+      const position = propertyNav.measure();
+      const target = position.cats.find(cat => cat.name === category);
+      const direction = target && target.top > position.barBottom + 1 ? 1 : -1;
+      pendingCategory =
+        activeCategory(position) === category ? null : { name: category, direction, lastY: position.scrollY };
+      markCategory(category);
+      propertyNav.scrollToCategory(category);
+    },
+
+    // kait after() rute /studios/:id: dipanggil setiap render (markup baru menyalakan Semua), jadi listener lama dilepas dulu
+    startPropertySpy() {
+      if (!propertyNav) {
+        return;
+      }
+      if (stopPropertyListener) {
+        stopPropertyListener();
+      }
+      stopPropertyListener = propertyNav.listenScroll(propertySpy);
+      markedCategory = null;
+      propertySpy();
+    },
+
+    // kait leave() rute /studios/:id
+    stopPropertySpy() {
+      if (stopPropertyListener) {
+        stopPropertyListener();
+        stopPropertyListener = null;
+      }
+      markedCategory = null;
+      pendingCategory = null;
     },
 
     // ambil jam kosong yang belum ada di cache (dulu prefetch() di core.js); render ulang sekali,

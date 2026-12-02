@@ -5,7 +5,7 @@ import { capacityLabel, priceRange } from "../models/master.js";
 import { icon, iconFilled } from "./icon.js";
 import { backgroundImage } from "./propertyVisual.js";
 
-// options = { master, date (YYYY-MM-DD), hours (jam kosong yang ditampilkan, maks. tiga), bookmarked }
+// options = { master, date (YYYY-MM-DD), hours (semua jam kosong di rentang dari/sampai; satu baris chip yang digeser ke samping), bookmarked }
 export function studioCard(studio, { master, date, hours, bookmarked }) {
   const chips = hours.map(
     hour =>

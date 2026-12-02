@@ -48,7 +48,7 @@ export function loginRequiredModal() {
     title: "Masuk untuk melanjutkan booking",
     className: "center",
     kicker: modalIcon("info", "blue"),
-    body: html`<p>Kamu belum login. Silakan masuk terlebih dahulu untuk membooking sesi.</p>`,
+    body: html`<p>Kamu belum masuk. Silakan masuk terlebih dahulu untuk membooking sesi.</p>`,
     buttons: [
       { label: "Masuk", value: "login", icon: "user" },
       { label: "Daftar", value: "register", style: "ghost" },
@@ -70,10 +70,10 @@ export function bookingFailedModal(message) {
 // token kedaluwarsa (401) saat membatalkan / membayar booking yang sudah ada: tanpa draf booking, hanya masuk kembali
 export function sessionExpiredModal() {
   return {
-    title: "Sesi Login Berakhir",
+    title: "Sesi Masuk Berakhir",
     className: "center",
     kicker: modalIcon("info", "blue"),
-    body: html`<p>Sesi login kamu sudah berakhir. Silakan masuk kembali untuk melanjutkan.</p>`,
+    body: html`<p>Sesi masuk kamu sudah berakhir. Silakan masuk kembali untuk melanjutkan.</p>`,
     buttons: [{ label: "Masuk", value: "login", icon: "user" }],
   };
 }

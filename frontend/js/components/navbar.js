@@ -4,15 +4,17 @@ import { html } from "../core/html.js";
 import { BRAND } from "../config.js";
 import { icon } from "./icon.js";
 
+// public = boleh dibuka tamu (Beranda dan Pilihan Paket); tab lain mengarahkan tamu ke halaman Masuk
 const TABS = [
-  { tab: "home", label: "Beranda", icon: "home", path: "/browse" },
+  { tab: "home", label: "Beranda", icon: "home", path: "/browse", public: true },
+  { tab: "packages", label: "Paket", icon: "box", path: "/packages", public: true },
   { tab: "my", label: "Booking", icon: "calendar", path: "/bookings" },
   { tab: "gallery", label: "Galeri", icon: "images", path: "/gallery" },
 ];
 
 // tamu yang membuka Booking atau Galeri diarahkan ke halaman Masuk
 function tabPath(tab, session) {
-  return session.user || tab.tab === "home" ? tab.path : "/login";
+  return session.user || tab.public ? tab.path : "/login";
 }
 
 function accountMenu(session) {

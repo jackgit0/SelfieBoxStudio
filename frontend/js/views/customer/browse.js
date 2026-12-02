@@ -1,4 +1,4 @@
-// Halaman Browse (/browse): Filter Jadwal (tanggal dan jam), daftar studio dengan jam kosong, strip paket. View murni (dulu V.home).
+// Halaman Jelajahi Studio (/browse, dulu "Browse"): Filter Jadwal (tanggal dan jam), daftar studio dengan semua jam kosong di rentang dari/sampai (chip digeser ke samping), strip paket. View murni (dulu V.home).
 import { html } from "../../core/html.js";
 import { SESSION_HOURS, isoDate, padTwo } from "../../core/format.js";
 import { filterDate, freeHours } from "../../models/studio.js";
@@ -9,7 +9,6 @@ import { packageStrip } from "../../components/packageCards.js";
 
 const DEFAULT_FROM = 8;
 const DEFAULT_TO = 20;
-const CHIPS_PER_CARD = 3;
 
 function hourOptions(selected) {
   return SESSION_HOURS.map(
@@ -30,13 +29,11 @@ export function browseView(state, match, now = new Date()) {
   const to = persisted.hTo ?? DEFAULT_TO;
   const bookmarks = persisted.bm || [];
   const cards = master.studios.map(studio => {
-    const hours = freeHours(runtime.availability, studio.id, date, now)
-      .filter(hour => hour >= from && hour <= to)
-      .slice(0, CHIPS_PER_CARD);
+    const hours = freeHours(runtime.availability, studio.id, date, now).filter(hour => hour >= from && hour <= to);
     return studioCard(studio, { master, date, hours, bookmarked: bookmarks.includes(studio.id) });
   });
   return html`<div class="home">
-    <aside class="filter card soft">
+    <aside class="filter card">
       <h3 class="h3">Filter Jadwal</h3>
       <p class="sub" style="margin-bottom:12px">Pilih waktu yang sesuai, kami tampilkan studio yang tersedia.</p>
       ${calendar({ context: "home", selected: date, month: shownMonth(runtime, now), today })}
@@ -56,7 +53,7 @@ export function browseView(state, match, now = new Date()) {
       </div>
     </aside>
     <section style="min-width:0">
-      <h1 class="h1">Browse</h1>
+      <h1 class="h1">Jelajahi Studio</h1>
       <p class="sub">Temukan studio yang cocok sama selera kamu.</p>
       <div class="grid3">${cards}</div>
       <div class="row sp" style="margin-top:36px">

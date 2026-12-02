@@ -64,8 +64,8 @@ test("match: path tak dikenal atau parameter kosong → null", () => {
 
 test("setiap rute punya akses yang sah, judul dan tab seperti TITLES/TABGROUP lama", () => {
   for (const route of ROUTES) assert.ok(["public", "guest", "customer", "admin"].includes(route.access), route.path);
-  const titles = { home: "Browse", packages: "Pilihan Paket", studio: "Studio", time: "Pilih Waktu", pay: "Pembayaran", my: "Booking Saya", bdetail: "Detail Booking", cancel: "Pembatalan", refund: "Refund", success: "Booking", rescheduled: "Reschedule", gallery: "Galeri", alive: "Session Assistant", account: "Akun" };
-  const tabs = { home: ["home", "packages", "studio", "time", "pay", "success", "rescheduled"], my: ["my", "bdetail", "cancel", "refund"], gallery: ["gallery"] };
+  const titles = { home: "Jelajahi Studio", packages: "Pilihan Paket", studio: "Studio", time: "Pilih Waktu", pay: "Pembayaran", my: "Booking Saya", bdetail: "Detail Booking", cancel: "Pembatalan", refund: "Refund", success: "Booking", rescheduled: "Reschedule", gallery: "Galeri", alive: "Session Assistant", account: "Akun" };
+  const tabs = { home: ["home", "studio", "time", "pay", "success", "rescheduled"], packages: ["packages"], my: ["my", "bdetail", "cancel", "refund"], gallery: ["gallery"] };
   for (const route of ROUTES) {
     if (titles[route.name]) assert.equal(route.title, titles[route.name], route.path);
     const tab = Object.keys(tabs).find(key => tabs[key].includes(route.name)) || null;

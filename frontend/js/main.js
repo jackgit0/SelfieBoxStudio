@@ -21,6 +21,7 @@ import * as driveModel from "./models/drive.js";
 import * as galleryModel from "./models/gallery.js";
 import { openModal } from "./components/modal.js";
 import { createLandingPage } from "./components/landingPage.js";
+import { createPropertyNav } from "./components/propertyNav.js";
 import { shrinkImage } from "./components/imageFile.js";
 import { createBeeper, createSessionScreen } from "./components/sessionScreen.js";
 import { createStudioController } from "./controllers/StudioController.js";
@@ -134,7 +135,15 @@ function pagesFor({ studio, payment, landing, photo, gallery, admin, adminBookin
         showAvailability();
       },
     },
-    "/studios/:id": { view: studioView, after: () => studio.refreshMaster() },
+    // Detail Studio: scroll-spy tab properti dipasang setiap render dan dilepas saat halaman ditinggalkan
+    "/studios/:id": {
+      view: studioView,
+      after: () => {
+        studio.startPropertySpy();
+        studio.refreshMaster();
+      },
+      leave: () => studio.stopPropertySpy(),
+    },
     "/packages": { view: packagesView },
     // langkah Pilih Waktu (booking baru dan ubah jadwal): jam kosong dari StudioController
     "/book/time": { view: timeView, after: showAvailability },
@@ -147,7 +156,7 @@ function pagesFor({ studio, payment, landing, photo, gallery, admin, adminBookin
     "/bookings/:id": { view: (state, match) => bookingDetailView(state, match, links) },
     "/bookings/:id/cancel": { view: cancelView },
     "/bookings/:id/refund": { view: refundView },
-    // Pengaturan Akun: Edit Profil dan Riwayat Pembayaran (AccountController)
+    // Pengaturan Akun: Ubah Profil dan Riwayat Pembayaran (AccountController)
     "/account": { view: (state, match) => accountView(state, match, links) },
     "/account/payments": { view: (state, match) => accountView(state, match, links) },
     // Masuk, Daftar, Lupa Sandi, Buat Sandi Baru (AuthController)
@@ -304,7 +313,7 @@ export function controllerActions({
     "studio:toggleBookmark": studio.toggleBookmark,
     "studio:setHourFrom": studio.setHourFrom,
     "studio:setHourTo": studio.setHourTo,
-    "studio:setPropertyCategory": studio.setPropertyCategory,
+    "studio:scrollToCategory": studio.scrollToCategory,
     "calendar:month": dataset => (dataset.context === "home" ? studio.moveMonth(dataset) : booking.moveMonth(dataset)),
     "calendar:pick": dataset => (dataset.context === "home" ? studio.pickDate(dataset) : booking.pickDate(dataset)),
   };
@@ -354,7 +363,16 @@ async function start() {
     stopEditing: (...args) => admin.stopEditing(...args),
   };
   const files = { readImage: file => shrinkImage(file, window) };
-  const studio = createStudioController({ api, store, ui, router: navigation, models, admin: adminCore, files });
+  const studio = createStudioController({
+    api,
+    store,
+    ui,
+    router: navigation,
+    models,
+    admin: adminCore,
+    files,
+    propertyNav: createPropertyNav({ document, window }),
+  });
   const packages = createPackageController({
     store,
     ui,

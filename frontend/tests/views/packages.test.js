@@ -8,11 +8,11 @@ import { flat } from "../helpers/markup.js";
 const match = { route: { name: "packages" }, params: {}, query: {}, path: "/packages" };
 const cards = text => text.split('<article class="pkc').slice(1);
 
-test("packagesView: judul Pilihan Paket, kembali ke Browse lewat data-route", () => {
+test("packagesView: judul Pilihan Paket, kembali ke Beranda (/browse) lewat data-route", () => {
   const markup = packagesView(sampleState(), match);
   assert.ok(markup instanceof Safe);
   const text = flat(markup);
-  assert.match(text, /<button class="ib" aria-label="Kembali ke Browse" data-route="\/browse"><svg/);
+  assert.match(text, /<button class="ib" aria-label="Kembali ke Beranda" data-route="\/browse"><svg/);
   assert.match(text, /<h1 class="h1">Pilihan Paket<\/h1>/);
   assert.match(text, /Temukan Paket Sesuai Kebutuhanmu/);
 });

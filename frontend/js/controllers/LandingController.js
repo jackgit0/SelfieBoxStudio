@@ -1,4 +1,4 @@
-// LandingController: landing page (/) — gulir ke bagian, menu mobile, scroll-spy dan form Contact Us
+// LandingController: landing page (/) — gulir ke bagian, menu mobile, scroll-spy dan form Kontak
 // (dulu toSec, lpMenu, lpSpy, V.landing_after, sendContact dan openAuth di legacy/landing.js; fitur teman sekelompok, perilaku dipertahankan).
 // page = adaptor DOM dari main.js (decisions.md 60): scrollToSection(id), toggleMenu(), closeMenu(), measure() → { tops, innerHeight, scrollY, scrollHeight },
 //        markSection(id, scrolled), listenScroll(handler) → fungsi pelepas. timers = { setTimeout }.
@@ -68,7 +68,7 @@ export function createLandingController({ api, store, router, models, page, time
       timers.setTimeout(() => controller.scrollTo({ section: "kontak" }), 30);
     },
 
-    // Masuk / Join Sekarang dari landing: draf booking tamu yang lama tidak dilanjutkan (decisions.md 59)
+    // Masuk / Daftar Sekarang dari landing: draf booking tamu yang lama tidak dilanjutkan (decisions.md 59)
     openAuth({ mode }) {
       store.update("persisted", { draft: null }, { silent: true });
       router.navigate(mode === "register" ? "/register" : "/login");

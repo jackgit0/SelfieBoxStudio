@@ -193,8 +193,8 @@ ALTER TABLE booking ADD COLUMN setup_json TEXT; ALTER TABLE booking ADD COLUMN p
     // satu tabel pemetaan galat → popup (BOOKING_ERRORS di BookingController.handleError): frontend/tests/controllers/BookingController.test.js (refactor MVC fase 5b)
     for (const s of ['Input Tidak Valid', 'Input booking tidak lengkap atau tidak valid. Pilih tanggal dan sesi terlebih dahulu.', 'Sesi Tidak Tersedia', 'tidak lagi tersedia. Silakan pilih sesi lain.',
       'Paket Tidak Ditemukan', 'Paket tidak ditemukan. Silakan pilih paket lain.', 'Maaf, Sesi Sudah Dibooking', 'Sesi ini sudah memiliki booking aktif. Silakan pilih sesi lain.', 'Pilih Sesi Lain',
-      'Masuk untuk melanjutkan booking', 'Kamu belum login. Silakan masuk terlebih dahulu untuk membooking sesi.', 'Jadwal sudah tidak tersedia', 'Format/jam slot tidak valid', 'Jadwal sudah lewat', 'Studio tidak tersedia']) ok(JS.includes(s), `frontend memuat "${s}"`);
-    // tamu yang menekan Check Out mendapat popup Belum Login sebelum booking dibuat: frontend/tests/controllers/PaymentController.test.js (refactor MVC fase 5b)
+      'Masuk untuk melanjutkan booking', 'Kamu belum masuk. Silakan masuk terlebih dahulu untuk membooking sesi.', 'Jadwal sudah tidak tersedia', 'Format/jam slot tidak valid', 'Jadwal sudah lewat', 'Studio tidak tersedia']) ok(JS.includes(s), `frontend memuat "${s}"`);
+    // tamu yang menekan Bayar Sekarang mendapat popup Belum Login sebelum booking dibuat: frontend/tests/controllers/PaymentController.test.js (refactor MVC fase 5b)
     // tombol Lanjut ke Pembayaran tidak pernah disabled: frontend/tests/views/time.test.js; galat langkah booking ke popup, bukan teks merah: frontend/tests/controllers/BookingController.test.js (refactor MVC fase 5b)
     // tautan "Lihat Studio" di landing membuka Browse: frontend/tests/views/landing.test.js (refactor MVC fase 7)
     ok(!uiGradient(JS), 'frontend (JS) tetap tanpa gradient'); }

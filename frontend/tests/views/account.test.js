@@ -15,16 +15,16 @@ function view(tab, bookings = []) {
   return flat(markup);
 }
 
-test("account: dua tab lewat data-route, Edit Profil aktif di /account, Keluar lewat auth:logout", () => {
+test("account: dua tab lewat data-route, Ubah Profil aktif di /account, Keluar lewat auth:logout", () => {
   const text = view("profile");
-  assert.match(text, /<h1 class="h1">Pengaturan Akun<\/h1><div class="seg"><button class="on" data-route="\/account">Edit Profil<\/button><button class="" data-route="\/account\/payments">Riwayat Pembayaran<\/button><\/div>/);
+  assert.match(text, /<h1 class="h1">Pengaturan Akun<\/h1><div class="seg"><button class="on" data-route="\/account">Ubah Profil<\/button><button class="" data-route="\/account\/payments">Riwayat Pembayaran<\/button><\/div>/);
   assert.match(text, /<div style="margin-top:18px"><button class="btn ghost" data-action="auth:logout"><svg[^]*?<\/svg> Keluar<\/button><\/div>/);
   assert.doesNotMatch(text, /onclick=/);
 });
 
-test("account: Edit Profil = form data-submit dengan nama/telepon terisi (di-escape), email disabled, Ubah sandi via email", () => {
+test("account: Ubah Profil = form data-submit dengan nama/telepon terisi (di-escape), email disabled, Ubah sandi via email", () => {
   const text = view("profile");
-  assert.match(text, /<form class="card" novalidate data-submit="account:saveProfile"><h3 class="h3">Edit Profil<\/h3>/);
+  assert.match(text, /<form class="card" novalidate data-submit="account:saveProfile"><h3 class="h3">Ubah Profil<\/h3>/);
   assert.match(text, /<label for="pn">Nama<\/label><input id="pn" name="name" value="Dewi &lt;D&gt;">/);
   assert.match(text, /<label for="pp">Telepon<\/label><input id="pp" name="phone" value="0812345678" inputmode="numeric">/);
   assert.match(text, /<label>Email<\/label><input value="d@x.id" disabled>/);
@@ -38,7 +38,7 @@ test("account: Riwayat Pembayaran = tabel pembayaran terbaru dulu, Kwitansi Digi
     { id: 3, studio: 1, package_id: 1, amount: 50000, pay_status: "pending", paid: 0, status: "Menunggu Pembayaran" },
   ];
   const text = view("pay", bookings);
-  assert.match(text, /<button class="" data-route="\/account">Edit Profil<\/button><button class="on" data-route="\/account\/payments">Riwayat Pembayaran<\/button>/);
+  assert.match(text, /<button class="" data-route="\/account">Ubah Profil<\/button><button class="on" data-route="\/account\/payments">Riwayat Pembayaran<\/button>/);
   assert.match(text, /<tr><th>Waktu<\/th><th>Studio<\/th><th>Paket<\/th><th>Total<\/th><th>Status<\/th><th><\/th><\/tr>/);
   assert.equal([...text.matchAll(/<tr><td>/g)].length, 2);
   assert.ok(text.indexOf("<td>Mawar</td>") < text.indexOf("<td>Melati</td>"));

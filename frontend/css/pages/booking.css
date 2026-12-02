@@ -4,7 +4,9 @@
 .filter{position:sticky;top:84px}
 .trange{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:16px}
 .grid3{display:grid;grid-template-columns:repeat(3,1fr);gap:22px;margin-top:18px}
-.scard .box{background:var(--soft);border-radius:var(--r-lg);overflow:hidden;cursor:pointer;transition:.2s;border:1px solid transparent}
+/* kartu kolom flex, kotak mengisi sisa tinggi: nama dua baris tidak membuat chip kartu ini lebih rendah dari kartu di sebelahnya */
+.scard{min-width:0;display:flex;flex-direction:column}
+.scard .box{background:#fff;border-radius:var(--r-lg);overflow:hidden;cursor:pointer;transition:.2s;border:1px solid var(--line-2);flex:1}
 .scard .box:hover{box-shadow:var(--shadow);border-color:var(--blue-200)}
 .simg{height:170px;background:#ddd center/cover no-repeat}
 .sbody{padding:16px 18px 18px}.sbody h3{font-size:18px;font-weight:500}
@@ -13,8 +15,11 @@
 .meta span{display:inline-flex;align-items:center;gap:6px}
 .star{width:34px;height:34px;border-radius:10px;border:0;background:#fff;color:#cbd5e1;display:flex;align-items:center;justify-content:center;flex:none}
 .star.on{color:var(--orange)}
-.chips{display:flex;gap:6px;flex-wrap:wrap;margin-top:8px;min-height:24px}
-.chip{background:var(--blue);color:#fff;border:0;border-radius:999px;padding:3px 12px;font-size:11px;font-weight:600;white-space:nowrap}
+/* chip sesi: satu baris, digeser ke samping (trackpad, shift+roda, sentuh, Tab), scrollbar disembunyikan; padding + margin negatif agar cincin fokus tidak terpotong */
+.chips{display:flex;gap:6px;flex-wrap:nowrap;overflow-x:auto;overscroll-behavior-x:contain;scrollbar-width:none;padding:3px;margin:5px -3px -3px;min-height:30px}
+.chips::-webkit-scrollbar{display:none}
+.chip{flex:none;background:var(--blue);color:#fff;border:0;border-radius:999px;padding:3px 12px;font-size:11px;font-weight:600;white-space:nowrap}
+.chip:focus-visible{outline:2px solid var(--blue-dd);outline-offset:1px}
 .chip:hover{background:var(--blue-h)}.chip.none{background:transparent;color:var(--muted);font-weight:400;padding-left:0}
 .pk-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(210px,1fr));gap:16px;margin-top:14px}
 .pk{background:#fff;border:1px solid var(--line-2);border-radius:var(--r-lg);padding:18px}
@@ -30,10 +35,18 @@
 /* ---------- studio detail ---------- */
 .sdet{display:grid;grid-template-columns:minmax(300px,420px) 1fr;gap:32px;align-items:start}
 .sdet .left{position:sticky;top:84px}
-.bigcard{background:var(--soft);border-radius:var(--r-lg);overflow:hidden}.bigcard .simg{height:230px}
-.tabsx{display:flex;gap:8px;flex-wrap:wrap;margin:14px 0}
-.tabx{border:1px solid transparent;background:transparent;border-radius:999px;padding:5px 14px;font-size:13px;color:var(--blue-d);font-weight:500}
-.tabx.on{background:var(--blue-dd);color:#fff}
+.bigcard{background:#fff;border:1px solid var(--line-2);border-radius:var(--r-lg);overflow:hidden}.bigcard .simg{height:230px}
+/* tab properti seperti Figma 262:21284: teks 16/24, jarak 22px, yang aktif biru dengan garis bawah 1,5px; menempel di bawah navbar (60,5px; top 60px tanpa celah),
+   satu baris yang digeser ke samping tanpa scrollbar; padding 3px + margin negatif agar cincin fokus tidak terpotong overflow */
+.tabsx{position:sticky;top:60px;z-index:5;display:flex;gap:22px;flex-wrap:nowrap;overflow-x:auto;overscroll-behavior-x:contain;scrollbar-width:none;background:var(--bg);padding:10px 3px;margin:4px -3px 12px}
+.tabsx::-webkit-scrollbar{display:none}
+.tabx{flex:none;border:0;background:none;border-radius:0;padding:0 0 1.5px;font-size:16px;line-height:24px;font-weight:400;color:var(--ink);white-space:nowrap}
+.tabx:hover{color:var(--blue)}.tabx:focus-visible{outline:2px solid var(--blue-dd);outline-offset:1px}
+.tabx.on{color:var(--blue);box-shadow:inset 0 -1.5px 0 var(--blue)}
+/* kartu pertama tiap kategori mulai di baris baru; tab menggulir sampai kartu itu tepat di bawah tab bar (60 + tab bar 45,5); pesan studio tanpa properti selebar grid */
+.prop.pstart{grid-column-start:1}
+[data-cat],#props{scroll-margin-top:106px}
+.props>.m{grid-column:1/-1}
 .props{display:grid;grid-template-columns:repeat(auto-fill,minmax(190px,1fr));gap:16px}
 .prop{position:relative;background:#fff;border-radius:var(--r-lg);overflow:hidden}
 .prop.off{opacity:.45}
@@ -69,6 +82,6 @@
 @media (max-width:760px){
   .pkwrap{padding:24px 16px}.pkwrap .ctr{margin-bottom:24px}
   .home{display:flex;flex-direction:column;align-items:stretch}.home .filter{order:2}
-  .grid3{display:flex;overflow-x:auto;scroll-snap-type:x mandatory;gap:14px;margin:14px -16px 0;padding:0 16px 8px}.grid3>.scard{flex:0 0 84%;scroll-snap-align:start}
+  .grid3{display:flex;overflow-x:auto;scroll-snap-type:x mandatory;scroll-padding-inline:16px;gap:14px;margin:14px -16px 0;padding:0 16px 8px}.grid3>.scard{flex:0 0 84%;scroll-snap-align:start}
   .slots{grid-template-columns:repeat(3,1fr)}.slots .pill{font-size:11px;padding:8px 2px}
 }
