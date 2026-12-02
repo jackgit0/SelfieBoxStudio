@@ -97,6 +97,24 @@ const stop = () => { srv.kill(); srv2.kill(); smtp.close(); };
   ok((await sp(AG, { date: dayOf(9), start: '10:00', end: '10:50', repeat: 31 })).s === 400 && (await sp(AG, { date: dayOf(9), start: '10:00', end: '10:50', repeat: 0 })).s === 400, 'jumlah hari berulang di luar 1-30 ditolak');
   ok((await sp(AG, { date: dayOf(6), start: '10:00', end: '10:50', repeat: 2 })).s === 409, 'tambah berulang yang seluruhnya bertabrakan ditolak');
   const mo = dayOf(6).slice(0, 7), lm = await ls(AG, '?month=' + mo); ok(lm.length && lm.every(x => x.date.startsWith(mo)) && rp.j.created.filter(x => x.date.startsWith(mo)).every(c => lm.some(x => x.id === c.id)) && (await call('GET', `/admin/studios/${AG}/sessions?month=2026-13`, null, AD)).s === 400, 'ringkasan sesi per bulan untuk kalender');
+  // hapus banyak sesi: pilih beberapa (ids) dan hapus berulang (tanggal + rentang jam + jumlah hari)
+  { const bd = (sid, b, qs = '', tok = AD) => call('POST', `/admin/studios/${sid}/sessions/delete${qs}`, b, tok), d10 = dayOf(10), d11 = dayOf(11);
+    const m1 = (await sp(S2, { date: d10, start: '08:00', end: '08:50' })).j.created[0], m2 = (await sp(S2, { date: d10, start: '09:00', end: '09:50' })).j.created[0], m3 = (await sp(S2, { date: d10, start: '10:00', end: '10:50' })).j.created[0];
+    const mb = await book(call, A, 2, d10 + ' 9:00'); await pay(call, A, mb.id); sql('a', 'UPDATE booking SET studio_session_id=? WHERE id=?', m2.id, mb.id);
+    ok((await bd(S2, { ids: [m1.id] }, '', A)).s === 403 && (await bd(S2, { ids: [] })).s === 400 && (await bd(S2, { ids: ['x'] })).s === 400 && (await bd(S2, { ids: [999999] })).s === 404, 'hapus banyak: hanya admin, daftar kosong/tidak valid ditolak, sesi tidak ada -> 404');
+    const p0 = await bd(S2, { ids: [m1.id, m2.id] }), pi = p0.j.impact || {};
+    ok(p0.s === 409 && p0.j.needs_confirm && pi.sessions === 2 && pi.dates.join() === d10 && pi.active_bookings === 1 && pi.paid_bookings === 1 && pi.refund_total === mb.amount && pi.customers.join() === 'Ana' && pi.running === 0 && (await ls(S2, '?date=' + d10)).length === 3, 'hapus banyak tanpa konfirmasi -> 409 + dampak gabungan (selalu, walau tanpa booking), belum ada yang dihapus');
+    const p1 = await bd(S2, { ids: [m1.id, m2.id] }, '?confirm=1'), left10 = await ls(S2, '?date=' + d10);
+    ok(p1.s === 200 && p1.j.deleted === 2 && p1.j.cancelled === 1 && p1.j.refunded === 1 && left10.length === 1 && left10[0].id === m3.id && (await call('GET', '/bookings', null, A)).j.find(b => b.id === mb.id).pay_status === 'refunded', 'dengan konfirmasi: sesi terpilih dihapus, booking aktifnya dibatalkan + refund, sesi lain tetap');
+    const agOnly = (await ls(AG))[0]; ok((await bd(S2, { ids: [agOnly.id] })).s === 404 && (await ls(AG)).some(x => x.id === agOnly.id), 'sesi studio lain tidak ikut terhapus lewat studio ini');
+    await sp(S2, { date: d11, start: '13:00', end: '13:50', repeat: 3 }); const keep = (await sp(S2, { date: d11, start: '15:00', end: '15:50' })).j.created[0], edge = (await sp(S2, { date: d11, start: '13:50', end: '14:20' })).j.created[0];
+    ok((await bd(S2, { date: d11, start: '14:00', end: '13:00' })).s === 400 && (await bd(S2, { date: d11, start: '13:00', end: '14:00', repeat: 31 })).s === 400 && (await bd(S2, { date: dayOf(40), start: '13:00', end: '14:00' })).s === 404, 'hapus berulang: urutan jam, jumlah hari 1-30, rentang kosong -> 404');
+    const r0 = await bd(S2, { date: d11, start: '13:00', end: '14:00', repeat: 3 }); ok(r0.s === 409 && r0.j.impact.sessions === 3 && r0.j.impact.dates.join() === [d11, dayOf(12), dayOf(13)].join(), 'hapus berulang: dampak menghitung sesi yang seluruhnya di dalam rentang jam pada tiap hari');
+    const r1 = await bd(S2, { date: d11, start: '13:00', end: '14:00', repeat: 3 }, '?confirm=1'), l11 = await ls(S2, '?date=' + d11);
+    ok(r1.s === 200 && r1.j.deleted === 3 && l11.some(x => x.id === keep.id) && l11.some(x => x.id === edge.id) && !(await ls(S2, '?date=' + dayOf(12))).length, 'hapus berulang dengan konfirmasi: sesi di luar rentang (15:00, 13:50-14:20) tetap');
+    const rn = (await sp(S2, { date: d11, start: '17:00', end: '17:50' })).j.created[0], rb = await book(call, Bt, 2, d11 + ' 17:00'); await pay(call, Bt, rb.id); sql('a', 'UPDATE booking SET studio_session_id=? WHERE id=?', rn.id, rb.id); await call('PATCH', `/admin/bookings/${rb.id}`, { status: 'Sesi Berjalan' }, AD);
+    const q0 = await bd(S2, { ids: [rn.id, keep.id] }), q1 = await bd(S2, { ids: [rn.id, keep.id] }, '?confirm=1'), q2 = await bd(S2, { ids: [rn.id] }, '?confirm=1');
+    ok(q0.j.impact.sessions === 1 && q0.j.impact.running === 1 && q1.s === 200 && q1.j.deleted === 1 && q1.j.skipped_running === 1 && (await ls(S2, '?date=' + d11)).some(x => x.id === rn.id) && q2.s === 409 && /sedang berlangsung/.test(q2.j.error), 'hapus banyak: sesi yang sedang berlangsung dilewati; bila hanya itu -> 409'); }
   // integrasi studio: jumlah sesi, dampak, kaskade (SR-03-02, US-06)
   const nAG = (await ls(AG)).length; ok((await call('GET', '/admin/studios', null, AD)).j.find(s => s.id === AG).sessions === nAG&& nAG === 4, 'daftar studio admin menghitung sesi yang belum dihapus');
   const g1 = await book(call, Bt, AG, far + ' 12:00'), g2 = await book(call, A, 2, dayOf(6) + ' 9:00'); await pay(call, A, g2.id); const agS = await ls(AG);
@@ -115,11 +133,12 @@ const stop = () => { srv.kill(); srv2.kill(); smtp.close(); };
   // --- seeder demo: sesi contoh idempoten + booking demo ditautkan ke sesinya ---
   { const env = path.join(TMP, 'demo.env'), sdb = DB('seed'); fs.writeFileSync(env, 'DEMO_ADMIN_USER=demoadmin\nDEMO_ADMIN_PASS=Demo12345\nDEMO_CUSTOMER_NAME=Demo\nDEMO_CUSTOMER_EMAIL=demo@x.id\nDEMO_CUSTOMER_PHONE=0899999999\nDEMO_CUSTOMER_PASS=demo123\n');
     const seed = () => execFileSync('node', ['--disable-warning=ExperimentalWarning', 'seed-demo.js', env], { cwd: __dirname, env: { ...process.env, DB_FILE: sdb, DEMO_DATA: '1' } }).toString(), num = o => (/Sesi\s*: (\d+) ditambahkan, (\d+) booking ditautkan/.exec(o) || []).slice(1).map(Number);
-    const [add1, link1] = num(seed()), [add2, link2] = num(seed()), d = new DatabaseSync(sdb);
+    const [add1, link1] = num(seed()), out2 = seed(), [add2, link2] = num(out2), d = new DatabaseSync(sdb);
+    const live = /Sesi demo (dibuat|sudah ada)/.test(out2) ? 1 : 0; // sesi yang bisa di-check-in (seed-session.js, hanya pada jam sesi): satu booking lagi yang tertaut
     const dup = d.prepare('SELECT COUNT(*) n FROM (SELECT studio_id,start_time FROM studio_session WHERE deleted_at IS NULL GROUP BY 1,2 HAVING COUNT(*)>1)').get().n, una = d.prepare(`SELECT COUNT(*) n FROM studio_session WHERE status='UNAVAILABLE'`).get().n;
     const lk = d.prepare(`SELECT COUNT(*) n FROM booking b JOIN session x ON x.booking_id=b.id JOIN studio_session s ON s.id=b.studio_session_id WHERE b.status IN ('Menunggu Pembayaran','Terbayar') AND s.studio_id=x.studio_id`).get().n; d.close();
     ok(add1 > 0 && add2 === 0 && dup === 0, 'seeder demo: sesi contoh dibuat sekali, dijalankan ulang tidak menduplikasi');
-    ok(link1 > 0 && link2 === link1 && lk === link2 && una === link2, 'seeder demo: booking aktif ditautkan ke sesi yang cocok dan sesinya UNAVAILABLE'); }
+    ok(link1 > 0 && link2 === link1 && lk === link2 + live && una === link2 + live, 'seeder demo: booking aktif ditautkan ke sesi yang cocok dan sesinya UNAVAILABLE'); }
 
   console.log(`\n${n} tes lulus`); stop(); fs.rmSync(TMP, { recursive: true, force: true }); process.exit(0);
 })().catch(e => { console.error('✘ GAGAL:', e.message); stop(); process.exit(1); });

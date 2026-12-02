@@ -22,14 +22,14 @@ const wait = ms => new Promise(r => setTimeout(r, ms)), pad = n => String(n).pad
   const c0 = (await call('POST', `/bookings/${b1.id}/cancel`, { reason: 'Tidak ada waktu' }, U)).j; ok(c0.refund.state === 'none' && c0.booking.status === 'Dibatalkan', 'batal sebelum bayar: tanpa refund');
   // refund berhasil (jauh dari jadwal)
   const b2 = (await call('POST', '/bookings', { package_id: 2, studio_id: 2, date: far + ' 10:00' }, U)).j; await call('POST', `/bookings/${b2.id}/pay`, { method: 'QRIS' }, U);
-  const rv0 = (await call('GET', '/admin/revenue', null, AD)).j.all.total; ok(rv0 === 90000, 'pendapatan memuat pembayaran lunas');
-  const c1 = (await call('POST', `/bookings/${b2.id}/cancel`, { reason: 'Pembatalan lainnya', detail: 'Jadwal bentrok' }, U)).j; ok(c1.refund.state === 'refunded' && c1.refund.amount === 90000 && c1.booking.pay_status === 'refunded', 'refund berhasil bila jadwal masih jauh (>= batas jam)');
+  const rv0 = (await call('GET', '/admin/revenue', null, AD)).j.all.total; ok(rv0 === 90000 + 35000, 'pendapatan memuat pembayaran lunas');
+  const c1 = (await call('POST', `/bookings/${b2.id}/cancel`, { reason: 'Pembatalan lainnya', detail: 'Jadwal bentrok' }, U)).j; ok(c1.refund.state === 'refunded' && c1.refund.amount === 90000 + 35000 && c1.booking.pay_status === 'refunded', 'refund berhasil bila jadwal masih jauh (>= batas jam)');
   ok((await call('GET', '/admin/revenue', null, AD)).j.all.total === 0, 'pendapatan berkurang setelah refund');
   ok((await call('GET', `/bookings/${b2.id}/invoice`, null, U)).s === 409, 'invoice tidak tersedia setelah refund'); ok((await call('POST', `/bookings/${b2.id}/cancel`, { reason: 'Tidak ada waktu' }, U)).s === 409, 'tidak bisa dibatalkan dua kali');
   // refund gagal (jadwal lebih dekat dari batas 96 jam)
   const b3 = (await call('POST', '/bookings', { package_id: 1, studio_id: 3, date: near + ' 14:00' }, U)).j; await call('POST', `/bookings/${b3.id}/pay`, {}, U);
   const c2 = (await call('POST', `/bookings/${b3.id}/cancel`, { reason: 'Tidak ada waktu' }, U)).j; ok(c2.refund.state === 'failed' && c2.booking.pay_status === 'refund_failed', 'refund gagal bila kurang dari batas jam sebelum sesi');
-  ok((await call('GET', '/admin/revenue', null, AD)).j.all.total === 50000, 'refund gagal: uang tetap dihitung sebagai pendapatan');
+  ok((await call('GET', '/admin/revenue', null, AD)).j.all.total === 50000 + 50000, 'refund gagal: uang tetap dihitung sebagai pendapatan');
   // admin: studio / properti / pose / booking / transaksi / media
   const sid = (await call('POST', '/admin/studios', { name: 'Studio Baru', description: 'x', price: 5000, people_range_id: 1, budget_range_id: 1 }, AD)).j.id; ok(sid, 'admin menambah studio'); ok((await call('GET', '/master')).j.STUDIOS.some(s => s.id === sid && s.img), 'studio baru memakai gambar bawaan');
   ok((await call('PATCH', `/admin/studios/${sid}`, { name: 'Studio Baru 2', img: 'javascript:alert(1)' }, AD)).s === 400, 'URL gambar berbahaya ditolak');

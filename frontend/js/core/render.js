@@ -22,7 +22,10 @@ export function layoutOf(routeName, session) {
   return session.admin ? "admin" : "customer";
 }
 
-// options = { layout, route (entri tabel rute), session = { user } }; setiap shell memuat tepat satu #outlet
+// pilihan sidebar admin yang disimpan (persisted.side); nilai lain = otomatis menurut lebar layar
+const SIDE_STATES = ["open", "closed"];
+
+// options = { layout, route (entri tabel rute), session = { user, side } }; setiap shell memuat tepat satu #outlet
 export function shellMarkup({ layout, route, session }) {
   if (layout === "landing") {
     return html`<div id="outlet"></div>`;
@@ -34,9 +37,12 @@ export function shellMarkup({ layout, route, session }) {
     return html`<main id="outlet" class="kiosk"></main>`;
   }
   if (layout === "admin") {
-    return html`<div class="adm">
-      ${adminSidebar(route)}
+    const side = SIDE_STATES.includes(session.side) ? session.side : null;
+    // side-scrim = lapisan gelap di belakang laci sidebar di ponsel (hanya tampil saat .side-drawer, css/components.css)
+    return html`<div class="${side ? `adm side-${side}` : "adm"}">
+      ${adminSidebar(route, { side })}
       <main id="outlet" class="amain"></main>
+      <div class="side-scrim" data-action="ui:toggleSide" aria-hidden="true"></div>
     </div>`;
   }
   return html`${navbar(route, session)}
@@ -142,7 +148,7 @@ export function createPageHooks({ store, syncReschedule }) {
       return shellMarkup({
         layout: layoutNow(),
         route: match.route,
-        session: { user: persisted.me ? persisted.user : null },
+        session: { user: persisted.me ? persisted.user : null, side: persisted.side },
       });
     },
     outlet(match) {
@@ -165,9 +171,19 @@ export function createPageHooks({ store, syncReschedule }) {
 }
 
 const MENU_BUTTON = '[data-action="ui:toggleMenu"]';
+const SIDE_BUTTON = '[data-action="ui:toggleSide"].side-tg';
+// batas lebar yang sama dengan css/components.css: ≤1000px sidebar ciut bila belum ada pilihan, ≤760px pilihan diabaikan (rail + laci sementara)
+const NARROW = "(max-width:1000px)";
+const PHONE = "(max-width:760px)";
 
-// menu akun di navbar: data-action="ui:toggleMenu" membuka/menutup; klik di mana pun selain tombol avatar menutupnya
-export function installShellActions({ registerActions, document }) {
+// menu akun di navbar: data-action="ui:toggleMenu" membuka/menutup; klik di mana pun selain tombol avatar menutupnya.
+// Sidebar admin: data-action="ui:toggleSide" membuka/menciutkan dengan mengganti kelas .adm langsung (tanpa render ulang, jadi form yang
+// sedang diubah tidak kehilangan isinya); pilihan disimpan diam-diam di persisted.side kecuali di ponsel, tempat sidebar terbuka
+// sebagai laci sementara (.side-drawer) yang tertutup oleh Esc, klik menu, klik lapisan gelap, atau pindah halaman (shell dipasang ulang).
+// Mengembalikan { syncSide } untuk kait after renderer: menyelaraskan aria tombol dengan lebar layar.
+export function installShellActions({ registerActions, document, store = null, matchMedia = null }) {
+  const matches = query => Boolean(matchMedia && matchMedia(query).matches);
+
   function setOpen(menu, open) {
     menu.hidden = !open;
     const button = document.querySelector(MENU_BUTTON);
@@ -175,6 +191,64 @@ export function installShellActions({ registerActions, document }) {
       button.setAttribute("aria-expanded", String(open));
     }
   }
+
+  // keadaan sidebar yang tampil sekarang: phone = laci ponsel, open = label terlihat
+  function sideState(adm) {
+    const list = adm.classList;
+    if (matches(PHONE)) {
+      return { phone: true, open: list.contains("side-drawer") };
+    }
+    if (list.contains("side-open") || list.contains("side-closed")) {
+      return { phone: false, open: list.contains("side-open") };
+    }
+    return { phone: false, open: !matches(NARROW) };
+  }
+
+  function syncSide() {
+    const adm = document.querySelector(".adm");
+    if (!adm) {
+      return;
+    }
+    if (!matches(PHONE)) {
+      adm.classList.remove("side-drawer");
+    }
+    const { open } = sideState(adm);
+    const button = document.querySelector(SIDE_BUTTON);
+    if (button) {
+      button.setAttribute("aria-expanded", String(open));
+      button.setAttribute("aria-label", open ? "Ciutkan menu" : "Perluas menu");
+    }
+  }
+
+  function toggleSide() {
+    const adm = document.querySelector(".adm");
+    if (!adm) {
+      return;
+    }
+    const { phone, open } = sideState(adm);
+    if (phone) {
+      adm.classList.toggle("side-drawer", !open);
+    } else {
+      const side = open ? "closed" : "open";
+      adm.classList.remove("side-open", "side-closed");
+      adm.classList.add(`side-${side}`);
+      if (store) {
+        store.update("persisted", { side }, { silent: true });
+      }
+    }
+    syncSide();
+  }
+
+  function closeDrawer() {
+    const adm = document.querySelector(".adm");
+    if (!adm || !adm.classList.contains("side-drawer")) {
+      return false;
+    }
+    adm.classList.remove("side-drawer");
+    syncSide();
+    return true;
+  }
+
   registerActions({
     "ui:toggleMenu": () => {
       const menu = document.querySelector("#menu");
@@ -182,10 +256,17 @@ export function installShellActions({ registerActions, document }) {
         setOpen(menu, menu.hidden);
       }
     },
+    "ui:toggleSide": toggleSide,
   });
   document.addEventListener("click", event => {
     const target = event.target;
-    if (target && typeof target.closest === "function" && target.closest(MENU_BUTTON)) {
+    if (!target || typeof target.closest !== "function") {
+      return;
+    }
+    if (target.closest(".side [data-route]")) {
+      closeDrawer(); // klik menu di laci ponsel (rute yang sama tidak memasang ulang shell)
+    }
+    if (target.closest(MENU_BUTTON)) {
       return;
     }
     const menu = document.querySelector("#menu");
@@ -193,4 +274,21 @@ export function installShellActions({ registerActions, document }) {
       setOpen(menu, false);
     }
   });
+  document.addEventListener("keydown", event => {
+    if (event.key === "Escape" && closeDrawer()) {
+      const button = document.querySelector(SIDE_BUTTON);
+      if (button) {
+        button.focus();
+      }
+    }
+  });
+  if (matchMedia) {
+    for (const query of [NARROW, PHONE]) {
+      const list = matchMedia(query);
+      if (list && typeof list.addEventListener === "function") {
+        list.addEventListener("change", syncSide);
+      }
+    }
+  }
+  return { syncSide };
 }

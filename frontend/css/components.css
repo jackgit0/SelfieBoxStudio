@@ -41,12 +41,26 @@
 .cd{position:relative}.cd.now{box-shadow:inset 0 0 0 1px var(--blue-200)}.cd.dot::after{content:"";position:absolute;left:50%;bottom:3px;width:4px;height:4px;margin-left:-2px;border-radius:50%;background:var(--blue)}.cd.on.dot::after{background:#fff}
 
 /* ---------- shell admin: tata letak dan sidebar ---------- */
-.adm{display:grid;grid-template-columns:250px 1fr;gap:24px;min-height:100vh;padding:20px}
-.side{background:#fff;border:1px solid var(--line);border-radius:var(--r-lg);padding:18px;align-self:start;position:sticky;top:20px}
-.side h3{font-size:14px;font-weight:500;margin:4px 6px 12px;color:var(--ink-2)}
-.side button{display:flex;align-items:center;gap:12px;width:100%;border:0;background:none;padding:11px 12px;border-radius:14px;font-size:15px;font-weight:500;color:var(--ink)}
+/* Sidebar selalu vertikal: terbuka 250px (ikon + label) atau rail ikon 72px. Pilihan tersimpan .side-open/.side-closed (persisted.side);
+   tanpa pilihan: terbuka di atas 1000px, rail di ≤1000px. ≤760px: selalu rail 64px, terbuka hanya sebagai laci di atas isi (.side-drawer).
+   Tampilan rail mengikuti lebar sidebar itu sendiri (container query "side"), jadi aturannya cukup ditulis sekali. */
+.adm{--side-w:250px;display:grid;grid-template-columns:var(--side-w) minmax(0,1fr);gap:24px;min-height:100vh;padding:20px;transition:grid-template-columns .2s cubic-bezier(.2,0,0,1)}
+.adm.side-closed{--side-w:72px}
+.side{container:side/inline-size;position:sticky;top:20px;z-index:20;align-self:start;background:#fff;border:1px solid var(--line);border-radius:var(--r-lg);padding:14px 12px}
+.side-top{display:flex;align-items:center;justify-content:space-between;gap:8px;margin-bottom:8px}
+.side h3{font-size:14px;font-weight:500;margin:0 6px;color:var(--ink-2)}
+.side button{position:relative;display:flex;align-items:center;gap:12px;width:100%;border:0;background:none;padding:11px 12px;border-radius:14px;font-size:15px;font-weight:500;color:var(--ink);white-space:nowrap}
 .side button:hover{background:var(--blue-50)}.side button.on{background:var(--blue-100);color:var(--blue)}
-.side .foot{margin-top:18px;padding-top:14px;border-top:1px solid var(--line-2)}
+.side .side-tg{flex:none;width:40px;height:40px;padding:0;justify-content:center;color:var(--ink-2)}
+.side .foot{margin-top:18px;padding-top:14px;border-top:1px solid var(--line-2)}.side .side-brand{margin:0 6px 8px}
+.side-scrim{display:none}
+@container side (max-width:120px){
+  .side-top{justify-content:center}.side h3,.side .side-brand{display:none}
+  .side button{justify-content:center;padding:11px 0}
+  /* label tetap dibaca pembaca layar, hanya disembunyikan secara visual; tooltip saat hover/fokus keyboard */
+  .side .lbl{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap}
+  .side button[data-tip]:hover::after,.side button[data-tip]:focus-visible::after{content:attr(data-tip);position:absolute;left:calc(100% + 14px);top:50%;transform:translateY(-50%);padding:6px 10px;border-radius:8px;background:var(--blue-dd);color:#fff;font-size:13px;font-weight:500;pointer-events:none;box-shadow:var(--shadow)}
+}
 .adm>*{min-width:0}
 
 /* ---------- modal ---------- */
@@ -60,9 +74,12 @@
 
 /* ---------- responsif ---------- */
 @media (max-width:1000px){
-  .adm{grid-template-columns:1fr;padding:12px}.side{position:static;display:flex;gap:6px;overflow-x:auto;padding:10px;align-items:center}.side h3,.side .foot{display:none}.side button{width:auto;white-space:nowrap;font-size:13px;padding:8px 14px}
+  .adm{gap:12px;padding:12px}.adm:not(.side-open){--side-w:72px}.side{top:12px}
 }
 @media (max-width:760px){
+  .adm,.adm.side-open,.adm.side-closed{--side-w:64px}.adm{gap:8px;padding:8px}.side{top:8px;padding:12px 9px}
+  .adm.side-drawer .side{position:fixed;left:8px;top:8px;bottom:8px;width:250px;z-index:40;overflow-y:auto;padding:14px 12px;box-shadow:var(--shadow)}
+  .adm.side-drawer .side-scrim{display:block;position:fixed;inset:0;z-index:39;background:rgba(28,32,51,.4)}
   .mbox{padding:20px 18px}
   .top{grid-template-columns:1fr auto;padding:14px 18px;border-radius:0 0 28px 28px;border:1px solid var(--blue-200);border-top:0}
   .tabs{display:none}.brand{font-size:17px}.mtitle{display:none}.page{padding:18px 16px 40px}
@@ -72,3 +89,4 @@
   .menu{position:fixed;left:16px;right:16px;top:70px}
 }
 @media print{.top,.bottom{display:none}}
+@media (prefers-reduced-motion:reduce){.adm{transition:none}}

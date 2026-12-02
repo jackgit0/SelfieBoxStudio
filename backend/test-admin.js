@@ -33,10 +33,10 @@ const JPG = 'data:image/jpeg;base64,/9j/4AAQSkZJRgABAQEASABIAAD/2wBDAP//////////
   ok((await call('GET', '/admin/customers', null, A2.token)).s === 403, 'customer tidak bisa membuka endpoint admin'); ok((await call('GET', '/bookings', null, AD)).s === 401, 'token admin bukan token customer');
   ok((await call('PUT', '/admin/discount', { pct: 10, label: 'Promo Oktober' }, AD)).s === 200, 'admin mengatur diskon utama 10%');
   const qt = (await call('POST', '/quote', { package_id: 2 }, A2.token)).j; ok(qt.subtotal === 90000 && qt.mainDisc === 9000 && qt.total === 81000, 'perhitungan: 90.000 - diskon utama 10% = 81.000');
-  const bk = (await call('POST', '/bookings', { package_id: 2, studio_id: 1, date: day + ' 11:00' }, A2.token)).j; ok(bk.amount === 81000, 'booking memakai harga setelah diskon utama');
+  const bk = (await call('POST', '/bookings', { package_id: 2, studio_id: 1, date: day + ' 11:00' }, A2.token)).j; ok(bk.amount === 81000 + 20000, 'booking memakai harga setelah diskon utama (+ biaya Studio Mawar)');
   ok((await call('GET', `/bookings/${bk.id}/invoice`, null, A2.token)).s === 409, 'invoice belum tersedia sebelum bayar'); mails.length = 0;
   ok((await call('POST', `/bookings/${bk.id}/pay`, { method: 'QRIS' }, A2.token)).j.status === 'Terbayar', 'pembayaran berhasil'); await wait(500);
-  const inv = mails.map(decode).find(m => /Invoice INV-/.test(m.subject)); ok(inv && inv.to.includes('ana@x.id') && inv.text.includes('Rp81.000'), 'invoice otomatis terkirim ke email customer (lampiran + total)');
+  const inv = mails.map(decode).find(m => /Invoice INV-/.test(m.subject)); ok(inv && inv.to.includes('ana@x.id') && inv.text.includes('Rp101.000'), 'invoice otomatis terkirim ke email customer (lampiran + total)');
   const iv = await call('GET', `/bookings/${bk.id}/invoice?dl=1`, null, A2.token); ok(iv.s === 200 && iv.j.text.includes('TOTAL') && iv.j.text.includes('Diskon utama'), 'invoice dapat diunduh dari Booking Saya (rincian diskon)');
   ok((await call('GET', `/bookings/${bk.id}/invoice`, null, Bb.token)).s === 404, 'invoice customer lain tidak bisa dibuka');
   mails.length = 0; ok((await call('POST', `/bookings/${bk.id}/invoice/email`, {}, A2.token)).j.ok, 'kirim ulang invoice ke email'); ok(mails.length === 1, 'email kirim-ulang diterima');
@@ -47,16 +47,16 @@ const JPG = 'data:image/jpeg;base64,/9j/4AAQSkZJRgABAQEASABIAAD/2wBDAP//////////
   const bd = await call('POST', '/photos/bulk-delete', { ids: ids.slice(0, 4) }, A2.token); ok(bd.j.deleted === 2 && bd.j.skipped_favorites === 2, 'hapus massal: 2 terhapus, 2 favorit dilewati');
   ok((await call('GET', `/sessions/${se.id}`, null, A2.token)).j.photos.length === 3, 'sisa 3 foto (semua favorit tetap ada)'); ok((await call('POST', '/photos/bulk-delete', { ids: [ids[4]] }, Bb.token)).j.deleted === 0, 'hapus massal tidak menyentuh foto customer lain');
   // --- admin: pelanggan, riwayat, foto ---
-  const cl = (await call('GET', '/admin/customers', null, AD)).j; const ana = cl.find(c => c.email === 'ana@x.id'); ok(cl.length === 2 && ana.bookings === 1 && ana.spent === 81000 && ana.photos === 3, 'admin melihat akun customer + ringkasan');
-  const hist = (await call('GET', `/admin/customers/${ana.id}/bookings`, null, AD)).j.bookings; ok(hist[0].package === 'Standard' && hist[0].amount === 81000 && hist[0].method === 'QRIS', 'admin melihat riwayat pembelian customer');
+  const cl = (await call('GET', '/admin/customers', null, AD)).j; const ana = cl.find(c => c.email === 'ana@x.id'); ok(cl.length === 2 && ana.bookings === 1 && ana.spent === 101000 && ana.photos === 3, 'admin melihat akun customer + ringkasan');
+  const hist = (await call('GET', `/admin/customers/${ana.id}/bookings`, null, AD)).j.bookings; ok(hist[0].package === 'Standard' && hist[0].amount === 101000 && hist[0].method === 'QRIS', 'admin melihat riwayat pembelian customer');
   const ph = (await call('GET', `/admin/customers/${ana.id}/photos`, null, AD)).j.photos; ok(ph.length === 3, 'admin melihat daftar foto customer'); ok((await fetch(`${B}/admin/photos/${ph[0].id}/image?t=${AD}`).then(r => r.status)) === 200, 'admin dapat membuka foto customer'); ok((await fetch(`${B}/admin/photos/${ph[0].id}/image?t=${A2.token}`).then(r => r.status)) === 403, 'customer tidak bisa lewat rute foto admin');
   // --- pendapatan ---
-  const rv = (await call('GET', '/admin/revenue', null, AD)).j; ok(rv.today.total === 81000 && rv.week.total === 81000 && rv.month.total === 81000 && rv.all.total === 81000 && rv.first_date && rv.daily.length === 7, 'pendapatan harian/mingguan/bulanan/semua waktu');
+  const rv = (await call('GET', '/admin/revenue', null, AD)).j; ok(rv.today.total === 101000 && rv.week.total === 101000 && rv.month.total === 101000 && rv.all.total === 101000 && rv.first_date && rv.daily.length === 7, 'pendapatan harian/mingguan/bulanan/semua waktu');
   // --- rekap operasional ---
   const today = rv.daily[6].date, o1 = (await call('POST', '/admin/ops', { date: today, label: 'Sewa studio', kind: 'biaya', amount: 30000 }, AD)).j.id, o2 = (await call('POST', '/admin/ops', { date: today, label: 'Jual merchandise', kind: 'pemasukan', amount: 10000 }, AD)).j.id;
-  let ops = (await call('GET', '/admin/ops?period=day', null, AD)).j; ok(ops.gross === 91000 && ops.costs === 30000 && ops.net === 61000, 'omset kotor 91.000, biaya 30.000, omset bersih 61.000');
+  let ops = (await call('GET', '/admin/ops?period=day', null, AD)).j; ok(ops.gross === 111000 && ops.costs === 30000 && ops.net === 81000, 'omset kotor 111.000, biaya 30.000, omset bersih 81.000');
   await call('PATCH', `/admin/ops/${o1}`, { date: today, label: 'Sewa studio', kind: 'biaya', amount: 45000, note: 'naik' }, AD); await call('DELETE', `/admin/ops/${o2}`, null, AD);
-  ops = (await call('GET', '/admin/ops?period=all', null, AD)).j; ok(ops.items.length === 1 && ops.net === 81000 - 45000, 'rekap dapat diubah & dikurangi; omset bersih ikut berubah');
+  ops = (await call('GET', '/admin/ops?period=all', null, AD)).j; ok(ops.items.length === 1 && ops.net === 101000 - 45000, 'rekap dapat diubah & dikurangi; omset bersih ikut berubah');
   ok((await call('POST', '/admin/ops', { date: 'x', label: '', kind: 'biaya', amount: -1 }, AD)).s === 400, 'validasi item rekap');
   // --- paket ---
   const np = (await call('POST', '/admin/packages', { name: 'Mini', price: 30000, photo_count: 2, dur: 5, strip_size: '2x6', strip_material: 'Glossy' }, AD)).j.id; ok(np, 'admin menambah paket baru');

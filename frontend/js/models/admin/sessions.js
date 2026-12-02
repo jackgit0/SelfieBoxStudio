@@ -38,6 +38,38 @@ export function addBody(values) {
   };
 }
 
+// isian form Hapus berulang → body server (sama dengan Tambah sesi: tanggal, jam, jumlah hari)
+export const rangeDeleteBody = addBody;
+
+// ---- jam Selesai mengikuti jam Mulai (seperti Google Calendar) ----
+const DAY_END = 23 * 60 + 59;
+const DEFAULT_SPAN = 50; // lama sesi bawaan (menit) bila jam Selesai belum valid
+
+function minutes(time) {
+  const match = /^(\d{2}):(\d{2})$/.exec(time || "");
+  return match ? Number(match[1]) * 60 + Number(match[2]) : null;
+}
+
+function clock(total) {
+  return `${padTwo(Math.floor(total / 60))}:${padTwo(total % 60)}`;
+}
+
+// lama sesi (menit) dari jam mulai ke jam selesai; null bila salah satu kosong atau selesai tidak lebih akhir
+export function sessionSpan(start, end) {
+  const from = minutes(start);
+  const to = minutes(end);
+  return from === null || to === null || to <= from ? null : to - from;
+}
+
+// jam Selesai baru setelah jam Mulai berubah: lama sesi dipertahankan, paling lambat 23:59; null bila jam Mulai belum lengkap
+export function followEnd(start, span) {
+  const from = minutes(start);
+  if (from === null) {
+    return null;
+  }
+  return clock(Math.min(from + (Number(span) > 0 ? Number(span) : DEFAULT_SPAN), DAY_END));
+}
+
 export function changeBody(values) {
   return { date: values.date, start: values.start, end: values.end };
 }
@@ -54,6 +86,13 @@ export function addSessions(api, studioId, body) {
 export function updateSession(api, id, body, confirmed = false) {
   const path = "/admin/sessions/" + id;
   return api.patch(confirmed ? confirmPath(path) : path, body);
+}
+
+// hapus banyak sesi satu studio: body { ids } (sesi terpilih) atau { date, start, end, repeat } (hapus berulang).
+// Server selalu membalas 409 needs_confirm + dampak lebih dulu; jawaban akhir { deleted, skipped_running, cancelled, refunded, refund_failed }
+export function deleteSessions(api, studioId, body, confirmed = false) {
+  const path = `/admin/studios/${studioId}/sessions/delete`;
+  return api.post(confirmed ? confirmPath(path) : path, body);
 }
 
 export function deleteSession(api, id, confirmed = false) {

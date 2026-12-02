@@ -54,6 +54,10 @@ export function createAdminState() {
     sessionDays: {},
     editingSession: null,
     addingSessionFor: null,
+    // mode Pilih (hapus beberapa sesi): studio yang sedang memilih + id sesi terpilih (boleh lintas tanggal); form Hapus berulang terbuka
+    selectingSessionsFor: null,
+    selectedSessions: [],
+    deletingRangeFor: null,
     // Booking (AdminBookingController): daftar, saringan status, panel detail
     bookings: null,
     bookingFilter: "",
@@ -284,7 +288,12 @@ export function createAdminController({ api, store, ui, router, models, logout, 
       return controller.load("customers", () => pages.users.loadCustomers(api), []);
     },
 
+    // klik baris pelanggan yang sedang terbuka = tutup detailnya (tanpa permintaan)
     async openCustomer({ id }) {
+      if (admin().customerDetail?.customer?.id == id) {
+        store.update("admin", { customerDetail: null });
+        return;
+      }
       const opened = await controller.run(async () => {
         store.update("admin", { customerDetail: await pages.users.loadCustomerDetail(api, id) }, { silent: true });
       });

@@ -78,3 +78,24 @@ test("sessions: body tambah (berulang kosong = 1) dan ubah; path API", async () 
   assert.deepEqual(api.calls.map(call => `${call.method} ${call.path}`), ["GET /admin/studios/2/sessions?month=2026-12", "POST /admin/studios/2/sessions", "PATCH /admin/sessions/7", "PATCH /admin/sessions/7?confirm=1", "DELETE /admin/sessions/7", "DELETE /admin/sessions/7?confirm=1"]);
   assert.deepEqual(api.calls[3].body, { date: "y" });
 });
+
+test("sessions: lama sesi dan jam Selesai yang mengikuti jam Mulai (lama tetap, paling lambat 23:59, bawaan 50 menit)", () => {
+  assert.equal(sessions.sessionSpan("09:00", "09:50"), 50);
+  assert.equal(sessions.sessionSpan("09:00", "11:15"), 135);
+  assert.equal(sessions.sessionSpan("09:00", "09:00"), null);
+  assert.equal(sessions.sessionSpan("", "09:50"), null);
+  assert.equal(sessions.followEnd("10:00", "50"), "10:50");
+  assert.equal(sessions.followEnd("13:30", 135), "15:45");
+  assert.equal(sessions.followEnd("23:30", 50), "23:59");
+  assert.equal(sessions.followEnd("08:00", undefined), "08:50");
+  assert.equal(sessions.followEnd("", 50), null);
+});
+
+test("sessions: hapus banyak → POST /sessions/delete (+ ?confirm=1); body Hapus berulang sama dengan Tambah", async () => {
+  const api = createFakeApi({ "POST /admin/studios/2/sessions/delete": { body: {} }, "POST /admin/studios/2/sessions/delete?confirm=1": { body: {} } });
+  await sessions.deleteSessions(api, 2, { ids: [7, 8] });
+  await sessions.deleteSessions(api, 2, { ids: [7] }, true);
+  assert.deepEqual(api.calls.map(call => `${call.method} ${call.path}`), ["POST /admin/studios/2/sessions/delete", "POST /admin/studios/2/sessions/delete?confirm=1"]);
+  assert.deepEqual(api.calls[0].body, { ids: [7, 8] });
+  assert.deepEqual(sessions.rangeDeleteBody({ date: "2026-11-26", start: "09:00", end: "12:00", repeat: "7" }), { date: "2026-11-26", start: "09:00", end: "12:00", repeat: 7 });
+});

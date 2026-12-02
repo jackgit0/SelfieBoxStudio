@@ -18,7 +18,8 @@ CREATE TABLE IF NOT EXISTS staff_log(id INTEGER PRIMARY KEY AUTOINCREMENT,sessio
 CREATE INDEX IF NOT EXISTS ix_sess_slot ON session(studio_id,slot);
 -- Satu slot aktif per studio dicegah di level DB (race condition)
 CREATE UNIQUE INDEX IF NOT EXISTS ux_slot ON session(studio_id,slot) WHERE status!='Dibatalkan';`);
-if (!db.prepare('SELECT 1 FROM package').get()) {
+const fresh = !db.prepare('SELECT 1 FROM package').get(); // database baru: seed dasar diisi
+if (fresh) {
   const ins = (t, cols, rows) => { const st = db.prepare(`INSERT INTO ${t}(${cols.join(',')}) VALUES(${cols.map(() => '?').join(',')})`); rows.forEach(r => st.run(...cols.map(c => r[c] ?? null))); };
   ins('budget_range', ['id', 'budget'], seed.BUDGET); ins('people_range', ['id', 'range'], seed.PEOPLE);
   ins('package', ['id', 'name', 'price', 'photo_count', 'strip_size', 'strip_material', 'dur'], seed.PKG);
@@ -39,6 +40,7 @@ db.prepare(`INSERT OR IGNORE INTO setting(key,value) VALUES('main_discount_pct',
 db.exec(`CREATE TABLE IF NOT EXISTS admin(id INTEGER PRIMARY KEY AUTOINCREMENT,username TEXT UNIQUE NOT NULL,password TEXT NOT NULL,must_change INTEGER DEFAULT 0,failed INTEGER DEFAULT 0,locked_until INTEGER,pw_changed_at INTEGER,created_at INTEGER)`);
 // ---- migrasi v3 (desain baru): studio, properti, pembatalan & refund ----
 addCol('studio', 'img', 'TEXT'); addCol('studio', 'price', 'INTEGER DEFAULT 0');
+if (fresh) seed.STUDIOS.forEach(s => db.prepare('UPDATE studio SET price=? WHERE id=?').run(s.price || 0, s.id)); // biaya sewa studio seed (kolom price ditambahkan migrasi di atas)
 addCol('property', 'category', 'TEXT'); addCol('property', 'qty', 'INTEGER DEFAULT 1'); addCol('property', 'img', 'TEXT');
 addCol('booking', 'studio_fee', 'INTEGER DEFAULT 0'); addCol('booking', 'cancel_reason', 'TEXT'); addCol('booking', 'cancel_detail', 'TEXT'); addCol('booking', 'cancelled_at', 'INTEGER');
 addCol('payment', 'refunded_at', 'INTEGER');

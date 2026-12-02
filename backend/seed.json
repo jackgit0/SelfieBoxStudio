@@ -69,6 +69,7 @@
   {
    "id": 1,
    "name": "Studio Mawar",
+   "price": 20000,
    "description": "Intim, cocok 1-2 orang",
    "people_range_id": 1,
    "budget_range_id": 1
@@ -76,6 +77,7 @@
   {
    "id": 2,
    "name": "Studio Melati",
+   "price": 35000,
    "description": "Lega untuk 3-4 orang",
    "people_range_id": 2,
    "budget_range_id": 2
@@ -83,6 +85,7 @@
   {
    "id": 3,
    "name": "Studio Anggrek",
+   "price": 50000,
    "description": "Besar untuk rombongan",
    "people_range_id": 3,
    "budget_range_id": 3

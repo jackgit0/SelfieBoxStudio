@@ -52,6 +52,13 @@ test("open: detail dimuat, draf lama dibuang, panel ditampilkan (layar sempit me
   assert.equal(admin().bookingDetail, null);
 });
 
+test("open: klik booking yang sedang terbuka menutup panelnya (dan mode ubah) tanpa permintaan", async () => {
+  const { controller, admin, requests } = setup({ admin: { bookingDetail: detail(), editing: "booking-5" } });
+  await controller.open({ id: "5" });
+  assert.deepEqual([admin().bookingDetail, admin().editing], [null, null]);
+  assert.deepEqual(requests(), []);
+});
+
 test("mode ubah booking: Simpan berhasil, tutup panel atau buka booking lain → hanya-baca; gagal / dialog Kembali → form tetap terbuka", async () => {
   let s = setup({ admin: { bookingDetail: detail(), editing: "booking-5" }, responses: { "PATCH /admin/bookings/5": { body: detail({ package_id: 2, notified: false }) } } });
   await s.controller.save({ id: "5" }, { status: "Menunggu Pembayaran", package_id: "2" });

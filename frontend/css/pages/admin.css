@@ -13,6 +13,10 @@
 .schips{display:grid;grid-template-columns:repeat(auto-fill,minmax(120px,1fr));gap:10px}.schip{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;min-height:48px;padding:8px 10px;border:1px solid var(--line);border-radius:14px;background:#fff;color:var(--ink-2);font-size:13px}
 .schip small{font-size:11px;color:var(--muted-2);max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.schip:hover{background:var(--blue-50)}.schip.full{background:var(--blue-100);border-color:var(--blue-200);color:var(--blue-d)}.schip.past{opacity:.55}
 .schip.on{border-color:var(--blue);box-shadow:0 0 0 3px var(--blue-100)}.schip.add{flex-direction:row;gap:6px;border-style:dashed;color:var(--blue);font-weight:600}
+.shead{margin-bottom:10px}.shead>p{margin:0}.stools{gap:8px}
+.sbar{display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap;margin-bottom:10px;padding:8px 12px;border:1px solid var(--blue-200);border-radius:var(--r-md);background:var(--blue-50)}.sbar .row{gap:8px}
+.schip{position:relative}.schip.sel{border-color:var(--blue);background:var(--blue-50);color:var(--blue-d)}.schip:disabled{opacity:.45;cursor:not-allowed}.schip:disabled:hover{background:#fff}
+.schk{position:absolute;top:6px;left:6px;display:flex;align-items:center;justify-content:center;width:16px;height:16px;border:1.5px solid var(--line);border-radius:4px;background:#fff;color:#fff}.schip.sel .schk{border-color:var(--blue);background:var(--blue)}
 .sform{margin-top:14px;padding:14px 16px;border:1px solid var(--line-2);border-radius:var(--r-md);background:var(--bg)}.srow{display:grid;grid-template-columns:repeat(auto-fit,minmax(120px,1fr));gap:10px;margin-top:6px}
 .spanel{border:1px solid var(--line);border-radius:var(--r-md);padding:16px 20px}.spanel>h4,.spanel>.row>h4{font-size:17px;font-weight:500;margin-bottom:6px}.sgrid{display:grid;grid-template-columns:1fr 1fr;gap:28px}
 .thumb{width:100%;aspect-ratio:16/9;border-radius:18px;background:var(--blue-100) center/cover no-repeat;display:flex;align-items:center;justify-content:center;color:var(--muted)}
@@ -34,3 +38,4 @@ input.inv{border-color:var(--red)}.thumb.inv{outline:2px dashed var(--red);outli
 }
 /* Check-in di panel Detail Booking (pelanggan sudah datang; sesi dimulai dari tablet studio) */
 .cibox{display:flex;flex-wrap:wrap;align-items:center;gap:8px 12px;margin:10px 0 4px;padding:10px 12px;border-radius:12px;background:var(--blue-50)}.cibox.ok{flex-wrap:nowrap;align-items:flex-start;color:var(--green)}.cibox.ok svg{flex:none;margin-top:2px}.cibox .btn:disabled{opacity:.5;cursor:not-allowed}
+.tbl tr.click{cursor:pointer}.tbl tr.click:hover td{background:var(--blue-50)}.rowlink{border:0;background:none;padding:0;margin:0;font:inherit;color:inherit;text-align:left}.rowlink:focus-visible{outline:3px solid var(--blue-dd);outline-offset:2px;border-radius:4px}

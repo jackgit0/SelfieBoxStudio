@@ -71,8 +71,11 @@ export function createAdminBookingController({ api, store, ui, models, admin: ad
       updateAdmin({ bookingFilter: event.target.value, bookings: null, bookingDetail: null }, { silent: false });
     },
 
-    // membuka booking (juga booking lain) menutup form Ubah Booking yang masih terbuka
+    // membuka booking (juga booking lain) menutup form Ubah Booking yang masih terbuka; klik booking yang sedang terbuka = tutup panelnya
     async open({ id }) {
+      if (adminState().bookingDetail && adminState().bookingDetail.id == id) {
+        return controller.close();
+      }
       adminCore.stopEditing();
       const opened = await adminCore.run(async () => {
         updateAdmin({ drafts: withoutDraft("booking-" + id), bookingDetail: await bookingModel.loadBooking(api, id) });

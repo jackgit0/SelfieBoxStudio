@@ -1,11 +1,11 @@
 // StudioController, sisi pelanggan (tabel MVC APS: StudioController = studio + sesi): filter Browse, bookmark, tab properti,
 // ketersediaan sesi (prefetch setelah render Browse dan Pilih Waktu) dan muat ulang data master.
 // Sisi admin (fase 8b, dulu bagian Studio dan Sesi di admin.js): Daftar Studio dengan Tambah Studio → Ringkasan Studio → Berhasil, ubah dan hapus studio,
-// panel Detail Sesi (kalender bulan, tambah/ubah/hapus sesi). Aksi admin lewat AdminController (admin.run / admin.load / handleAccessError).
+// panel Detail Sesi (kalender bulan, tambah/ubah/hapus sesi, hapus beberapa sesi lewat mode Pilih, Hapus berulang; jam Selesai mengikuti jam Mulai). Aksi admin lewat AdminController (admin.run / admin.load / handleAccessError).
 // Metode yang dipanggil dari atribut data-* menerima (dataset, event) dari core/events.js.
 import { isoDate } from "../core/format.js";
 import { shiftMonth } from "../components/calendar.js";
-import { sessionChangeBody, sessionImpactBody, studioImpactBody } from "../views/admin/dialogs.js";
+import { sessionChangeBody, sessionImpactBody, sessionsBulkBody, studioImpactBody } from "../views/admin/dialogs.js";
 import { CANCELLED } from "./AdminController.js";
 
 // rute yang menampilkan jam kosong (Browse dan langkah Pilih Waktu, juga saat reschedule)
@@ -84,6 +84,21 @@ export function createStudioController({
     } catch (error) {
       updateAdmin({ studios: null }); // gagal muat ulang: daftar dimuat lagi saat render
     }
+  }
+
+  // hapus banyak sesi: server selalu meminta konfirmasi dulu (409 + dampak), jadi tanpa dialog awal
+  function bulkDelete(studioId, body, title) {
+    return adminModels().confirmable.withConfirm(
+      confirmed => adminModels().sessions.deleteSessions(api, studioId, body, confirmed),
+      { ui, title, okLabel: "Ya, Hapus Sesi", describeImpact: sessionsBulkBody, askFirst: false },
+    );
+  }
+
+  function bulkSummary(answer) {
+    const skipped = answer.skipped_running
+      ? ` ${answer.skipped_running} sesi yang sedang berlangsung dilewati.`
+      : "";
+    return `${answer.deleted} sesi dihapus.${skipped}` + adminModels().studios.cancelledSummary(answer);
   }
 
   const controller = {
@@ -383,6 +398,7 @@ export function createStudioController({
           sessionDays: { ...adminState().sessionDays, [studio]: sessionModel.dayForMonth(month, today()) },
           editingSession: null,
           addingSessionFor: null,
+          deletingRangeFor: null,
         },
         { silent: false },
       );
@@ -390,7 +406,12 @@ export function createStudioController({
 
     pickSessionDay({ studio, date }) {
       updateAdmin(
-        { sessionDays: { ...adminState().sessionDays, [studio]: date }, editingSession: null, addingSessionFor: null },
+        {
+          sessionDays: { ...adminState().sessionDays, [studio]: date },
+          editingSession: null,
+          addingSessionFor: null,
+          deletingRangeFor: null,
+        },
         { silent: false },
       );
     },
@@ -398,7 +419,11 @@ export function createStudioController({
     // chip jam: buka/tutup form ubah sesi itu
     toggleSession({ id }) {
       updateAdmin(
-        { editingSession: adminState().editingSession == id ? null : Number(id), addingSessionFor: null },
+        {
+          editingSession: adminState().editingSession == id ? null : Number(id),
+          addingSessionFor: null,
+          deletingRangeFor: null,
+        },
         { silent: false },
       );
     },
@@ -406,13 +431,157 @@ export function createStudioController({
     // chip TAMBAH: buka/tutup form tambah sesi studio itu
     toggleAddSession({ studio }) {
       updateAdmin(
-        { addingSessionFor: adminState().addingSessionFor == studio ? null : Number(studio), editingSession: null },
+        {
+          addingSessionFor: adminState().addingSessionFor == studio ? null : Number(studio),
+          editingSession: null,
+          deletingRangeFor: null,
+        },
         { silent: false },
       );
     },
 
     closeSessionForm() {
-      updateAdmin({ editingSession: null, addingSessionFor: null }, { silent: false });
+      updateAdmin({ editingSession: null, addingSessionFor: null, deletingRangeFor: null }, { silent: false });
+    },
+
+    // data-input pada jam Mulai dan Selesai (form tambah, ubah, hapus berulang), tanpa render ulang:
+    // Mulai berubah → Selesai digeser dengan lama sesi yang sama (data-span form); Selesai diubah manual → lama sesi baru dicatat
+    syncSessionTime(dataset, event) {
+      const field = event && event.target;
+      const form = field && field.form;
+      if (!form || !form.elements.start || !form.elements.end) {
+        return;
+      }
+      const sessionModel = adminModels().sessions;
+      const { start, end } = form.elements;
+      if (field.name == "end") {
+        const span = sessionModel.sessionSpan(start.value, end.value);
+        if (span) {
+          form.dataset.span = String(span);
+        }
+        return;
+      }
+      const next = sessionModel.followEnd(start.value, form.dataset.span);
+      if (next) {
+        end.value = next;
+      }
+    },
+
+    // ---------- mode Pilih: hapus beberapa sesi sekaligus ----------
+    startSelectSessions({ studio }) {
+      updateAdmin(
+        {
+          selectingSessionsFor: Number(studio),
+          selectedSessions: [],
+          editingSession: null,
+          addingSessionFor: null,
+          deletingRangeFor: null,
+        },
+        { silent: false },
+      );
+    },
+
+    stopSelectSessions() {
+      updateAdmin({ selectingSessionsFor: null, selectedSessions: [] }, { silent: false });
+    },
+
+    toggleSelectSession({ id }) {
+      const selected = adminState().selectedSessions;
+      const number = Number(id);
+      updateAdmin(
+        {
+          selectedSessions: selected.includes(number) ? selected.filter(item => item != number) : [...selected, number],
+        },
+        { silent: false },
+      );
+    },
+
+    // semua sesi hari yang tampil (kecuali yang sedang berlangsung); bila semuanya sudah terpilih → dilepas
+    selectDaySessions({ studio }) {
+      const sessionModel = adminModels().sessions;
+      const list = adminState().sessions[sessionModel.sessionsKey(adminState(), studio, today())] || [];
+      const day = sessionModel.shownDay(adminState(), studio, today());
+      const ids = list
+        .filter(session => session.date == day && !(session.booking && session.booking.status == "Sesi Berjalan"))
+        .map(session => session.id);
+      const selected = adminState().selectedSessions;
+      const allOn = ids.length > 0 && ids.every(id => selected.includes(id));
+      updateAdmin(
+        {
+          selectedSessions: allOn
+            ? selected.filter(id => !ids.includes(id))
+            : [...selected, ...ids.filter(id => !selected.includes(id))],
+        },
+        { silent: false },
+      );
+    },
+
+    // dialog selalu memakai dampak dari server (jumlah sesi, tanggal, booking aktif); berhasil → mode Pilih ditutup
+    deleteSelectedSessions({ studio }) {
+      const ids = adminState().selectedSessions;
+      if (!ids.length) {
+        return Promise.resolve(false);
+      }
+      return adminCore.run(async () => {
+        const answer = await bulkDelete(studio, { ids }, `Hapus ${ids.length} sesi terpilih?`);
+        if (!answer) {
+          return CANCELLED;
+        }
+        updateAdmin({ selectingSessionsFor: null, selectedSessions: [], editingSession: null });
+        await refreshSessions(studio);
+        setToast({ message: bulkSummary(answer) });
+      });
+    },
+
+    // ---------- Hapus berulang ----------
+    // tombol di kepala daftar (buka/tutup) atau di form ubah sesi (data-id: isian awal = sesi itu). Isian awal: tanggal yang tampil,
+    // jam sesi pertama yang belum lewat pada hari itu (atau 09:00 - 09:50), berulang 1
+    openRangeDelete({ studio, id }) {
+      const key = "session-del-" + studio;
+      if (!id && adminState().deletingRangeFor == studio) {
+        updateAdmin({ deletingRangeFor: null, drafts: without(adminState().drafts, key) }, { silent: false });
+        return;
+      }
+      const sessionModel = adminModels().sessions;
+      const day = sessionModel.shownDay(adminState(), studio, today());
+      const list = adminState().sessions[sessionModel.sessionsKey(adminState(), studio, today())] || [];
+      const source =
+        (id && findSession(studio, id)) || list.find(session => session.date == day && !session.past) || {};
+      updateAdmin(
+        {
+          deletingRangeFor: Number(studio),
+          editingSession: null,
+          addingSessionFor: null,
+          drafts: {
+            ...adminState().drafts,
+            [key]: { date: source.date || day, start: source.start || "09:00", end: source.end || "09:50", repeat: "1" },
+          },
+        },
+        { silent: false },
+      );
+    },
+
+    deleteSessionRange({ studio }, values) {
+      const key = "session-del-" + studio;
+      return adminCore.run(
+        async () => {
+          const answer = await bulkDelete(
+            studio,
+            adminModels().sessions.rangeDeleteBody(values),
+            `Hapus sesi ${values.start} - ${values.end}?`,
+          );
+          if (!answer) {
+            updateAdmin({ drafts: { ...adminState().drafts, [key]: values } });
+            return CANCELLED;
+          }
+          updateAdmin({ deletingRangeFor: null, drafts: without(adminState().drafts, key) });
+          await refreshSessions(studio);
+          setToast({ message: bulkSummary(answer) });
+        },
+        "",
+        undefined,
+        { draft: { key, values } },
+      );
     },
 
     // tambah sesi (berulang n hari; tanggal yang bertabrakan dilewati server). Galat (mis. bertabrakan) → toast, form tetap dengan isiannya
