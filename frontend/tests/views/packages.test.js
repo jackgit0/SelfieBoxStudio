@@ -17,11 +17,11 @@ test("packagesView: judul Pilihan Paket, kembali ke Beranda (/browse) lewat data
   assert.match(text, /Temukan Paket Sesuai Kebutuhanmu/);
 });
 
-test("satu kartu per paket aktif, dengan \"Pilih Paket Ini\" (package:choose)", () => {
+test("satu kartu per paket aktif, hanya informasi: tanpa tombol \"Pilih Paket Ini\"", () => {
   const text = flat(packagesView(sampleState(), match));
   assert.equal(cards(text).length, 2);
-  assert.match(text, /<button class="btn block ghost" data-action="package:choose" data-id="1">Pilih Paket Ini<\/button>/);
-  assert.match(text, /<button class="btn block " data-action="package:choose" data-id="2">Pilih Paket Ini<\/button>/);
+  assert.doesNotMatch(text, /Pilih Paket Ini/);
+  assert.doesNotMatch(text, /data-action=/);
   assert.doesNotMatch(text, /Paket Lama/);
   assert.doesNotMatch(text, /onclick=/);
 });
@@ -38,10 +38,11 @@ test("harga: tanpa diskon satu harga, dengan diskon harga asli dicoret", () => {
   assert.match(flat(packagesView(sampleState({ master: { discount: { pct: 10, label: "" } } }), match)), /<div class="pp"><s>Rp50.000<\/s> Rp45.000 <small>\/ sesi<\/small><\/div>/);
 });
 
-test("deskripsi dan fitur: bagian tebal, nama di-escape, paket terpilih ditandai", () => {
+test("deskripsi dan fitur: bagian tebal, nama di-escape, tanpa tag Dipilih", () => {
   const master = { packages: [{ id: 1, name: "<i>Basic</i>", price: 50000, photo_count: 3, dur: 15, strip_size: "2x6", strip_material: "Glossy" }] };
   const text = flat(packagesView(sampleState({ master, persisted: { pkg: 1 } }), match));
-  assert.match(text, /<h3>Paket &lt;i&gt;Basic&lt;\/i&gt;<\/h3><span class="tag">Dipilih<\/span>/);
+  assert.match(text, /<h3>Paket &lt;i&gt;Basic&lt;\/i&gt;<\/h3><p class="pd">/);
+  assert.doesNotMatch(text, /Dipilih/);
   assert.match(text, /<p class="pd">3 foto · 15 menit · cetak 2x6<\/p>/);
   assert.match(text, /<li><svg[^]*?<\/svg><span><b>3 foto<\/b> cetak strip 2x6<\/span><\/li>/);
   assert.match(text, /<span>Kertas foto <b>Glossy<\/b><\/span>/);

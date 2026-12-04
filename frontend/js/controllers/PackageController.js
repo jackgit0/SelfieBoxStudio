@@ -1,4 +1,4 @@
-// PackageController: Pilihan Paket, memilih paket, popup Paket (Foto) Tidak Ditemukan, galat "Paket tidak valid" dan kontak Customer Service
+// PackageController: paket pilihan saat booking, popup Paket (Foto) Tidak Ditemukan, galat "Paket tidak valid" dan kontak Customer Service
 // (dulu choosePkg, ensurePkg, pkgMissing, onPkgErr, csContact). Metode data-* menerima (dataset, event) dari core/events.js.
 // refreshMaster = StudioController.refreshMaster (memuat ulang data master; true bila berubah); config = { wa, email }.
 import { isActive } from "../models/package.js";
@@ -41,17 +41,6 @@ export function createPackageController({ store, ui, router, config, refreshMast
   return {
     showMissing,
     contactCs,
-
-    // "Pilih Paket Ini" di Pilihan Paket: kembali ke Browse dengan toast
-    choose(dataset) {
-      const item = master().packages.find(candidate => candidate.id == dataset.id);
-      if (!item) {
-        return showMissing();
-      }
-      store.update("persisted", { pkg: item.id }, { silent: true });
-      router.navigate("/browse");
-      ui.toast(`Paket ${item.name} dipilih. Pilih studio untuk melanjutkan.`);
-    },
 
     // sebelum memulai booking: paket pilihan dipakai bila masih aktif, belum memilih = paket aktif pertama;
     // sudah tidak aktif = popup dan false (next dijalankan setelah paket lain dipilih)

@@ -33,18 +33,9 @@ function setup({ persisted = {}, modalAnswers = [], config = { wa: "", email: ""
   return { store, ui, log, controller, refreshed: () => refreshed };
 }
 
-test("choose: paket dipilih, pindah ke Browse, lalu toast", () => {
-  const { store, log, controller } = setup();
-  controller.choose({ id: "2" });
-  assert.equal(store.get().persisted.pkg, 2);
-  assert.deepEqual(log, ["navigate:/browse", "toast:Paket Standard dipilih. Pilih studio untuk melanjutkan."]);
-});
-
-test("choose paket yang sudah tidak aktif: popup Paket Foto Tidak Ditemukan", async () => {
-  const { log, controller } = setup({ persisted: { pkg: 1 } });
-  await controller.choose({ id: "3" });
-  assert.ok(log.some(entry => entry.startsWith("modal:Paket Foto Tidak Ditemukan")));
-  assert.ok(!log.some(entry => entry.startsWith("navigate")));
+test("tanpa aksi choose (tombol Pilih Paket Ini dihapus)", () => {
+  const { controller } = setup();
+  assert.equal(controller.choose, undefined);
 });
 
 test("ensureSelected: paket aktif → lanjut; belum memilih → paket pertama", () => {

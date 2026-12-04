@@ -1,4 +1,4 @@
-// Pilihan Paket (/packages, Figma 660:5062) dan isi popup Paket (Foto) Tidak Ditemukan (Figma 660:5538, 585:4251). View murni (dulu V.packages, pkgMissing()).
+// Pilihan Paket (/packages, Figma 660:5062; hanya informasi, paket dipilih di langkah Paket & Pembayaran) dan isi popup Paket (Foto) Tidak Ditemukan (Figma 660:5538, 585:4251). View murni (dulu V.packages, pkgMissing()).
 import { html } from "../../core/html.js";
 import { formatRupiah } from "../../core/format.js";
 import { effectivePrice } from "../../models/master.js";
@@ -10,28 +10,22 @@ function featureRow(feature) {
   return html`<li>${icon("check", 16)}<span>${feature.before}${bold}${feature.after}</span></li>`;
 }
 
-function packageCard(master, item, selectedId) {
+function packageCard(master, item) {
   const favourite = item.id == master.favouritePackageId;
   const oldPrice = master.discount.pct ? html`<s>${formatRupiah(item.price)}</s> ` : "";
   return html`<article class="pkc ${favourite ? "fav" : ""}">
     ${favourite ? html`<span class="badge">Paling Favorit</span>` : ""}
-    <div class="row sp" style="flex-wrap:nowrap">
-      <h3>Paket ${item.name}</h3>
-      ${item.id == selectedId ? html`<span class="tag">Dipilih</span>` : ""}
-    </div>
+    <h3>Paket ${item.name}</h3>
     <p class="pd">${shortDescription(item)}</p>
     <div class="pp">${oldPrice}${formatRupiah(effectivePrice(master, item))} <small>/ sesi</small></div>
     <ul>
       ${features(item).map(featureRow)}
     </ul>
-    <button class="btn block ${favourite ? "" : "ghost"}" data-action="package:choose" data-id="${item.id}">
-      Pilih Paket Ini
-    </button>
   </article>`;
 }
 
 export function packagesView(state) {
-  const { persisted, master } = state;
+  const { master } = state;
   return html`<div class="pkpage">
     <div class="row" style="margin-bottom:16px">
       <button class="ib" aria-label="Kembali ke Beranda" data-route="/browse">${icon("left", 18)}</button>
@@ -44,7 +38,7 @@ export function packagesView(state) {
           Nikmati pengalaman foto studio mandiri dengan hasil cetak berkualitas premium dan fasilitas lengkap.
         </p>
       </div>
-      <div class="pkl">${master.packages.map(item => packageCard(master, item, persisted.pkg))}</div>
+      <div class="pkl">${master.packages.map(item => packageCard(master, item))}</div>
     </div>
   </div>`;
 }

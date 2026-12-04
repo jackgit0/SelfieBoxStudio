@@ -158,8 +158,9 @@ ALTER TABLE booking ADD COLUMN setup_json TEXT; ALTER TABLE booking ADD COLUMN p
     const JS = allJs();
     // dialog bersama (aria-modal, Escape, fokus awal di tombol aksi): frontend/tests/components/modal.test.js + smoke walk K2 (refactor MVC fase 4)
     // admin.js: konfirmasi admin memakai modal bersama → frontend/tests/controllers/AdminController.test.js "confirm: memakai ui.modal tepat sekali" (fase 8a, test-map.md baris 153)
-    for (const s of ['Pilihan Paket', 'Temukan Paket Sesuai Kebutuhanmu', 'Pilih Paket Ini', 'Lihat semua paket', 'Paling Favorit', '/ sesi', 'Paket Foto Tidak Ditemukan', 'Lihat & Pilih Paket Lain', 'Hubungi Customer Service', 'Pilih studio untuk melanjutkan']) ok(JS.includes(s), `frontend memuat "${s}"`);
-    // Pilihan Paket (lencana di favouritePackageId, Pilih Paket Ini = package:choose) dan Customer Service di popup paket: frontend/tests/views/packages.test.js, frontend/tests/controllers/PackageController.test.js (refactor MVC fase 5a)
+    for (const s of ['Pilihan Paket', 'Temukan Paket Sesuai Kebutuhanmu', 'Lihat semua paket', 'Paling Favorit', '/ sesi', 'Paket Foto Tidak Ditemukan', 'Lihat & Pilih Paket Lain', 'Hubungi Customer Service']) ok(JS.includes(s), `frontend memuat "${s}"`);
+    ok(!JS.includes('Pilih Paket Ini') && !JS.includes('package:choose'), 'Pilihan Paket hanya informasi: tanpa tombol "Pilih Paket Ini" (paket dipilih di Paket & Pembayaran)');
+    // Pilihan Paket (lencana di favouritePackageId, tanpa tombol pilih) dan Customer Service di popup paket: frontend/tests/views/packages.test.js, frontend/tests/controllers/PackageController.test.js (refactor MVC fase 5a)
     ok(!uiGradient(JS), 'frontend (JS) tanpa gradient');
     // FAV_PKG → M.favouritePackageId saat boot dan refreshMaster: frontend/tests/models/master.test.js (refactor MVC fase 2, keduanya memakai loadMaster)
     // paket pilihan yang hilang tidak dibuang diam-diam (popup Paket Foto Tidak Ditemukan): frontend/tests/controllers/PackageController.test.js (refactor MVC fase 5a)
@@ -406,6 +407,19 @@ DROP TABLE property; ALTER TABLE property_old RENAME TO property; DELETE FROM se
   srv = start('ps'); await up(); await down(srv);
   { const D = new DatabaseSync(DB('ps')); const c = D.prepare('SELECT COUNT(*) c FROM property').get().c, nul = D.prepare('SELECT COUNT(*) c FROM property WHERE studio_id IS NULL').get().c, f = D.prepare("SELECT 1 FROM setting WHERE key='property_studio_v1'").get(); D.close();
     ok(c === 12 && nul === 12 && !f, 'tanpa studio hidup: migrasi dilewati dan flag tidak dicatat (berjalan lagi di start berikutnya)'); }
+
+  // ===== Paket "Group" → "Signature" (imk/dev/remove-pilih-paket-plan.md bagian 7) =====
+  srv = start('sg'); await up(); await down(srv);
+  { const D = new DatabaseSync(DB('sg')); const r = D.prepare('SELECT name FROM package WHERE id=4').get(), f = D.prepare("SELECT 1 FROM setting WHERE key='rename_group_signature_v1'").get(); D.close();
+    ok(r.name === 'Signature' && f, 'DB baru: paket 4 bernama Signature, flag tercatat'); }
+  { const D = new DatabaseSync(DB('sg')); D.exec("UPDATE package SET name='Group' WHERE id=4; DELETE FROM setting WHERE key='rename_group_signature_v1'"); D.close(); }
+  srv = start('sg'); await up(); await down(srv);
+  { const D = new DatabaseSync(DB('sg')); const r = D.prepare('SELECT name,price,photo_count,dur FROM package WHERE id=4').get(); D.close();
+    ok(r.name === 'Signature' && r.price === 220000 && r.photo_count === 16 && r.dur === 25, 'DB lama: "Group" diganti "Signature", id, harga dan isi tetap'); }
+  { const D = new DatabaseSync(DB('sg')); D.exec("UPDATE package SET name='Paket Wisuda' WHERE id=4; DELETE FROM setting WHERE key='rename_group_signature_v1'"); D.close(); }
+  srv = start('sg'); await up(); await down(srv);
+  { const D = new DatabaseSync(DB('sg')); const r = D.prepare('SELECT name FROM package WHERE id=4').get(); D.close();
+    ok(r.name === 'Paket Wisuda', 'nama yang sudah diganti admin tidak disentuh migrasi'); }
 
   console.log(`\n${n} tes lulus`); fs.rmSync(TMP, { recursive: true, force: true }); process.exit(0);
 })().catch(async e => { console.error('✘ GAGAL:', e.message); if (srv) await down(srv); process.exit(1); });

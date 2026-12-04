@@ -61,6 +61,8 @@ if (!flag('seed_design_v1')) { // properti contoh dari desain (foto di frontend/
   ip.run('Topi Sport', 'accessory', 1, 'Topi', '/img/prop-topi-sport.jpg'); ip.run('Kacamata Aviator', 'accessory', 2, 'Kacamata', '/img/prop-kacamata.jpg'); setFlag('seed_design_v1'); }
 if (!flag('mig_refund_v1')) { // sebelum fitur refund: booking terbayar yang dibatalkan dianggap sudah dikembalikan
   db.prepare(`UPDATE payment SET status='refunded' WHERE status='paid' AND booking_id IN (SELECT id FROM booking WHERE status='Dibatalkan')`).run(); setFlag('mig_refund_v1'); }
+if (!flag('rename_group_signature_v1')) { // paket "Group" → "Signature": nama tidak lagi mengesankan jumlah orang (itu urusan studio); id, harga, isi dan booking tetap. Nama yang sudah diganti admin tidak disentuh
+  db.prepare(`UPDATE package SET name='Signature' WHERE name='Group' AND NOT EXISTS (SELECT 1 FROM package WHERE name='Signature')`).run(); setFlag('rename_group_signature_v1'); }
 if (!flag('drop_onboarding_v1')) { // lingkup IMK: onboarding (preferensi untuk rekomendasi paket) dihapus beserta tabelnya
   db.exec('BEGIN'); try { db.exec('DROP TABLE IF EXISTS schedule_preference; DROP TABLE IF EXISTS setup_preference;'); setFlag('drop_onboarding_v1'); db.exec('COMMIT'); } catch (e) { db.exec('ROLLBACK'); throw e; } }
 if (!flag('drop_addons_promo_v1')) { // lingkup IMK: properti hanya tampilan (tanpa harga add-on/vibe), tanpa kode promo; total booking & pembayaran yang tersimpan tidak diubah

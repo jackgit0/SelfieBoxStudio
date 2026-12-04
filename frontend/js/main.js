@@ -313,7 +313,6 @@ export function controllerActions({
     "booking:setCancelReason": booking.setCancelReason,
     "booking:setCancelDetail": booking.setCancelDetail,
     "booking:cancel": booking.cancel,
-    "package:choose": packages.choose,
     "package:contactCs": packages.contactCs,
     "studio:toggleBookmark": studio.toggleBookmark,
     "studio:setHourFrom": studio.setHourFrom,

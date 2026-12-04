@@ -8,7 +8,7 @@ Pembaruan 2026-11-25 (rencana kode IMK, fase 7): Landing Page, Pilihan Paket, po
 
 Pembaruan 2026-11-25 (refactor MVC frontend, sudah digabung ke `main`; lihat `../../frontend/ARCHITECTURE.md`): setiap halaman website kini punya URL sendiri (bagian 6). Lupa Sandi (`/forgot-password`) dan Buat Sandi Baru (`/reset-password`) menjadi halaman tersendiri, jadi keduanya ditambahkan di bawah Autentikasi. Struktur halaman lain tidak berubah: refactor hanya memindahkan kode, mengganti dialog bawaan peramban dengan popup aplikasi, dan memperbaiki bug.
 
-Pembaruan 2026-12-02 (revisi UI pelanggan): navbar pelanggan mendapat menu **Paket** (Beranda · Paket · Booking · Galeri, juga di bottom bar seluler), jadi **Pilihan Paket** menjadi menu sendiri di bawah Beranda (sebelumnya di bawah Browse Studio); tautan silang "Pilih Paket Ini" kembali ke Browse Studio tetap ada. Teks bahasa Inggris di halaman pelanggan diganti: Book Now → **Pesan Sekarang**, Check Out → **Bayar Sekarang**, judul Browse → **Jelajahi Studio**, Edit Profil → **Ubah Profil**, menu landing Home/About/Contact Us → Beranda/Tentang/Kontak, Join Sekarang → **Daftar Sekarang**. Nama kotak "Browse Studio" di diagram tetap mengikuti nama frame Figma.
+Pembaruan 2026-12-02 (revisi UI pelanggan): navbar pelanggan mendapat menu **Paket** (Beranda · Paket · Booking · Galeri, juga di bottom bar seluler), jadi **Pilihan Paket** menjadi menu sendiri di bawah Beranda (sebelumnya di bawah Browse Studio). Teks bahasa Inggris di halaman pelanggan diganti: Book Now → **Pesan Sekarang**, Check Out → **Bayar Sekarang**, judul Browse → **Jelajahi Studio**, Edit Profil → **Ubah Profil**, menu landing Home/About/Contact Us → Beranda/Tentang/Kontak, Join Sekarang → **Daftar Sekarang**. Nama kotak "Browse Studio" di diagram tetap mengikuti nama frame Figma.
 
 Pembaruan 2026-12-02 (laporan akhir): gambar sitemap di laporan akhir IMK (Gambar 1.2) dan di deck adalah **gambar ulang di FigJam** (papan "Sitemap IMK", section `2207:145`, ekspor `imk/sitemap-figjam-final.png` di luar repo ini), bukan ekspor DUMA. Strukturnya sama dengan bagian 2 dan 3 dokumen ini (dicek 2026-12-02: delapan menu, halaman dan anaknya, serta tautan silang). Laporan hanya menyebut tautan silang utama, jadi daftar di bagian 3 tetap yang lengkap. Bila struktur berubah, ubah keduanya: berkas DUMA dan papan FigJam.
 
@@ -35,7 +35,7 @@ Pembaruan 2026-12-02 (nama frame): frame pelanggan di Figma diberi nama yang sam
 | Browse Studio | | | Browse Studio (Desktop) `262:20807`, Browse Studio - Pilih Cara Booking (Desktop) `696:5824`, Browse Studio (Mobile) `125:1967` | Judul **Jelajahi Studio**; katalog kartu studio (semua slot kosong dalam rentang jam sebagai chip yang bisa digeser ke samping), filter jadwal, bagian Paket dengan **Lihat semua paket**; bisa dibuka tamu |
 | | Detail Studio | | Detail Studio (Desktop) `262:21180`, Detail Studio (Mobile) `154:1114` | Foto, deskripsi, daftar properti (hanya tampilan; tab kategori menggulir ke kategorinya), tombol **Pesan Sekarang** |
 | | | Create Booking | Create Booking - Tanggal & Waktu, - Paket & Pembayaran, - Berhasil (Desktop dan Mobile) | Langkah 1/2 Tanggal & Waktu, langkah 2/2 Paket & Pembayaran, layar berhasil; popup galat (lihat di bawah) |
-| Pilihan Paket | | | Pilihan Paket (Desktop) `660:5062` | Menu **Paket** di navbar; kartu paket dengan isi paket, label **Paling Favorit**, tombol **Pilih Paket Ini** (kembali ke Browse Studio); bisa dibuka tamu |
+| Pilihan Paket | | | Pilihan Paket (Desktop) `660:5062` | Menu **Paket** di navbar; kartu paket dengan isi paket, label **Paling Favorit**; hanya informasi (sejak 2026-12-04 tanpa tombol **Pilih Paket Ini**, paket dipilih di langkah Paket & Pembayaran); bisa dibuka tamu |
 | Booking Saya | | | Booking Saya (Desktop) `442:5815`, Booking Saya (Mobile) `384:3123` | Tab Mendatang / Selesai |
 | | Booking Details | | Booking Details (Mobile) `384:3236`; di desktop panel kanan Booking Saya (Desktop) | Detail booking + detail pembayaran, tombol Reschedule dan Batalkan |
 | | | Reschedule | Reschedule, Reschedule - Berhasil (Desktop dan Mobile) | Pilih tanggal dan sesi baru, **Konfirmasi**, layar berhasil |
@@ -90,7 +90,6 @@ Langkah di dalam satu alur (Tanggal & Waktu → Paket & Pembayaran → Berhasil,
 | Lupa Sandi | Log In | Tombol "Kembali" |
 | Buat Sandi Baru | Log In | Setelah sandi disimpan, website membuka Log In dengan pesan "Sandi berhasil diubah" |
 | Log In | Admin | Akun dengan peran admin diarahkan ke menu Admin (Revenue Dashboard) |
-| Pilihan Paket | Browse Studio | "Pilih Paket Ini" menyimpan paket lalu kembali ke Browse Studio untuk memilih studio |
 | Create Booking | Pilihan Paket | Popup Paket Tidak Ditemukan, tombol "Lihat & Pilih Paket Lain" |
 | Create Booking | Log In | Popup Belum Login saat tamu menekan Bayar Sekarang, tombol "Masuk"; setelah login, Create Booking dilanjutkan di langkah yang sama |
 | Create Booking | Booking Saya | Dari layar berhasil, melihat booking yang baru dibuat |
@@ -116,7 +115,7 @@ Langkah di dalam satu alur (Tanggal & Waktu → Paket & Pembayaran → Berhasil,
 | Payment History → Digital Receipt | Payment History → Receipt | Nama mengikuti frame Receipt |
 | Admin: User, Studio, Pose, Booking, Property Management, Payment Dashboard | Ditambah Session Management di bawah Studio Management | Admin membuat sesi per studio; ejaan "Pose Managment" diperbaiki |
 | Tidak ada halaman tamu | **Landing Page** sebagai menu pertama, dengan tautan silang ke Log In, Sign Up, Browse Studio, Detail Studio, Pilihan Paket | Website dan Figma (`716:5558`, `717:5790`) membuka Landing Page untuk tamu; tamu boleh melihat studio, paket dan mengisi Create Booking, lalu login sebelum pembayaran |
-| Tidak ada halaman paket | **Pilihan Paket** sebagai menu sendiri di bawah Beranda, tautan silang balik ke Browse Studio | Website dan Figma `660:5062`; alurnya tetap studio dulu. Awalnya di bawah Browse Studio; sejak 2026-12-02 navbar pelanggan punya menu Paket, jadi Pilihan Paket naik satu tingkat |
+| Tidak ada halaman paket | **Pilihan Paket** sebagai menu sendiri di bawah Beranda | Website dan Figma `660:5062`; alurnya tetap studio dulu. Awalnya di bawah Browse Studio; sejak 2026-12-02 navbar pelanggan punya menu Paket, jadi Pilihan Paket naik satu tingkat |
 | Admin tanpa paket, dasbor pendapatan dan akun admin | Ditambah **Revenue Dashboard**, **Package Management** (Paket & Diskon) dan **Admin Account**; urutan halaman Admin mengikuti menu website | Ketiganya menu di website; frame-nya dibuat di fase 7 |
 | Kolom Frame Admin "—" | Diisi nama frame Figma | Frame admin ada di halaman `64:2` (yang lama dari kelompok, enam yang baru dari fase 7) |
 | Konfirmasi Log Out → Log In | Konfirmasi Log Out → Landing Page | Website kembali ke Landing Page setelah keluar |

@@ -681,12 +681,6 @@
           "relation": "crosslink"
         },
         {
-          "id": "e59",
-          "from": "pkg",
-          "to": "browse",
-          "relation": "crosslink"
-        },
-        {
           "id": "e60",
           "from": "create",
           "to": "pkg",
