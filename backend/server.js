@@ -392,7 +392,7 @@ route('PATCH', '/api/admin/bookings/:id', 2, ({ params, body }) => { expireStale
   if (!refund && lines.length) { const w = bookWhere(nb); notifyCustomer(b.id, `Booking #${b.id} diperbarui`, `<p>Admin memperbarui booking #${b.id} di <b>${esc(w.name)}</b> pada <b>${esc(w.slot)} WIB</b>:</p><ul>${lines.map(l => `<li>${l}</li>`).join('')}</ul><p>Hubungi kami bila ada yang tidak sesuai.</p>`); }
   return { ...bookDetail(nb), notified: !!(refund || lines.length), refund }; });
 // ---- check-in (meja depan) dan sesi foto di tablet studio (Admin → Studio → ikon mata) ----
-// check-in: booking Terbayar, pada hari sesi (WIB), sampai slot berakhir; Mulai Sesi di tablet: sudah check-in dan jam slot sudah tiba
+// check-in: booking Terbayar, pada hari sesi (WIB), sampai slot berakhir; Mulai Sesi di tablet: sudah check-in, paling awal 60 menit sebelum jam slot (startFrom)
 // timer = min(mulai + durasi paket, akhir slot), jadi customer berikutnya tidak pernah tertunda
 const checkinBlock = b => { if (b.checked_in_at) return 'Booking sudah check-in'; if (b.status !== 'Terbayar') return 'Hanya booking terbayar yang dapat check-in';
   const s = one('SELECT slot FROM session WHERE booking_id=?', b.id), t = now(); if (ymd(slotMs(s.slot)) !== ymd(t)) return 'Check-in hanya dapat dilakukan pada hari sesi';
@@ -403,18 +403,23 @@ const startSession = (b, t = now()) => { const s = one('SELECT * FROM session WH
 const firstName = n => String(n || '').trim().split(/\s+/)[0]; // tablet ada di ruang studio: hanya nama depan
 const liveOut = s => { const o = sessOut(s), b = one('SELECT b.package_id,u.name FROM booking b JOIN user u ON u.id=b.user_id WHERE b.id=?', s.booking_id), pk = one('SELECT id,name,photo_count,dur FROM package WHERE id=?', b.package_id);
   return { ...o, studio_id: s.studio_id, studio_name: one('SELECT name FROM studio WHERE id=?', s.studio_id).name, slot: s.slot, slot_end: slotEnd(s.slot), customer: firstName(b.name), package: pk }; };
-const liveCard = (r, t) => !r ? null : { booking_id: r.id, customer: firstName(r.customer), package: r.package, slot: r.slot, time: hm(slotMs(r.slot)), end: hm(slotEnd(r.slot)), checked_in: !!r.checked_in_at, can_start: !!r.checked_in_at && slotMs(r.slot) <= t };
+// Mulai Sesi boleh sampai START_EARLY (60 menit) sebelum jam slot, tetapi tidak sebelum slot booking terbayar lain yang lebih awal di studio yang sama berakhir
+const START_EARLY = 60 * 60e3, startFrom = s => { const from = slotMs(s.slot) - START_EARLY;
+  return q(`SELECT x.slot FROM session x JOIN booking b ON b.id=x.booking_id WHERE x.studio_id=? AND x.booking_id<>? AND b.status='Terbayar'`, s.studio_id, s.booking_id)
+    .map(r => r.slot).filter(sl => slotMs(sl) < slotMs(s.slot) && slotEnd(sl) > from).reduce((m, sl) => Math.max(m, slotEnd(sl)), from); };
+const liveCard = (r, t) => { if (!r) return null; const from = startFrom({ slot: r.slot, studio_id: r.studio_id, booking_id: r.id });
+  return { booking_id: r.id, customer: firstName(r.customer), package: r.package, slot: r.slot, time: hm(slotMs(r.slot)), end: hm(slotEnd(r.slot)), checked_in: !!r.checked_in_at, start_from: hm(from), can_start: !!r.checked_in_at && from <= t }; };
 route('POST', '/api/admin/bookings/:id/checkin', 2, ({ params }) => { expireStale(); const b = bookOr404(params.id), blk = checkinBlock(b); if (blk) bad(blk, 409);
   run('UPDATE booking SET checked_in_at=? WHERE id=?', now(), b.id); return bookDetail(one('SELECT * FROM booking WHERE id=?', b.id)); });
 // layar tablet: sesi yang sedang berjalan di studio ini, selain itu booking terawal yang sudah check-in dan slotnya belum berakhir, plus booking berikutnya hari ini
 route('GET', '/api/admin/studios/:id/live', 2, ({ params }) => { expireStale(); const st = liveStudio(params.id), t = now(), studio = { id: st.id, name: st.name };
   q(`SELECT * FROM session WHERE studio_id=? AND status='Aktif'`, st.id).forEach(left);
   const cur = one(`SELECT * FROM session WHERE studio_id=? AND status='Aktif' ORDER BY start_time DESC`, st.id); if (cur) return { studio, state: 'running', session: liveOut(cur), now: t };
-  const rows = q(`SELECT b.id,b.checked_in_at,x.slot,u.name customer,pk.name package FROM booking b JOIN session x ON x.booking_id=b.id JOIN user u ON u.id=b.user_id JOIN package pk ON pk.id=b.package_id WHERE x.studio_id=? AND b.status='Terbayar'`, st.id)
+  const rows = q(`SELECT b.id,b.checked_in_at,x.slot,x.studio_id,u.name customer,pk.name package FROM booking b JOIN session x ON x.booking_id=b.id JOIN user u ON u.id=b.user_id JOIN package pk ON pk.id=b.package_id WHERE x.studio_id=? AND b.status='Terbayar'`, st.id)
     .filter(r => slotEnd(r.slot) > t && ymd(slotMs(r.slot)) === ymd(t)).sort((a, z) => slotMs(a.slot) - slotMs(z.slot));
   const ready = rows.find(r => r.checked_in_at); return { studio, state: ready ? 'ready' : 'idle', booking: liveCard(ready, t), next: liveCard(rows[0], t), now: t }; });
 route('POST', '/api/admin/bookings/:id/start', 2, ({ params }) => { expireStale(); const b = bookOr404(params.id); if (b.status !== 'Terbayar') bad('Booking tidak dapat dimulai', 409); if (!b.checked_in_at) bad('Booking belum check-in', 409);
-  const s = one('SELECT * FROM session WHERE booking_id=?', b.id), t = now(); if (slotMs(s.slot) > t) bad(`Sesi baru dapat dimulai pukul ${hm(slotMs(s.slot))}`, 409); if (slotEnd(s.slot) <= t) bad('Waktu sesi sudah lewat', 409);
+  const s = one('SELECT * FROM session WHERE booking_id=?', b.id), t = now(); { const from = startFrom(s); if (from > t) bad(`Sesi baru dapat dimulai pukul ${hm(from)}`, 409); } if (slotEnd(s.slot) <= t) bad('Waktu sesi sudah lewat', 409);
   q(`SELECT * FROM session WHERE studio_id=? AND status='Aktif'`, s.studio_id).forEach(left); if (one(`SELECT 1 FROM session WHERE studio_id=? AND status='Aktif'`, s.studio_id)) bad('Masih ada sesi yang sedang berlangsung di studio ini', 409);
   startSession(b, t); return liveOut(one('SELECT * FROM session WHERE booking_id=?', b.id)); });
 const photoSess = id => one('SELECT * FROM session WHERE id=?', id) || bad('Sesi tidak ditemukan', 404);

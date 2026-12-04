@@ -43,7 +43,8 @@ const JPG = 'data:image/jpeg;base64,/9j/4AAQSkZJRgABAQEASABIAAD/2wBDAP//////////
   // ----- Mulai Sesi di tablet -----
   { const live = (await call('GET', '/admin/studios/1/live', null, AD)).j; ok(live.state === 'ready' && live.booking.booking_id === b10.id && live.booking.can_start && live.booking.time === '10:00', 'tablet: booking yang sudah check-in siap dimulai'); }
   ok((await ci(b11.id)).s === 200, 'check-in lebih awal pada hari yang sama diperbolehkan (11.00)');
-  { const r = await call('POST', `/admin/bookings/${b11.id}/start`, {}, AD); ok(r.s === 409 && r.j.error === 'Sesi baru dapat dimulai pukul 11:00', 'Mulai Sesi sebelum jam slot ditolak'); }
+  { const r = await call('POST', `/admin/bookings/${b11.id}/start`, {}, AD); ok(r.s === 409 && r.j.error === 'Sesi baru dapat dimulai pukul 10:50', 'Mulai Sesi lebih awal tidak boleh sebelum slot booking sebelumnya (10.00-10.50) berakhir'); }
+  { const b = await book(`${D} 14:00`); await pay(b.id); await ci(b.id); const r = await call('POST', `/admin/bookings/${b.id}/start`, {}, AD); ok(r.s === 409 && r.j.error === 'Sesi baru dapat dimulai pukul 13:00', 'Mulai Sesi lebih dari 60 menit sebelum jam slot ditolak'); }
   { const r = await call('POST', `/admin/bookings/${bD2.id}/start`, {}, AD); ok(r.s === 409 && r.j.error === 'Booking belum check-in', 'Mulai Sesi tanpa check-in ditolak'); }
   const se = (await call('POST', `/admin/bookings/${b10.id}/start`, {}, AD)).j;
   ok(se.status === 'Aktif' && se.left > 14 * 60 && se.left <= 15 * 60 && se.customer === 'Ana' && se.package.photo_count === 8 && se.studio_name, 'Mulai Sesi: timer = durasi paket (15 menit, masih di dalam slot)');
@@ -65,7 +66,7 @@ const JPG = 'data:image/jpeg;base64,/9j/4AAQSkZJRgABAQEASABIAAD/2wBDAP//////////
   { const r = await call('POST', `/admin/photo-sessions/${se.id}/end`, { password: 'Admin#12345' }, AD); ok(r.s === 200 && r.j.status === 'Selesai', 'Akhiri Sesi: sesi Selesai'); }
   ok((await call('GET', '/admin/bookings', null, AD)).j.find(b => b.id === b10.id).status === 'Selesai', 'booking menjadi Selesai');
   ok((await call('POST', `/admin/photo-sessions/${se.id}/photos`, { img: JPG }, AD)).s === 409 && (await call('DELETE', `/admin/photos/${ph.j.id}`, null, AD)).s === 409, 'setelah berakhir: foto tidak dapat diambil atau dihapus dari tablet');
-  { const live = (await call('GET', '/admin/studios/1/live', null, AD)).j; ok(live.state === 'ready' && live.booking.booking_id === b11.id && !live.booking.can_start, 'tablet kembali menunggu: booking 11.00 sudah check-in, belum bisa dimulai'); }
+  { const live = (await call('GET', '/admin/studios/1/live', null, AD)).j; ok(live.state === 'ready' && live.booking.booking_id === b11.id && live.booking.can_start && live.booking.start_from === '10:00', 'tablet kembali menunggu: booking 11.00 sudah check-in, Mulai Sesi aktif 60 menit sebelum jam slot (10.20)'); }
 
   // ----- timer dibatasi akhir slot (status admin → Sesi Berjalan memakai aturan yang sama) -----
   { const r = await call('PATCH', `/admin/bookings/${b11.id}`, { status: 'Sesi Berjalan' }, AD); ok(r.s === 200, 'admin mengubah status menjadi Sesi Berjalan (tanpa syarat jam)');

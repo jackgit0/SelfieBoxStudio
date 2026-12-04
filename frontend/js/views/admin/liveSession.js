@@ -1,5 +1,5 @@
 // Session Assistant di tablet studio (/admin/studios/:id/live, dibuka dari ikon mata di Admin → Studio). Layar penuh tanpa sidebar admin.
-// Keadaan: menunggu check-in (idle) → siap (booking sudah check-in, Mulai Sesi dari jam slot) → sesi berjalan (Figma "camera preview",
+// Keadaan: menunggu check-in (idle) → siap (booking sudah check-in, Mulai Sesi paling awal 60 menit sebelum jam slot) → sesi berjalan (Figma "camera preview",
 // node 451:2833) → selesai. Pilih background = modal (Figma "background", node 451:2846). View murni; timer, hitungan, strip dan catatan
 // diperbarui di tempat tiap detik oleh PhotoSessionController lewat components/sessionScreen.js dengan isi sessionStatus() dan photoStrip().
 import { html } from "../../core/html.js";
@@ -136,7 +136,7 @@ function waitingCard(live, chosenCamera) {
           ? html`<button class="btn kio-start" data-action="photo:start" data-id="${ready.booking_id}">
               ${icon("camera", 22)} Mulai Sesi
             </button>`
-          : html`<p class="kio-wait">Sesi mulai pukul ${ready.time}</p>`
+          : html`<p class="kio-wait">Sesi dapat dimulai pukul ${ready.start_from || ready.time}</p>`
       }`;
   } else {
     body = html`<p class="kio-kicker">${data.studio.name}</p>

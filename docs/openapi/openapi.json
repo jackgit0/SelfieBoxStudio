@@ -6708,9 +6708,13 @@
           "checked_in": {
             "type": "boolean"
           },
+          "start_from": {
+            "$ref": "#/components/schemas/TimeHM",
+            "description": "Jam paling awal Mulai Sesi: 60 menit sebelum jam slot, atau akhir slot booking terbayar sebelumnya di studio yang sama bila lebih lambat"
+          },
           "can_start": {
             "type": "boolean",
-            "description": "Sudah check-in dan jam slot sudah tiba"
+            "description": "Sudah check-in dan jam start_from sudah tiba"
           }
         }
       },
